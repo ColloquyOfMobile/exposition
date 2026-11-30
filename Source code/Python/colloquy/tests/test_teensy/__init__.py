@@ -96,6 +96,16 @@ def data_link(body):
     return f"hold {body}'s data line high"
 
 
+def next_pixel_link(body):
+    """The page link that lights the next pixel of one body alone
+    (`p <n> <k>`), one further along the line at each press."""
+    return f"light the next pixel of {body} alone"
+
+
+# Two reads of a sensor closer than this, in counts, did not change: the
+# ADC's own noise on a held voltage is a count or two.
+UNCHANGED_COUNTS = 2
+
 RINGS_OFF = "NeoPixels off"
 RING_LIT = "the NeoPixels lit"
 RING_DARK = "the NeoPixels stayed dark"
@@ -191,6 +201,7 @@ class TestTeensy(BaseThread):
         for number, body in enumerate(BODIES, start=1):
             self._commands[ring_link(body)] = self._light_ring(number, body)
             self._commands[data_link(body)] = self._hold_data(number, body)
+            self._commands[next_pixel_link(body)] = self._next_pixel(number, body)
         self._commands[RINGS_OFF] = self.rings_off
         self._commands[RING_LIT] = self._ring_was(True)
         self._commands[RING_DARK] = self._ring_was(False)
@@ -228,6 +239,8 @@ class TestTeensy(BaseThread):
         self._ring_seen = None     # what the person said about it
         self._sensor_reads = []    # the last two `s` answers: (when, counts)
         self._data_held = None     # (body, when) the data line last held high
+        self._pixel_cursor = {}    # body -> the pixel last lit alone (1-based)
+        self._pixel_alone = None   # (body, k, when) the pixel last lit alone
         self._last_press = None    # (press, what it said, when)
 
     @property
@@ -430,6 +443,41 @@ class TestTeensy(BaseThread):
 
         return hold
 
+    def _next_pixel(self, number, body):
+        def light(request=None):
+            count = sketch.pixel_counts()[number - 1]
+            k = self._pixel_cursor.get(body, 0) % count + 1
+            failed = self._send(f"p {number} {k}", f"pixel {number} {k}")
+            if failed is not None:
+                return failed
+            self._pixel_cursor[body] = k
+            self._pixel_alone = (body, k, time())
+            self._ring = None
+            return self._pixel_reading()
+
+        return light
+
+    def _pixel_reading(self):
+        body, k, at = self._pixel_alone
+        left = sketch.pixel_hold_seconds() - (time() - at)
+        lit = (
+            f"pixel {k} of {body} alone, dim white, for {left:.0f} s more"
+            if left > 0
+            else f"pixel {k} of {body} was lit alone; it is dark again"
+        )
+        return (
+            f"{lit}. Pixel 1 is the one nearest the lead. The right pixel, "
+            "white: the data reached it through every pixel before it. Pixel "
+            f"{k} dark, or another one lit, or not white: the data is lost or "
+            f"garbled before pixel {k} - between pixel {k - 1} and pixel {k} "
+            "if the one before passed (its DOUT, the joint or wire to the "
+            "next DIN, or that pixel's 5 V and GND)"
+            if k > 1
+            else f"{lit}. Pixel 1 is the one nearest the lead. It, white "
+            "and alone: the data reaches the strip. Then press again for "
+            "pixel 2, and so on until one is wrong"
+        )
+
     def _data_reading(self):
         body, at = self._data_held
         number = BODIES.index(body)
@@ -464,6 +512,8 @@ class TestTeensy(BaseThread):
         if failed is not None:
             return failed
         self._data_held = None
+        self._pixel_cursor = {}
+        self._pixel_alone = None
         return "every body's NeoPixels are dark and every data line low"
 
     def _ring_was(self, seen):
@@ -534,6 +584,8 @@ class TestTeensy(BaseThread):
             if before is not None:
                 change = volts - sketch.sensor_volts(before[index])
                 text += f", {change:+.2f} V since the read before"
+                if abs(counts[index] - before[index]) <= UNCHANGED_COUNTS:
+                    text += " - unchanged"
             found.append((f"light sensor {name}", text))
         return found
 
@@ -748,6 +800,8 @@ class TestTeensy(BaseThread):
             children[RING_DARK] = self._commands[RING_DARK]
         for body in BODIES:
             children[data_link(body)] = self._commands[data_link(body)]
+        for body in BODIES:
+            children[next_pixel_link(body)] = self._commands[next_pixel_link(body)]
         children[READ_SENSORS] = self._commands[READ_SENSORS]
         # A step not yet done offers its `done`; one just pressed is still
         # drawn (so the press visibly took) but has nothing left to press.
@@ -775,6 +829,7 @@ class TestTeensy(BaseThread):
         RING_LIT,
         RING_DARK,
         *(data_link(body) for body in BODIES),
+        *(next_pixel_link(body) for body in BODIES),
         READ_SENSORS,
     )
 
@@ -789,6 +844,7 @@ class TestTeensy(BaseThread):
         if self._ring is not None:
             offered += [RING_LIT, RING_DARK]
         offered += [data_link(body) for body in BODIES]
+        offered += [next_pixel_link(body) for body in BODIES]
         offered.append(READ_SENSORS)
         return tuple(offered)
 
@@ -822,6 +878,8 @@ class TestTeensy(BaseThread):
         found.append(("neopixels", self._ring_reading()))
         if self._data_held is not None:
             found.append(("data line", self._data_reading()))
+        if self._pixel_alone is not None:
+            found.append(("pixel alone", self._pixel_reading()))
         found.extend(self._sensor_readings())
         if self._outcome is not None:
             found.append(("outcome", self._outcome))

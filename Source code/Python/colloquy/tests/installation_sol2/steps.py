@@ -117,6 +117,7 @@ def _body_presses(body):
         "the NeoPixels lit",
         "the NeoPixels stayed dark",
         f"hold {body}'s data line high",
+        f"light the next pixel of {body} alone",
         "read the light sensors",
     )
 
@@ -156,7 +157,14 @@ def _check_female(body, connector):
         "line` from the Teensy to the strip's DIN; at the backplane that "
         f"is `{connector}` pin {DSUB_NEOPIXEL_PIN} against pin "
         f"{DSUB_GND_PIN} (GND). The first point at 0 V is past the break. "
-        "Write where it stopped in the note. Still dark after that: write "
+        "Write where it stopped in the note.\n\n"
+        "**If the first pixel is right and the next ones are not** "
+        "(2026-11-30, female2: first white, second green, the rest dark) "
+        "the data reaches the strip, so the line is not the fault. Press "
+        f"`test teensy: light the next pixel of {body} alone` again and "
+        "again: pixel 1, 2, 3 ... each alone, dim white. The first one "
+        "that is not white and alone is where the chain breaks - read "
+        "`test teensy: pixel alone`. Still dark after that: write "
         "it down and mark this step done anyway - "
         f"`{COMPARE_FEMALES}` locates the fault against another female.\n\n"
         "**Her light sensor.** Press `test teensy: read the light sensors` "
@@ -165,8 +173,28 @@ def _check_female(body, connector):
         "and no other sensor moves more than it did between two reads "
         "with nothing changed. Nobody has measured what a covered sensor "
         "reads yet: write both readings in the note.\n\n"
-        "The NeoPixels, the data line and the sensor need `teensy_check` "
-        "firmware 4; if "
+        "**If her count does not move** (`- unchanged` after it; "
+        "2026-11-30: female1 and female2 both sat at 16 counts, about "
+        "0.09 V at the sensor): meter at the backplane, harness in, "
+        f"`{connector}` pin {DSUB_PHOTOSENSOR_PIN} to pin {DSUB_GND_PIN}, "
+        "lit and then covered, and pin "
+        f"{DSUB_5V_PIN} to pin {DSUB_GND_PIN}, the sensor's supply:\n\n"
+        f"- pin {DSUB_PHOTOSENSOR_PIN} moves: the sensor works, and the "
+        "fault is between the connector and the Teensy (the adapter's 100 K "
+        "/ 150 K divider, the Teensy pin);\n"
+        f"- pin {DSUB_5V_PIN} not about 5 V: the sensor has no supply - the "
+        "harness or the body board;\n"
+        f"- pin {DSUB_5V_PIN} at 5 V and pin {DSUB_PHOTOSENSOR_PIN} near 0 V "
+        "either way: the sensor's output is held down. On the backplane "
+        "each photosensor line has a 10 K shunt to AGND (`RP1`-`RP11`), "
+        "which its BOM marks *provisional, replace with measured "
+        "calibration value* - no value was ever measured. Lift one end of "
+        "her shunt and read again: moving now means the 10 K is too heavy "
+        "for this sensor (write what it reads lit and covered: that is "
+        "the measurement the BOM asks for); still 0 V means the sensor "
+        "itself.\n\n"
+        "The NeoPixels, the data line, the pixel-by-pixel press and the "
+        "sensor need `teensy_check` firmware 5; if "
         f"`test teensy: firmware` says otherwise, `flash firmware` on "
         f"{TEST_TEENSY}.",
         tool="test teensy",
@@ -176,9 +204,12 @@ def _check_female(body, connector):
 
 # The females' backplane connectors. J5 and J1 are DSUB-15s with the same
 # pin roles, so one female's harness works in the other's: NeoPixel data on
-# pin 13, GND on 0 and 8 (held to the copper by a test).
+# pin 13, photosensor on 5, +5V on 15, GND on 0 and 8 (held to the copper by
+# a test).
 FEMALE_CONNECTORS = (("female1", "J5"), ("female2", "J1"), ("female3", "A-J3"))
 DSUB_NEOPIXEL_PIN = 13
+DSUB_PHOTOSENSOR_PIN = 5
+DSUB_5V_PIN = 15
 DSUB_GND_PIN = 8
 COMPARE_FEMALES = "compare female1 and female2"
 

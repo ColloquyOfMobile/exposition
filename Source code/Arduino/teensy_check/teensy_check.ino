@@ -41,13 +41,16 @@
 //   p <n>      -> pixels <n>        (every pixel on body n's NeoPixel
 //                                    line dim white, for PIXEL_HOLD_MS,
 //                                    then dark; any other body's go dark)
+//   p <n> <k>  -> pixel <n> <k>     (pixel k of body n alone, 1 nearest
+//                                    the lead, for PIXEL_HOLD_MS: does
+//                                    the data get past pixel 1?)
 //   p 0        -> pixels off        (and any data line held, low)
 //   d <n>      -> data <n> high     (body n's data line held high for
 //                                    DATA_HOLD_MS, for a meter; then low)
 //   s          -> sensors <a> <b> ... (the eleven photosensor pins, in
 //                                    SENSOR_PINS order, raw 10-bit counts
 //                                    of 3.3 V at the pin)
-//   anything else -> error commands: ? | e <text> | b | l [0-5] | p [0-5] | d [1-5] | s
+//   anything else -> error commands: ? | e <text> | b | l [0-5] | p [0-5] [k] | d [1-5] | s
 //
 // No greeting on boot: a Teensy does not reboot when its port is opened
 // (no DTR reset, unlike a Mega), so a greeting would be missed every time.
@@ -62,7 +65,7 @@
 
 #include <Adafruit_NeoPixel.h>
 
-#define FIRMWARE_VERSION 4
+#define FIRMWARE_VERSION 5
 #define BOARD_NAME "teensy41"
 #define LED_PIN 13
 #define HEARTBEAT_MS 500
@@ -135,6 +138,25 @@ static void showBody(unsigned body, bool lit) {
     strip.setPixelColor(i, 0, 0, 0, lit ? PIXEL_LEVEL : 0);
   }
   strip.show();
+}
+
+static void pixelsOff();
+
+// Pixel k (1 = the one nearest the lead) of body n alone, dim white; the
+// rest of the line written dark. False if k is not on that line.
+static bool onlyPixel(unsigned body, int k) {
+  Adafruit_NeoPixel &strip = strips[body - 1];
+  if (k < 1 || k > (int)strip.numPixels()) {
+    return false;
+  }
+  pixelsOff();
+  for (uint16_t i = 0; i < strip.numPixels(); i++) {
+    strip.setPixelColor(i, 0, 0, 0, (int)i == k - 1 ? PIXEL_LEVEL : 0);
+  }
+  strip.show();
+  pixelsLit = body;
+  pixelsLitAt = millis();
+  return true;
 }
 
 static void pixelsOff() {
@@ -234,6 +256,13 @@ static void handle(const char *command) {
     showBody(pixelsLit, true);
     Serial.print("pixels ");
     Serial.println(pixelsLit);
+  } else if (command[0] == 'p' && command[1] == ' ' && command[2] >= '1' &&
+             command[2] <= '0' + (char)PIXEL_BODIES && command[3] == ' ' &&
+             onlyPixel(command[2] - '0', atoi(command + 4))) {
+    Serial.print("pixel ");
+    Serial.print(pixelsLit);
+    Serial.print(' ');
+    Serial.println(atoi(command + 4));
   } else if (command[0] == 'd' && command[1] == ' ' && command[2] >= '1' &&
              command[2] <= '0' + (char)PIXEL_BODIES && command[3] == '\0') {
     pixelsOff();
@@ -246,7 +275,7 @@ static void handle(const char *command) {
   } else if (command[0] == 's' && command[1] == '\0') {
     reportSensors();
   } else {
-    Serial.println("error commands: ? | e <text> | b | l [0-5] | p [0-5] | d [1-5] | s");
+    Serial.println("error commands: ? | e <text> | b | l [0-5] | p [0-5] [k] | d [1-5] | s");
   }
 }
 

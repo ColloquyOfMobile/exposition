@@ -18,7 +18,7 @@ from colloquy.tests.test_teensy import TestTeensy as TeensyTest
 
 def test_the_sketch_is_read_out_of_the_ino():
     assert sketch.SKETCH_PATH.is_file()
-    assert sketch.firmware_version() == 4
+    assert sketch.firmware_version() == 5
     assert sketch.board_name() == "teensy41"
     assert sketch.blink_fast_seconds() == 5
     assert sketch.chase_seconds() == 7
@@ -134,7 +134,7 @@ def test_an_unusual_clock_speed_is_noted_not_failed():
 class FakeTeensyPort:
     """Answers the way teensy_check does, a line per line."""
 
-    def __init__(self, firmware=4, corrupt_echo=False):
+    def __init__(self, firmware=5, corrupt_echo=False):
         self.firmware = firmware
         self.corrupt_echo = corrupt_echo
         self.replies = []
@@ -156,7 +156,10 @@ class FakeTeensyPort:
             self.replies.append("tone leds")
         elif command.startswith("p "):
             number = command[2:]
-            self.replies.append("pixels off" if number == "0" else f"pixels {number}")
+            if " " in number:
+                self.replies.append(f"pixel {number}")
+            else:
+                self.replies.append("pixels off" if number == "0" else f"pixels {number}")
         elif command.startswith("d "):
             self.replies.append(f"data {command[2:]} high")
         elif command == "s":
@@ -450,3 +453,35 @@ def test_a_data_line_is_held_high_for_a_meter(monkeypatch):
     assert "Teensy pin 7 about 3.3 V" in said
     states = node._snapshot_if_opened(())
     assert "DIN" in states["data line"]["value"]
+
+
+def test_the_next_pixel_is_lit_alone_one_further_at_each_press(monkeypatch):
+    """2026-11-30, the note on 'check female2': her first pixel right, the
+    second wrong. Walking the line one pixel at a time finds where it
+    breaks."""
+    port = FakeTeensyPort()
+    node = talking_node(monkeypatch, port)
+
+    first = node["light the next pixel of female2 alone"]()
+    node["light the next pixel of female2 alone"]()
+
+    assert port.sent == ["p 2 1", "p 2 2"]
+    assert "data reaches the strip" in first
+    shown = node._snapshot_if_opened(())["pixel alone"]["value"]
+    assert shown.startswith("pixel 2 of female2 alone")
+    assert "between pixel 1 and pixel 2" in shown
+
+    node["NeoPixels off"]()
+    node["light the next pixel of female2 alone"]()
+    assert port.sent[-1] == "p 2 1"
+
+
+def test_a_sensor_that_did_not_move_is_flagged(monkeypatch):
+    port = FakeTeensyPort()
+    node = talking_node(monkeypatch, port)
+
+    node["read the light sensors"]()
+    node["read the light sensors"]()
+
+    shown = node._snapshot_if_opened(())["light sensor female1"]["value"]
+    assert shown.endswith("- unchanged")

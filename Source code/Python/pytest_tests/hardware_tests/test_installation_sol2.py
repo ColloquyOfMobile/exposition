@@ -454,6 +454,12 @@ def test_the_harness_swap_is_safe_on_the_copper():
     pins = parts[first_j]["pins"]
     assert pins[str(steps.DSUB_NEOPIXEL_PIN)] == f"{first}/neopixel"
     assert pins[str(steps.DSUB_GND_PIN)] == "GND"
+    assert pins[str(steps.DSUB_PHOTOSENSOR_PIN)] == f"{first}/photosensor"
+    assert pins[str(steps.DSUB_5V_PIN)] == "+5V"
+    # The shunt the check step tells a person to lift, and what its BOM says.
+    assert parts["RP1"]["pins"]["1"] == f"{first}/photosensor"
+    assert parts["RP1"]["pins"]["2"] == "AGND"
+    assert parts["RP1"]["value"] == "10K provisional"
 
 
 def test_each_female_is_checked_right_after_she_is_plugged_in():
@@ -466,6 +472,7 @@ def test_each_female_is_checked_right_after_she_is_plugged_in():
         assert f"(/app/drivers/u2d2/{body})" in step.text
         assert f"light {body}'s NeoPixels" in step.presses
         assert f"hold {body}'s data line high" in step.presses
+        assert f"light the next pixel of {body} alone" in step.presses
         assert not any(
             body not in press
             for press in step.presses
