@@ -4,8 +4,8 @@
     "check female1": {
       "done": false,
       "done at": "",
-      "note": "Neopixel female doesn't light up. ( there is only the first led from the strip which green) Female doesn't have a ring, but a strip. Look into the arduinos code.",
-      "note at": "2026-11-30T13:08:33"
+      "note": "Not better. Just plug female2 review the steps to stay consistent. And make a step to compare diagnosis between f1 and f2.",
+      "note at": "2026-11-30T13:39:38"
     },
     "check the present state": {
       "done": true,
