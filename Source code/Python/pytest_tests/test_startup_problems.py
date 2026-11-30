@@ -92,7 +92,11 @@ def make_colloquy(
         )
     )
     return SimpleNamespace(
-        drivers=drivers, startup=_Recorder(), hardware=hardware, done=done
+        drivers=drivers,
+        startup=_Recorder(),
+        hardware=hardware,
+        params={"u2d2": {"communication port": "COM4"}},
+        done=done,
     )
 
 

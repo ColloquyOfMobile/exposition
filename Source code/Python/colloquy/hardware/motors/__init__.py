@@ -168,15 +168,33 @@ class Motors(Base):
         return self._outcome
 
     def replug(self, request=None):
-        """Say the chain is back. Takes effect at the next start, since
-        the bus is opened once, by `main.py`."""
+        """Say the chain is back, and open the servo bus now.
+
+        It used to take effect only at the next start, since `main.py`
+        opens the bus once - which left a person who had just plugged a
+        body in pressing `init hardware` on a bus nobody had opened
+        (2026-11-30, the sol2 guide's 'check female1'). Opening the bus
+        moves nothing and enables no torque: that is each servo's own
+        `init hardware`. A bus that will not open still leaves the note
+        written, and says why.
+        """
         self.params["plugged in"] = True
         self.params["unplugged at"] = ""
         self._were_unplugged = False
-        self._outcome = (
-            "The motors are noted as plugged in. Restart the process to open "
-            "the servo bus again - nothing has been opened by this."
-        )
+        try:
+            opened = self.colloquy.drivers.u2d2.open_the_servo_bus()
+        except Exception as error:  # noqa: BLE001 - the note stands either way
+            self._outcome = (
+                "The motors are noted as plugged in, but the servo bus did not "
+                f"open: {error}. Pick the U2D2's lead under drivers > u2d2 > "
+                "com port."
+            )
+        else:
+            self._outcome = (
+                f"The motors are noted as plugged in, and {opened}. Nothing "
+                "has moved: press 'init hardware' on each servo under "
+                "drivers > u2d2."
+            )
         self.log(self._outcome)
         return self._outcome
 

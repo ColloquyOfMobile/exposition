@@ -9,13 +9,19 @@ servo's page offers `init hardware`.
 from colloquy.drivers.u2d2 import U2D2
 
 
-def make_u2d2(stub_factory):
-    return U2D2(owner=stub_factory(colloquy=None))
+def make_u2d2(stub_factory, port="COM4", motors_plugged_in=True):
+    from types import SimpleNamespace
+
+    params = {"u2d2": {"communication port": port}}
+    motors = SimpleNamespace(is_plugged_in=motors_plugged_in, unplugged_at="2026-11-27T10:00:00")
+    colloquy = SimpleNamespace(params=params, hardware=SimpleNamespace(motors=motors))
+    return U2D2(owner=stub_factory(colloquy=colloquy))
 
 
 def test_every_servo_is_drawn_by_what_it_moves(stub_factory):
     u2d2 = make_u2d2(stub_factory)
     assert tuple(u2d2.snapshot_children) == (
+        "com port", "open the servo bus",
         "female1", "female2", "female3", "male1", "male2", "bar",
         "mirror1", "mirror2", "mirror3",
     )
@@ -23,8 +29,8 @@ def test_every_servo_is_drawn_by_what_it_moves(stub_factory):
 
 def test_every_drawn_name_dispatches_to_that_servo(stub_factory):
     u2d2 = make_u2d2(stub_factory)
-    for role, dxl in u2d2.snapshot_children.items():
-        assert u2d2[role] is dxl is u2d2.dxls[role]
+    for role in U2D2.PAGE_ORDER:
+        assert u2d2[role] is u2d2.snapshot_children[role] is u2d2.dxls[role]
 
 
 def test_a_servo_offers_init_hardware(stub_factory):
@@ -32,3 +38,58 @@ def test_a_servo_offers_init_hardware(stub_factory):
     female1 = u2d2["female1"]
     assert female1.snapshot_children["init hardware"] == female1.init_hardware
     assert female1["init hardware"] == female1.init_hardware
+
+
+# --- 2026-11-30, the note on 'check female1': init hardware on a bus that
+# startup never opened, and nowhere on the page to say which lead.
+
+import pytest  # noqa: E402
+
+from colloquy.drivers.u2d2 import NoServoPort  # noqa: E402
+
+
+def test_an_unnamed_bus_says_where_to_pick_the_lead(stub_factory):
+    u2d2 = make_u2d2(stub_factory, port=None)
+
+    with pytest.raises(NoServoPort) as raised:
+        u2d2.open()
+    assert "drivers > u2d2 > com port" in str(raised.value)
+    assert "main pcb" not in str(raised.value)
+
+
+def test_with_the_motors_noted_unplugged_it_says_so(stub_factory):
+    u2d2 = make_u2d2(stub_factory, port=None, motors_plugged_in=False)
+
+    with pytest.raises(NoServoPort) as raised:
+        u2d2.open_the_servo_bus()
+    assert "the motors are back" in str(raised.value)
+    assert "2026-11-27T10:00:00" in str(raised.value)
+
+
+def test_picking_a_lead_remembers_it_and_opens_the_bus(stub_factory):
+    u2d2 = make_u2d2(stub_factory, port=None)
+    opened = []
+    u2d2.open = lambda: opened.append(u2d2.port_name)
+
+    said = u2d2.com_port.choose("COM7")
+
+    assert opened == ["COM7"]
+    assert u2d2.colloquy.params["u2d2"]["communication port"] == "COM7"
+    assert said == "the servo bus is open on COM7"
+
+
+def test_open_the_servo_bus_uses_the_remembered_lead(stub_factory):
+    u2d2 = make_u2d2(stub_factory, port="COM9")
+    opened = []
+    u2d2.open = lambda: opened.append(u2d2.port_name)
+
+    u2d2["open the servo bus"]()
+
+    assert opened == ["COM9"]
+
+
+def test_the_failed_command_page_links_to_the_picker():
+    from colloquy.server2 import remedies
+
+    html = remedies.remedy_html(NoServoPort("no lead"))
+    assert 'href="/app/drivers/u2d2/com%20port"' in html

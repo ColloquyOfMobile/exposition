@@ -85,7 +85,12 @@ def open_the_hardware(colloquy):
     servo that does not answer must not cost the other five.
     """
     if colloquy.hardware.motors.is_plugged_in:
-        colloquy.drivers.u2d2.com_port.set("COM4")
+        # The lead remembered from the page (`drivers > u2d2 > com port`);
+        # COM4 by default, which is what this line hardcoded until
+        # 2026-11-30.
+        colloquy.drivers.u2d2.com_port.set(
+            colloquy.params["u2d2"]["communication port"]
+        )
 
         try:
             colloquy.drivers.u2d2.open()

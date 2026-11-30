@@ -214,7 +214,30 @@ def test_the_chain_coming_back_is_a_deliberate_press(monkeypatch):
     node.replug()
     assert node.is_plugged_in is True
     assert node.were_unplugged_this_run is False
-    assert "Restart" in node._outcome
+    # This double has no servo bus: the note stands and the page says why
+    # the bus did not open, and where to pick its lead.
+    assert "did not open" in node._outcome
+    assert "drivers > u2d2 > com port" in node._outcome
+
+
+def test_the_chain_coming_back_opens_the_bus_without_a_restart(monkeypatch):
+    """2026-11-30, the sol2 guide's 'check female1': the chain was back on
+    but the bus stayed closed until a restart, so init hardware failed."""
+    node, colloquy = make_motors()
+    _patch(monkeypatch, node)
+    opened = []
+    colloquy.drivers = SimpleNamespace(
+        u2d2=SimpleNamespace(
+            open_the_servo_bus=lambda: opened.append(1) or "the servo bus is open on COM4"
+        )
+    )
+
+    node.unplug()
+    node.replug()
+
+    assert opened == [1]
+    assert "open on COM4" in node._outcome
+    assert "init hardware" in node._outcome
 
 
 def test_the_page_offers_one_command_at_a_time(monkeypatch):

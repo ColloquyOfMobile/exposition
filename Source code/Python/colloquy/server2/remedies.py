@@ -36,6 +36,7 @@ import serial
 
 from colloquy.drivers.arduino import boards
 from colloquy.drivers.arduino.errors import FirmwareTooOld, flash_firmware_offer_html
+from colloquy.drivers.u2d2 import NoServoPort
 
 # pyserial names the port when an *open* fails ("could not open port
 # 'COM5': ..."). It does not when a read or a write fails on a handle it
@@ -55,7 +56,24 @@ def remedy_html(error):
     if isinstance(error, serial.SerialException):
         return _serial_port_html(error)
 
+    if isinstance(error, NoServoPort):
+        return _no_servo_port_html()
+
     return None
+
+
+def _no_servo_port_html():
+    """Where the U2D2's lead is picked, and the bus opened, as links."""
+    return (
+        "<p>Pick the U2D2's lead under "
+        '<a href="/app/drivers/u2d2/com%20port"><strong>drivers &gt; u2d2 '
+        "&gt; com port</strong></a> (the FTDI device): that opens the bus "
+        "now and remembers the lead for the next start. If the chain was "
+        'noted as unplugged, <a href="/app/hardware/motors"><strong>the '
+        "motors are back</strong></a> on hardware &gt; motors does the "
+        "same.</p>"
+        + _bus_html(boards.detect())
+    )
 
 
 def _bus_html(found):

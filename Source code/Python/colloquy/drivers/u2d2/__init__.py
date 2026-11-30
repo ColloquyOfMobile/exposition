@@ -17,6 +17,13 @@ class U2D2Error(RuntimeError):
     """A servo transaction that never got through, after every retry."""
 
 
+class NoServoPort(U2D2Error):
+    """The bus was asked for with no lead named. The failed-command page
+    offers the picker (server2/remedies.py)."""
+
+    WHERE = "drivers > u2d2 > com port"
+
+
 def handle_error(func):
 
     @wraps(func)
@@ -105,6 +112,7 @@ class U2D2(Base):
         # (a body reaches its servo by that name).
         for role, dxl in self._dxls.items():
             self[role] = dxl
+        self["open the servo bus"] = self.open_the_servo_bus
 
     # The page's order: the six wired servos, then the mirrors.
     PAGE_ORDER = (
@@ -114,7 +122,11 @@ class U2D2(Base):
 
     @property
     def snapshot_children(self):
-        return {role: self._dxls[role] for role in self.PAGE_ORDER}
+        children = {self.com_port.name: self.com_port}
+        if not self._is_open:
+            children["open the servo bus"] = self.open_the_servo_bus
+        children.update({role: self._dxls[role] for role in self.PAGE_ORDER})
+        return children
 
     def _snapshot_if_opened(self, path):
         states = super()._snapshot_if_opened(path)
@@ -284,6 +296,61 @@ class U2D2(Base):
         self.port_handler.closePort()
         self._is_open = False
 
+    # --- which lead ---------------------------------------------------------
+
+    @property
+    def remembered_port(self):
+        """The lead params remember for the next start, or None. Read
+        defensively: it is drawn, and params can be edited by hand."""
+        try:
+            section = self.colloquy.params["u2d2"]
+            port = section.get("communication port") if isinstance(section, dict) else None
+        except Exception:  # noqa: BLE001 - a render must not raise
+            return None
+        return port if isinstance(port, str) and port else None
+
+    def _motors_note(self):
+        """When the motors are noted unplugged, since when; else None."""
+        try:
+            motors = self.colloquy.hardware.motors
+            if motors.is_plugged_in:
+                return None
+            return motors.unplugged_at or "an unknown time"
+        except Exception:  # noqa: BLE001 - only ever used to word a message
+            return None
+
+    def _why_no_port(self):
+        unplugged_since = self._motors_note()
+        if unplugged_since is not None:
+            return (
+                "the servo bus was never opened: hardware > motors notes the "
+                f"chain as unplugged (since {unplugged_since}), so this start "
+                "left it closed. With the chain back on, press 'the motors "
+                "are back' on hardware > motors, which opens the bus now, or "
+                f"pick the U2D2's lead under {NoServoPort.WHERE}."
+            )
+        return (
+            "the servo bus was never opened: no lead is named for the U2D2. "
+            f"Pick it under {NoServoPort.WHERE} (it is the FTDI device), "
+            "which opens the bus now and remembers it for the next start."
+        )
+
+    def use_port(self, com_port):
+        """Remember `com_port`, and open the bus on it now."""
+        self.colloquy.params["u2d2"]["communication port"] = com_port
+        if self._is_open:
+            self.close()
+        self.com_port.set(com_port)
+        self.open()
+        return f"the servo bus is open on {com_port}"
+
+    def open_the_servo_bus(self, request=None):
+        """Open the bus on the lead already named, or the remembered one."""
+        port = self.port_name or self.remembered_port
+        if not port:
+            raise NoServoPort(self._why_no_port())
+        return self.use_port(port)
+
     def open(self):
         """Open the servo bus. Raises U2D2Error if there is no port to open.
 
@@ -299,20 +366,13 @@ class U2D2(Base):
         dead servo cannot leave the other eight powered, and an
         AssertionError went straight past it.
 
-        The port name is not persisted anywhere: `main.py` sets it, in
-        `open_the_hardware()`, which is skipped entirely when the main PCB
-        is noted as unmounted. So an empty name means the links were never
-        opened, and the message says so rather than leaving somebody to
-        work it out from a bare traceback.
+        An empty name means startup never named a lead: `main.py` skips
+        the bus while the motors are noted unplugged (and everything while
+        the main PCB is out). `NoServoPort` says which, and where on the
+        page the lead is picked - which opens the bus with no restart.
         """
         if not self.port_name:
-            raise U2D2Error(
-                "the U2D2's port has not been set, so the servo bus was "
-                "never opened. That is what a start with the main PCB "
-                "noted as unmounted leaves behind - see hardware > main "
-                "pcb - and nothing can move until the board is back and "
-                "the process restarted."
-            )
+            raise NoServoPort(self._why_no_port())
 
         if not self.is_simulated:
             self._port_handler = PortHandler(self.port_name)

@@ -84,6 +84,10 @@ DEFAULTS = {
         "exceptional running": {},
         "exceptional standby": [],
     },
+    # Which lead the U2D2 is on. COM4 is what main.py hardcoded until
+    # 2026-11-30; now it is picked under `drivers > u2d2 > com port`,
+    # which opens the bus at once, and remembered for the next start.
+    "u2d2": {"communication port": "COM4"},
     # The installation's own Arduino. The baud rate is not a
     # calibration and never was - it is a copy of a number that lives in
     # the sketch (SERIAL_BAUDRATE in colloquy_of_mobiles.ino), kept here
