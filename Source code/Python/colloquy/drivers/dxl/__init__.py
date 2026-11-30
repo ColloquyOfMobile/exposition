@@ -208,7 +208,10 @@ class DXL(Base):
 
     @property
     def snapshot_children(self):
-        children = {}
+        # "init hardware" first: it is the press a newly plugged servo needs
+        # (extended position mode, profile, torque on), and its answer -
+        # an error or none - is the first sign the servo is on the bus.
+        children = {"init hardware": self.init_hardware}
         for register in self._registers:
             children[register.name] = register
         return children

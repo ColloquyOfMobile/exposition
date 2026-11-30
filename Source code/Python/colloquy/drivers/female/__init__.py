@@ -280,6 +280,12 @@ class Female(BaseThread):
         children = {}
         children["angle"] = self.angle
         children["dxl origin"] = self.dxl_origin
+        # Registered since long before, never drawn: the press a body whose
+        # turn count was lost with its power needs, once turned to its
+        # origin by hand.
+        children["set current position as dxl origin"] = (
+            self.set_current_position_as_dxl_origin
+        )
         children[self.dxl.name] = self.dxl
         children["search"] = self.search
         children["reinforcement"] = self.reinforcement

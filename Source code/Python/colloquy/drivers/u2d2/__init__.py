@@ -8,6 +8,7 @@ from threading import Lock
 from colloquy.base import Base
 from .com_port import ComPort
 from colloquy.drivers.dxl import DXL
+from colloquy.ui import leaves
 
 ATTEMPTS = 5
 
@@ -99,6 +100,28 @@ class U2D2(Base):
         self._dxls["mirror1"] = self._dxl_list[1]
         self._dxls["mirror2"] = self._dxl_list[3]
         self._dxls["mirror3"] = self._dxl_list[5]
+        # The page names each servo by what it moves, so `drivers > u2d2 >
+        # female1` is an address as well as a label. The `dxl_N` keys stay
+        # (a body reaches its servo by that name).
+        for role, dxl in self._dxls.items():
+            self[role] = dxl
+
+    # The page's order: the six wired servos, then the mirrors.
+    PAGE_ORDER = (
+        "female1", "female2", "female3", "male1", "male2", "bar",
+        "mirror1", "mirror2", "mirror3",
+    )
+
+    @property
+    def snapshot_children(self):
+        return {role: self._dxls[role] for role in self.PAGE_ORDER}
+
+    def _snapshot_if_opened(self, path):
+        states = super()._snapshot_if_opened(path)
+        leaf = leaves.into(states, path)
+        leaf("port", self.port_name or "not set")
+        leaf("opened this run", "yes" if self._ever_opened else "no")
+        return states
 
     def __enter__(self):
         with self.lock:

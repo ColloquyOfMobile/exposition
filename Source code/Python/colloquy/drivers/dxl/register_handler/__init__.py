@@ -106,5 +106,12 @@ class RegisterHanlder(Base):
         # (temperature/position/torque_enabled/goal_position/...) on every
         # servo, so this was reachable at ~72 distinct nodes app-wide.
         states = super()._snapshot_if_opened(path)
-        states["value"] = leaves.value(path, "value", self.read())
+        # A servo that is unplugged, unpowered or on a bus never opened
+        # makes the read raise; drawn inside a render, that would
+        # emergency-stop the installation for looking at a register.
+        try:
+            reading = self.read()
+        except Exception as error:  # noqa: BLE001 - a render must not raise
+            reading = f"could not be read - {error}"
+        states["value"] = leaves.value(path, "value", reading)
         return states

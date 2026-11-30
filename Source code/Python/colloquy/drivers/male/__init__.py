@@ -305,6 +305,10 @@ class Male(BaseThread):
         children = {}
         children["angle"] = self.angle
         children["dxl origin"] = self.dxl_origin
+        # As on a female: registered, never drawn until now.
+        children["set current position as dxl origin"] = (
+            self.set_current_position_as_dxl_origin
+        )
         children[self.dxl.name] = self.dxl
         children["search"] = self.search
         children["drives"] = self.drives

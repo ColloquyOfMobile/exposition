@@ -259,6 +259,9 @@ class Drivers(BaseThread):
         # different moments.
         children[self._audio.name] = self._audio
         children[self._hearing.name] = self._hearing
+        # The servo bus and its nine servos, by what each one moves: where
+        # a newly plugged body's servo is first asked (`init hardware`).
+        children[self.u2d2.name] = self.u2d2
         children["bodies"] = self.bodies
         for body in self.bodies:
             children[body.name] = body
