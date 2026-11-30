@@ -81,6 +81,70 @@ def chase_seconds():
     return tone_step_seconds() * len(tone_pins()) + tone_all_seconds()
 
 
+@lru_cache(maxsize=None)
+def _array(name):
+    """One `static const <type> NAME[] = {...};` out of the sketch."""
+    text = SKETCH_PATH.read_text(encoding="utf-8")
+    match = re.search(rf"{name}\[\]\s*=\s*\{{([^}}]*)\}}", text)
+    if match is None:
+        raise RuntimeError(f"No {name}[] in {SKETCH_PATH}")
+    return tuple(int(value) for value in match.group(1).split(","))
+
+
+def pixel_pins():
+    """The Teensy pin of each body's NeoPixel line, body order (`p <n>`)."""
+    return _array("PIXEL_PINS")
+
+
+def pixel_counts():
+    """How many pixels `p <n>` writes on each body's line."""
+    return _array("PIXEL_COUNTS")
+
+
+def pixel_hold_seconds():
+    """How long `p <n>` keeps a ring lit."""
+    return _seconds("PIXEL_HOLD_MS")
+
+
+def sensor_pins():
+    """The photosensor pins `s` reads, in the order it answers."""
+    return _array("SENSOR_PINS")
+
+
+# What `s` answers in: 10-bit counts of the Teensy's 3.3 V reference.
+SENSOR_FULL_SCALE = 1023
+SENSOR_REFERENCE_VOLTS = 3.3
+# Every photosensor input is divided before the pin: 100 K series, 150 K
+# to GND (SHIELDS.md, the BOM row "photosensor dividers x11"), so the
+# sensor's own output is the pin's voltage times 250/150.
+DIVIDER_RATIO = 150 / (100 + 150)
+
+
+# What each of `sensor_pins()` is, in the same order: the net names of
+# `shields_pinout`, held to them by the test.
+SENSOR_NAMES = (
+    "female1", "female2", "female3",
+    "male1 A", "male1 B", "male1 C", "male1 D",
+    "male2 A", "male2 B", "male2 C", "male2 D",
+)
+
+
+def parse_sensors(line):
+    """An `s` reply -> one count per `sensor_pins()`, or None."""
+    words = (line or "").split()
+    if not words or words[0] != "sensors" or len(words) != len(sensor_pins()) + 1:
+        return None
+    try:
+        return tuple(int(word) for word in words[1:])
+    except ValueError:
+        return None
+
+
+def sensor_volts(count):
+    """A count -> the sensor's own output, in volts, before the divider."""
+    return count / SENSOR_FULL_SCALE * SENSOR_REFERENCE_VOLTS / DIVIDER_RATIO
+
+
 def describe():
     """One line for the page: what would be on the board if flashed now."""
     return f"teensy_check firmware {firmware_version()} for a Teensy 4.1"

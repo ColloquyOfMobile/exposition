@@ -18,7 +18,7 @@ from colloquy.tests.test_teensy import TestTeensy as TeensyTest
 
 def test_the_sketch_is_read_out_of_the_ino():
     assert sketch.SKETCH_PATH.is_file()
-    assert sketch.firmware_version() == 2
+    assert sketch.firmware_version() == 3
     assert sketch.board_name() == "teensy41"
     assert sketch.blink_fast_seconds() == 5
     assert sketch.chase_seconds() == 7
@@ -35,6 +35,39 @@ def test_the_tone_pins_are_the_adapters_copper():
     assert sketch.tone_pins() == tuple(
         copper[body + "/tone"] for body in shields_pinout.BODIES
     )
+
+
+def test_the_pixel_and_sensor_pins_are_the_adapters_copper():
+    """`p <n>` drives body n's NeoPixel line and `s` answers in the order
+    of SENSOR_NAMES: both held to the adapter's routing."""
+    from colloquy.hardware.electronics import shields_pinout
+
+    inputs, outputs = shields_pinout.connections()
+    pixels = {row["signal"]: int(row["teensy"]) for row in outputs if row["kind"] == "pixel"}
+    photos = {
+        row["signal"]: int(row["teensy"].split(" / ")[0])
+        for row in inputs
+        if row["kind"] == "photo"
+    }
+
+    assert sketch.pixel_pins() == tuple(
+        pixels[body + "/neopixel"] for body in shields_pinout.BODIES
+    )
+    assert sketch.sensor_pins() == tuple(
+        photos[name.replace(" ", "/photosensor/") if " " in name else name + "/photosensor"]
+        for name in sketch.SENSOR_NAMES
+    )
+    assert len(sketch.pixel_counts()) == len(sketch.pixel_pins())
+
+
+def test_a_sensor_reply_is_parsed_and_scaled_back_through_the_divider():
+    counts = sketch.parse_sensors("sensors " + " ".join(["1023"] * 11))
+
+    assert counts == (1023,) * 11
+    # Full scale at the pin is 3.3 V, so 5.5 V at the sensor.
+    assert round(sketch.sensor_volts(1023), 2) == 5.5
+    assert sketch.parse_sensors("sensors 1 2") is None
+    assert sketch.parse_sensors("error commands: ?") is None
 
 
 def test_a_status_line_is_parsed():
@@ -101,7 +134,7 @@ def test_an_unusual_clock_speed_is_noted_not_failed():
 class FakeTeensyPort:
     """Answers the way teensy_check does, a line per line."""
 
-    def __init__(self, firmware=2, corrupt_echo=False):
+    def __init__(self, firmware=3, corrupt_echo=False):
         self.firmware = firmware
         self.corrupt_echo = corrupt_echo
         self.replies = []
@@ -121,6 +154,11 @@ class FakeTeensyPort:
             self.replies.append("blink fast")
         elif command == "l":
             self.replies.append("tone leds")
+        elif command.startswith("p "):
+            number = command[2:]
+            self.replies.append("pixels off" if number == "0" else f"pixels {number}")
+        elif command == "s":
+            self.replies.append("sensors " + " ".join(str(100 + i) for i in range(11)))
 
     def readline(self):
         return (self.replies.pop(0) + "\r\n").encode() if self.replies else b""
@@ -332,3 +370,54 @@ def test_hand_edited_nonsense_counts_as_not_done(monkeypatch):
     assert len(step_readings(node)) == len(first_run.STEPS)
     params["teensy"]["first run done"] = "garbage"
     assert len(step_readings(node)) == len(first_run.STEPS)
+
+
+# --- a body's ring and light sensor ---------------------------------------
+
+
+def talking_node(monkeypatch, port):
+    node, _ = built_node(monkeypatch)
+    node._refusal = lambda: None
+    node._open = lambda: SimpleNamespace(
+        write=port.write, readline=port.readline, close=lambda: None
+    )
+    return node
+
+
+def test_a_ring_is_lit_and_the_person_answers(monkeypatch):
+    port = FakeTeensyPort(firmware=3)
+    node = talking_node(monkeypatch, port)
+
+    assert "the ring lit" not in node.snapshot_children
+    said = node["light female1's ring"]()
+
+    assert port.sent == ["p 1"]
+    assert "female1" in said and "50" in said
+    assert "the ring lit" in node.snapshot_children
+    assert "Teensy pin 7" in node["the ring stayed dark"]()
+    assert node["rings off"]() == "every ring is dark"
+    assert port.sent == ["p 1", "p 0"]
+
+
+def test_two_sensor_reads_show_each_sensor_and_its_change(monkeypatch):
+    port = FakeTeensyPort(firmware=3)
+    node = talking_node(monkeypatch, port)
+
+    states = node._snapshot_if_opened(())
+    assert states["light sensors"]["value"] == "not read yet"
+
+    node["read the light sensors"]()
+    node["read the light sensors"]()
+
+    states = node._snapshot_if_opened(())
+    assert "count 100" in states["light sensor female1"]["value"]
+    assert "+0.00 V since the read before" in states["light sensor male2 D"]["value"]
+
+
+def test_an_older_sketch_is_told_to_be_flashed(monkeypatch):
+    port = FakeTeensyPort(firmware=2)
+    port.write = lambda data: port.replies.append("error commands: ? | e <text> | b | l [0-5]")
+    node = talking_node(monkeypatch, port)
+
+    assert "flash firmware" in node["read the light sensors"]()
+    assert "flash firmware" in node["light female2's ring"]()

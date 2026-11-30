@@ -13,6 +13,13 @@
 // (no tone): with no voice card fitted that lights an LED and nothing
 // else; a fitted card passes the step on to its body as a click at most.
 //
+// Since firmware 3, also each body's NeoPixel line (through the adapter's
+// translators and the backplane's 330R) and the eleven photosensor inputs
+// (each through the backplane's 100 K / 150 K divider): enough to check a
+// newly plugged body's rings and light sensor before firmware 5 exists.
+// The rings are only ever lit dim white, one body at a time, and go dark
+// by themselves.
+//
 // Board: Teensy 4.1, USB Type "Serial", CPU speed 600 MHz (the defaults).
 //
 // One line in, one line out, over USB serial (the baud rate is ignored -
@@ -29,7 +36,14 @@
 //   l <n>      -> tone led <n>      (TONE n alone, steady for TONE_HOLD_MS,
 //                                    so its test pin can be metered)
 //   l 0        -> tone leds off
-//   anything else -> error commands: ? | e <text> | b | l [0-5]
+//   p <n>      -> pixels <n>        (body n's body ring, every pixel dim
+//                                    white, for PIXEL_HOLD_MS, then dark;
+//                                    any other body's ring goes dark)
+//   p 0        -> pixels off
+//   s          -> sensors <a> <b> ... (the eleven photosensor pins, in
+//                                    SENSOR_PINS order, raw 10-bit counts
+//                                    of 3.3 V at the pin)
+//   anything else -> error commands: ? | e <text> | b | l [0-5] | p [0-5] | s
 //
 // No greeting on boot: a Teensy does not reboot when its port is opened
 // (no DTR reset, unlike a Mega), so a greeting would be missed every time.
@@ -42,7 +56,9 @@
 #error "teensy_check is for a Teensy 4.x (i.MX RT1062). Pick Tools > Board > Teensy 4.1."
 #endif
 
-#define FIRMWARE_VERSION 2
+#include <Adafruit_NeoPixel.h>
+
+#define FIRMWARE_VERSION 3
 #define BOARD_NAME "teensy41"
 #define LED_PIN 13
 #define HEARTBEAT_MS 500
@@ -59,6 +75,23 @@
 static const uint8_t TONE_PINS[] = {2, 4, 5, 6, 28};
 #define TONE_SLOTS (sizeof(TONE_PINS) / sizeof(TONE_PINS[0]))
 
+// Each body's NeoPixel line, body order, and how many pixels hang on it
+// (colloquy_of_mobiles.ino: FEMALE_NUM_PIXELS, NUMBER_OF_PIXEL_IN_MALE_BODY,
+// all NEO_GRBW). The males' bar rings are not driven here. Pins from the
+// adapter's copper; the test holds them to `shields_pinout.connections()`.
+static const uint8_t PIXEL_PINS[] = {7, 8, 9, 10, 11};
+static const uint16_t PIXEL_COUNTS[] = {50, 50, 50, 40, 40};
+#define PIXEL_BODIES (sizeof(PIXEL_PINS) / sizeof(PIXEL_PINS[0]))
+#define PIXEL_HOLD_MS 10000
+// The white channel only, out of 255: enough to see every pixel, little
+// enough that fifty of them on the rack's 5 V draw a fraction of an amp.
+#define PIXEL_LEVEL 32
+
+// The photosensor pins: female1-3, then male1 A-D, then male2 A-D. Held to
+// `shields_pinout.connections()` by the test as well.
+static const uint8_t SENSOR_PINS[] = {19, 20, 21, 22, 23, 24, 25, 26, 27, 38, 39};
+#define SENSORS (sizeof(SENSOR_PINS) / sizeof(SENSOR_PINS[0]))
+
 // The die temperature, from the core's tempmon.c (C linkage there).
 extern "C" float tempmonGetTemp(void);
 
@@ -72,12 +105,44 @@ static ToneMode toneMode = TONES_OFF;
 static unsigned long toneStartedAt = 0;
 static unsigned toneHeld = 0;  // 1..TONE_SLOTS while TONES_HOLD
 
+static Adafruit_NeoPixel strips[PIXEL_BODIES] = {
+  Adafruit_NeoPixel(PIXEL_COUNTS[0], PIXEL_PINS[0], NEO_GRBW + NEO_KHZ800),
+  Adafruit_NeoPixel(PIXEL_COUNTS[1], PIXEL_PINS[1], NEO_GRBW + NEO_KHZ800),
+  Adafruit_NeoPixel(PIXEL_COUNTS[2], PIXEL_PINS[2], NEO_GRBW + NEO_KHZ800),
+  Adafruit_NeoPixel(PIXEL_COUNTS[3], PIXEL_PINS[3], NEO_GRBW + NEO_KHZ800),
+  Adafruit_NeoPixel(PIXEL_COUNTS[4], PIXEL_PINS[4], NEO_GRBW + NEO_KHZ800),
+};
+static unsigned pixelsLit = 0;  // 1..PIXEL_BODIES while a ring is lit
+static unsigned long pixelsLitAt = 0;
+
+static void showBody(unsigned body, bool lit) {
+  Adafruit_NeoPixel &strip = strips[body - 1];
+  for (uint16_t i = 0; i < strip.numPixels(); i++) {
+    strip.setPixelColor(i, 0, 0, 0, lit ? PIXEL_LEVEL : 0);
+  }
+  strip.show();
+}
+
+static void pixelsOff() {
+  if (pixelsLit != 0) {
+    showBody(pixelsLit, false);
+    pixelsLit = 0;
+  }
+}
+
 void setup() {
   pinMode(LED_PIN, OUTPUT);
   for (unsigned i = 0; i < TONE_SLOTS; i++) {
     pinMode(TONE_PINS[i], OUTPUT);
     digitalWrite(TONE_PINS[i], LOW);
   }
+  // Every ring written dark once: whatever a ring held from before is
+  // cleared, and a ring that lights here is lit by this sketch.
+  for (unsigned i = 0; i < PIXEL_BODIES; i++) {
+    strips[i].begin();
+    showBody(i + 1, false);
+  }
+  analogReadResolution(10);
   Serial.begin(115200);
 }
 
@@ -96,12 +161,27 @@ static void reportStatus() {
   Serial.print(millis() < blinkFastUntil ? "fast" : "heartbeat");
   Serial.print(" tone_leds=");
   if (toneMode == TONES_CHASE) {
-    Serial.println("chase");
+    Serial.print("chase");
   } else if (toneMode == TONES_HOLD) {
-    Serial.println(toneHeld);
+    Serial.print(toneHeld);
+  } else {
+    Serial.print("off");
+  }
+  Serial.print(" pixels=");
+  if (pixelsLit != 0) {
+    Serial.println(pixelsLit);
   } else {
     Serial.println("off");
   }
+}
+
+static void reportSensors() {
+  Serial.print("sensors");
+  for (unsigned i = 0; i < SENSORS; i++) {
+    Serial.print(' ');
+    Serial.print(analogRead(SENSOR_PINS[i]));
+  }
+  Serial.println();
 }
 
 static void handle(const char *command) {
@@ -127,8 +207,22 @@ static void handle(const char *command) {
     toneStartedAt = millis();
     Serial.print("tone led ");
     Serial.println(toneHeld);
+  } else if (command[0] == 'p' && command[1] == ' ' && command[2] == '0' &&
+             command[3] == '\0') {
+    pixelsOff();
+    Serial.println("pixels off");
+  } else if (command[0] == 'p' && command[1] == ' ' && command[2] >= '1' &&
+             command[2] <= '0' + (char)PIXEL_BODIES && command[3] == '\0') {
+    pixelsOff();
+    pixelsLit = command[2] - '0';
+    pixelsLitAt = millis();
+    showBody(pixelsLit, true);
+    Serial.print("pixels ");
+    Serial.println(pixelsLit);
+  } else if (command[0] == 's' && command[1] == '\0') {
+    reportSensors();
   } else {
-    Serial.println("error commands: ? | e <text> | b | l [0-5]");
+    Serial.println("error commands: ? | e <text> | b | l [0-5] | p [0-5] | s");
   }
 }
 
@@ -188,4 +282,7 @@ void loop() {
   readCommands();
   driveLed();
   driveToneLeds();
+  if (pixelsLit != 0 && millis() - pixelsLitAt >= PIXEL_HOLD_MS) {
+    pixelsOff();
+  }
 }

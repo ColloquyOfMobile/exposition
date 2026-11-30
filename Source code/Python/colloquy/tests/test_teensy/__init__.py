@@ -51,6 +51,7 @@ import serial
 
 from colloquy.base_thread import BaseThread
 from colloquy.drivers.arduino import boards
+from colloquy.drivers.audio import BODIES
 from colloquy.drivers.arduino.flasher.base import SketchFlasher
 from colloquy.ui import leaves
 
@@ -80,6 +81,17 @@ POWER_LEDS = (
 def hold_link(slot):
     """The page link that keeps one TONE LED lit."""
     return f"hold TONE {slot}"
+
+
+def ring_link(body):
+    """The page link that lights one body's ring (`p <n>`)."""
+    return f"light {body}'s ring"
+
+
+RINGS_OFF = "rings off"
+RING_LIT = "the ring lit"
+RING_DARK = "the ring stayed dark"
+READ_SENSORS = "read the light sensors"
 
 
 class TeensyComPort(BenchComPort):
@@ -167,6 +179,13 @@ class TestTeensy(BaseThread):
         }
         for slot in range(1, len(sketch.tone_pins()) + 1):
             self._commands[hold_link(slot)] = self._hold(slot)
+        # A newly plugged body's ring and light sensor, before firmware 5.
+        for number, body in enumerate(BODIES, start=1):
+            self._commands[ring_link(body)] = self._light_ring(number, body)
+        self._commands[RINGS_OFF] = self.rings_off
+        self._commands[RING_LIT] = self._ring_was(True)
+        self._commands[RING_DARK] = self._ring_was(False)
+        self._commands[READ_SENSORS] = self.read_the_light_sensors
         for key, command in self._commands.items():
             self[key] = command
         # Before the first run: one `done` link per step, and one to bring
@@ -188,6 +207,9 @@ class TestTeensy(BaseThread):
         self._tones_at = None      # when `l` was last sent
         self._tones_seen = None    # what the person said about them
         self._held = None          # the slot last held lit, and when
+        self._ring = None          # (body, when) the ring last lit
+        self._ring_seen = None     # what the person said about it
+        self._sensor_reads = []    # the last two `s` answers: (when, counts)
 
     @property
     def name(self):
@@ -331,26 +353,124 @@ class TestTeensy(BaseThread):
         self._led_seen = None
         return self._led_instruction()
 
-    def _send(self, command, expected):
-        """One command to the board; None if it took, else the page's line."""
+    def _exchange(self, command):
+        """One command to the board: (what it said, None), or (None, the
+        page's line saying why nothing was said)."""
         refusal = self._refusal()
         if refusal is not None:
-            return f"refused: {refusal}"
+            return None, f"refused: {refusal}"
         try:
             handler = self._open()
             try:
-                said = self._ask(handler, command)
+                return self._ask(handler, command), None
             finally:
                 handler.close()
         except serial.SerialException as error:
-            return f"could not open the lead - {error}"
+            return None, f"could not open the lead - {error}"
+
+    def _send(self, command, expected):
+        """One command to the board; None if it took, else the page's line."""
+        said, failed = self._exchange(command)
+        if failed is not None:
+            return failed
         if said != expected:
-            return (
-                f"the board did not take the command - it said {said!r}. "
-                "If that lists no 'l', it runs an older teensy_check: press "
-                "'flash firmware'"
-            )
+            return self._not_taken(said, command)
         return None
+
+    @staticmethod
+    def _not_taken(said, command):
+        return (
+            f"the board did not take the command - it said {said!r}. If "
+            f"that lists no '{command.split()[0]}', it runs an older "
+            "teensy_check: press 'flash firmware'"
+        )
+
+    # --- a body's ring and light sensor -----------------------------------
+
+    def _light_ring(self, number, body):
+        def light(request=None):
+            failed = self._send(f"p {number}", f"pixels {number}")
+            if failed is not None:
+                return failed
+            self._ring = (body, time())
+            self._ring_seen = None
+            return self._ring_instruction()
+
+        return light
+
+    def rings_off(self, request=None):
+        failed = self._send("p 0", "pixels off")
+        if failed is not None:
+            return failed
+        return "every ring is dark"
+
+    def _ring_was(self, seen):
+        def record(request=None):
+            if self._ring is None:
+                return "no ring has been lit yet - press 'light <body>'s ring'"
+            self._ring_seen = seen
+            return self._ring_reading()
+
+        return record
+
+    def read_the_light_sensors(self, request=None):
+        said, failed = self._exchange("s")
+        if failed is not None:
+            return failed
+        counts = sketch.parse_sensors(said)
+        if counts is None:
+            return self._not_taken(said, "s")
+        self._sensor_reads = (self._sensor_reads + [(time(), counts)])[-2:]
+        return "read - see 'light sensor' below; read again after changing its light"
+
+    def _ring_instruction(self):
+        body, _ = self._ring
+        number = BODIES.index(body)
+        return (
+            f"look at {body} now: every pixel of the body ring "
+            f"({sketch.pixel_counts()[number]}) dim white for "
+            f"{sketch.pixel_hold_seconds():.0f} s, then dark. Then press "
+            f"'{RING_LIT}' or '{RING_DARK}'"
+        )
+
+    def _ring_reading(self):
+        if self._ring is None:
+            return "not checked yet"
+        if self._ring_seen is None:
+            return self._ring_instruction()
+        body, _ = self._ring
+        number = BODIES.index(body)
+        if self._ring_seen:
+            return (
+                f"{body}'s ring seen lit - Teensy pin "
+                f"{sketch.pixel_pins()[number]}, its translator, the 330R, "
+                "the harness and the ring work"
+            )
+        return (
+            f"{body}'s ring stayed dark. With the rack's 5 V in range: "
+            f"Teensy pin {sketch.pixel_pins()[number]} through the adapter's "
+            "translator and the backplane's 330R to the body connector, "
+            "then the harness's data line and the ring's 5 V and GND at the "
+            "body. Only the first pixels lit: a broken pixel stops the "
+            "chain after it"
+        )
+
+    def _sensor_readings(self):
+        """(label, text) per photosensor, once one has been read."""
+        if not self._sensor_reads:
+            return [("light sensors", "not read yet")]
+        found = []
+        at, counts = self._sensor_reads[-1]
+        before = self._sensor_reads[0][1] if len(self._sensor_reads) == 2 else None
+        when = datetime.fromtimestamp(at).strftime("%H:%M:%S")
+        for index, name in enumerate(sketch.SENSOR_NAMES):
+            volts = sketch.sensor_volts(counts[index])
+            text = f"{volts:.2f} V (count {counts[index]}, {when})"
+            if before is not None:
+                change = volts - sketch.sensor_volts(before[index])
+                text += f", {change:+.2f} V since the read before"
+            found.append((f"light sensor {name}", text))
+        return found
 
     def light_the_tone_leds(self, request=None):
         failed = self._send("l", "tone leds")
@@ -555,6 +675,13 @@ class TestTeensy(BaseThread):
                 children[key] = self._commands[key]
             for slot in range(1, len(sketch.tone_pins()) + 1):
                 children[hold_link(slot)] = self._commands[hold_link(slot)]
+        for body in BODIES:
+            children[ring_link(body)] = self._commands[ring_link(body)]
+        children[RINGS_OFF] = self.rings_off
+        if self._ring is not None:
+            children[RING_LIT] = self._commands[RING_LIT]
+            children[RING_DARK] = self._commands[RING_DARK]
+        children[READ_SENSORS] = self.read_the_light_sensors
         # A step not yet done offers its `done`; one just pressed is still
         # drawn (so the press visibly took) but has nothing left to press.
         steps = first_run.visible(self._first_run_done, time())
@@ -576,6 +703,11 @@ class TestTeensy(BaseThread):
         "ask the board",
         "the tone LEDs lit 1 to 5",
         "a tone LED stayed dark",
+        *(ring_link(body) for body in BODIES),
+        RINGS_OFF,
+        RING_LIT,
+        RING_DARK,
+        READ_SENSORS,
     )
 
     def offered_presses(self):
@@ -585,6 +717,10 @@ class TestTeensy(BaseThread):
         offered = ["start", "ask the board"]
         if self._tones_at is not None:
             offered += ["the tone LEDs lit 1 to 5", "a tone LED stayed dark"]
+        offered += [ring_link(body) for body in BODIES] + [RINGS_OFF]
+        if self._ring is not None:
+            offered += [RING_LIT, RING_DARK]
+        offered.append(READ_SENSORS)
         return tuple(offered)
 
     def press(self, name):
@@ -612,6 +748,8 @@ class TestTeensy(BaseThread):
         found.append(("tone leds", self._tones_reading()))
         if self._held is not None:
             found.append(("held", self._held_reading()))
+        found.append(("ring", self._ring_reading()))
+        found.extend(self._sensor_readings())
         if self._outcome is not None:
             found.append(("outcome", self._outcome))
         return found
