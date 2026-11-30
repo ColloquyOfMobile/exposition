@@ -413,6 +413,47 @@ def test_every_tool_named_by_a_step_has_its_presses_listed():
             assert step.tool in TOOL_PRESSES, step.key
 
 
+def test_every_press_a_step_names_is_one_its_tool_offers():
+    from colloquy.tests.installation_sol2 import TOOL_PRESSES
+
+    for step in steps.STEPS:
+        for press in step.presses:
+            assert press in TOOL_PRESSES[step.tool], (step.key, press)
+
+
+def test_each_female_is_checked_right_after_she_is_plugged_in():
+    """2026-11-30, the note on 'plug in female1': servo, NeoPixels and light
+    sensor checked on female1 before the next body goes in."""
+    for body in ("female1", "female2", "female3"):
+        plugged = steps.KEYS.index(f"plug in {body}")
+        assert steps.KEYS[plugged + 1] == f"check {body}"
+        step = steps.STEPS[plugged + 1]
+        assert f"(/app/drivers/u2d2/{body})" in step.text
+        assert f"light {body}'s ring" in step.presses
+        assert not any(
+            press.startswith("light ") and body not in press for press in step.presses
+        )
+
+
+def test_a_check_step_carries_only_its_own_presses():
+    from types import SimpleNamespace
+
+    from colloquy.tests.installation_sol2 import StepNode
+
+    owner = SimpleNamespace(owners=[], name="all steps")
+    number = steps.KEYS.index("check female1") + 1
+    step = StepNode(owner=owner, number=number, step=steps.STEPS[number - 1])
+
+    assert "test teensy: light female1's ring" in step.tool_commands
+    assert "test teensy: light female2's ring" not in step.tool_commands
+    assert "test teensy: start" not in step.tool_commands
+
+    rack = steps.KEYS.index("power up the mounted rack") + 1
+    rack_step = StepNode(owner=owner, number=rack, step=steps.STEPS[rack - 1])
+    assert "test teensy: start" in rack_step.tool_commands
+    assert "test teensy: read the light sensors" not in rack_step.tool_commands
+
+
 def test_the_teensy_refuses_a_press_it_does_not_offer_a_guide():
     from types import SimpleNamespace
 

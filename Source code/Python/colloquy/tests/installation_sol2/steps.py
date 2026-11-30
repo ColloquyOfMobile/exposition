@@ -8,8 +8,10 @@ in its computing slot and the analyser slot empty: `shields` section 0's
 step 2 and section 10's bring-up, done in the room. What it leaves out on
 purpose is anything that needs **firmware 5** (the Teensy's port of the
 installation's firmware), which is not written yet: NeoPixels, photo-
-sensors, voices and hearing cannot be driven from the Teensy until it
-is. The last step says so, so the guide never looks finished early.
+sensors, voices and hearing cannot be driven by the piece until it is.
+A newly plugged body's ring and light sensor are still checked, one at a
+time, by `teensy_check` (firmware 3: `p <n>`, `s`). The last step says
+what waits, so the guide never looks finished early.
 
 Every number is a document's, named where it is used: `shields` (SHIELDS.md
 under `hardware > electronics`), the backplane's copper (`circuit.json`),
@@ -33,6 +35,8 @@ class Step(NamedTuple):
     # presses and readings the step's page carries, so the check it asks
     # for is done from the step itself.
     tool: str = ""
+    # Which of the tool's guide presses this step carries; empty for all.
+    presses: tuple = ()
 
 
 def page(path, text=None):
@@ -81,6 +85,74 @@ POWER_OFF = (
     "USB lead out, the servo supply off. `shields` section 10: change "
     "anything only with both off, and power both back up together."
 )
+
+def _plug_in_female(body, connector):
+    return Step(
+        f"plug in {body}",
+        "the bodies",
+        f"{POWER_OFF}\n\n"
+        f"Plug {body}'s harness in (`{connector}` on the backplane). Its "
+        "body board is the female base v2: the GF1002 amplifier sits in "
+        "its socket on 5 V only, the servo on 12 V.\n\n"
+        "Power up and, for the first minute:\n\n"
+        "- `5V` test pin still 4.75-5.25 V (write it in the note: each body "
+        "adds load).\n"
+        "- Nothing warm: touch the amplifier module and the servo after a "
+        "minute. A smell or a hot part: everything off.\n"
+        "- Its NeoPixels **stay dark**: `teensy_check` writes every ring "
+        "dark when it starts, and the line's 100 K pull-down holds it low "
+        "otherwise.\n\n"
+        "Then the next step checks what it does: servo, ring, light sensor.",
+    )
+
+
+# What the Teensy check offers a body's check step: its ring and the light
+# sensors. Names as `test teensy` gives them (held by a test).
+def _body_presses(body):
+    return (
+        f"light {body}'s ring",
+        "rings off",
+        "the ring lit",
+        "the ring stayed dark",
+        "read the light sensors",
+    )
+
+
+def _check_female(body):
+    u2d2 = page(f"drivers/u2d2/{body}", f"drivers > u2d2 > {body}")
+    own = page(f"drivers/{body}", f"drivers > {body}")
+    return Step(
+        f"check {body}",
+        "the bodies",
+        f"Everything {body} does, on {body} alone, before the next body is "
+        "plugged in. The power stays on from the step before.\n\n"
+        f"**Her servo.** On {u2d2}: `init hardware` answers without an "
+        "error (it sets extended position mode and turns the torque on), "
+        "and `temperature` and `position` each read a number. Then on "
+        f"{own}, before anything moves: her `angle` against where she "
+        "really stands in the room. Her turn count was lost with her "
+        "power, so if they disagree: `torque enabled` to 0 on "
+        f"{u2d2}, turn her to her origin by hand, press `set current "
+        f"position as dxl origin` on {own}, then `init hardware` again. "
+        "Only then a small move: `angle` to 10, she turns 10 degrees and "
+        "stops; back to 0.\n\n"
+        f"**Her ring.** Press `test teensy: light {body}'s ring` below: "
+        "every pixel of her body ring dim white for 10 s, then dark. Then "
+        "`test teensy: the ring lit` or `test teensy: the ring stayed "
+        "dark`, which says where to look.\n\n"
+        "**Her light sensor.** Press `test teensy: read the light sensors` "
+        "with the room as it is, then cup a hand over her sensor and press "
+        f"it again: `test teensy: light sensor {body}` changes clearly, "
+        "and no other sensor moves more than it did between two reads "
+        "with nothing changed. Nobody has measured what a covered sensor "
+        "reads yet: write both readings in the note.\n\n"
+        "The ring and the sensor need `teensy_check` firmware 3; if "
+        f"`test teensy: firmware` says otherwise, `flash firmware` on "
+        f"{TEST_TEENSY}.",
+        tool="test teensy",
+        presses=_body_presses(body),
+    )
+
 
 STEPS = (
     # --- where things stand -------------------------------------------
@@ -299,30 +371,18 @@ STEPS = (
         "A difference from before mounting is a header pushed out of line or "
         "a lead pinched by the enclosure.",
         tool="test teensy",
+        presses=(
+            "start",
+            "ask the board",
+            "the tone LEDs lit 1 to 5",
+            "a tone LED stayed dark",
+        ),
     ),
     # --- the bodies, one at a time -------------------------------------
     *(
-        Step(
-            f"plug in {body}",
-            "the bodies",
-            f"{POWER_OFF}\n\n"
-            f"Plug {body}'s harness in (`{connector}` on the backplane). Its "
-            "body board is the female base v2: the GF1002 amplifier sits in "
-            "its socket on 5 V only, the servo on 12 V.\n\n"
-            "Power up and, for the first minute:\n\n"
-            "- `5V` test pin still 4.75-5.25 V (write it in the note: each body "
-            "adds load).\n"
-            "- Nothing warm: touch the amplifier module and the servo after a "
-            "minute. A smell or a hot part: everything off.\n"
-            "- Its NeoPixels **stay dark**: the line is held low by its 100 K "
-            "pull-down until firmware 5 drives it.\n"
-            f"- Its servo: `drivers > u2d2 > {body}` `init hardware` answers "
-            "without an error. Its turn count was lost with its power: "
-            "before any move, compare its `angle` with where the body really "
-            "is; if they disagree, turn it to its origin by hand and press "
-            "`set current position as dxl origin`.",
-        )
+        step
         for body, connector in (("female1", "J5"), ("female2", "J1"), ("female3", "A-J3"))
+        for step in (_plug_in_female(body, connector), _check_female(body))
     ),
     *(
         Step(
@@ -405,8 +465,9 @@ STEPS = (
         "firmware 5",
         "what waits",
         "What sol2 cannot test yet: the Teensy has no port of the "
-        "installation's firmware (firmware 5), so its NeoPixels, photo-"
-        "sensors, voices and hearing cannot be driven or read. When it "
+        "installation's firmware (firmware 5), so the piece cannot drive its "
+        "NeoPixels, photosensors, voices or hearing (each body's ring and "
+        "sensor were only checked, by `teensy_check`). When it "
         f"exists: `shields` section 10, step 3 - `MEGA 5V` lit, the Teensy's "
         "LED flickering with each command, each `TONE` LED with its body, "
         "then polled capture and `goertzel.py`, every tone on its own bin. "

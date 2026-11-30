@@ -88,6 +88,7 @@ class StepNode(Base):
         self.tool_commands = {
             _press_name(step.tool, press): self._forward(press)
             for press in TOOL_PRESSES.get(step.tool, ())
+            if not step.presses or press in step.presses
         }
         for name, command in self.tool_commands.items():
             self[name] = command
