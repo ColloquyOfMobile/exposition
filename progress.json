@@ -10,8 +10,8 @@
     "check female2": {
       "done": false,
       "done at": "",
-      "note": "1st LED white next other is green, rest off.",
-      "note at": "2026-11-30T13:55:10"
+      "note": "1st LED white next other is green, rest off. f1 and f2 light sensor are blocked at count 16.",
+      "note at": "2026-11-30T13:56:33"
     },
     "check the present state": {
       "done": true,
