@@ -4,8 +4,11 @@
 """What has been done of the installation of PCB solution 2: the record,
 its file format, and how two copies of it become one. Pure.
 
-A record is, per step key, whether it is done (and when that was said)
-and the person's note (and when that was written). The two halves are
+A record is, per step key, whether it is done or failed (and when that
+was said) and the person's note (and when that was written). Failed is a
+step tried and given up on for now - the guide goes on past it, as past a
+done one, and `not done after all` brings it back. It is stored only when
+true, so a record with no failure is byte-equal to one from before. The two halves are
 separate because they are said separately: ticking a step must not wipe
 a note, and a note must not untick a step.
 
@@ -33,6 +36,9 @@ class Entry(NamedTuple):
     done_at: str = ""
     note: str = ""
     note_at: str = ""
+    # Part of the done half: said with it, at `done_at`, and never true
+    # together with `done`.
+    failed: bool = False
 
 
 Record = dict[str, Entry]
@@ -63,6 +69,7 @@ def parse(text: str | None) -> Record:
             done_at=_text(raw.get("done at")),
             note=_text(raw.get("note")),
             note_at=_text(raw.get("note at")),
+            failed=raw.get("failed") is True and raw.get("done") is not True,
         )
     return record
 
@@ -71,15 +78,16 @@ def dump(record: Record) -> str:
     """A record -> the file's text. ASCII only (`ensure_ascii`), so it
     survives any console code page git is run under; keys sorted, so two
     equal records are byte-equal and a no-change write makes no commit."""
-    steps = {
-        key: {
+    steps = {}
+    for key, entry in sorted(record.items()):
+        steps[key] = {
             "done": entry.done,
             "done at": entry.done_at,
             "note": entry.note,
             "note at": entry.note_at,
         }
-        for key, entry in sorted(record.items())
-    }
+        if entry.failed:
+            steps[key]["failed"] = True
     return json.dumps({"format": FORMAT, "steps": steps}, indent=2, sort_keys=True) + "\n"
 
 
@@ -89,24 +97,24 @@ def merge(*records: Record) -> Record:
     for record in records:
         for key, entry in record.items():
             old = merged.get(key, Entry())
-            done, done_at = (
-                (entry.done, entry.done_at)
+            done, failed, done_at = (
+                (entry.done, entry.failed, entry.done_at)
                 if entry.done_at > old.done_at
-                else (old.done, old.done_at)
+                else (old.done, old.failed, old.done_at)
             )
             note, note_at = (
                 (entry.note, entry.note_at)
                 if entry.note_at > old.note_at
                 else (old.note, old.note_at)
             )
-            merged[key] = Entry(done, done_at, note, note_at)
+            merged[key] = Entry(done, done_at, note, note_at, failed)
     return merged
 
 
-def mark(record: Record, key: str, done: bool, at: str) -> Record:
-    """A copy with one step ticked or unticked."""
+def mark(record: Record, key: str, done: bool, at: str, failed: bool = False) -> Record:
+    """A copy with one step ticked, unticked, or marked failed."""
     old = record.get(key, Entry())
-    return {**record, key: old._replace(done=done, done_at=at)}
+    return {**record, key: old._replace(done=done and not failed, failed=failed, done_at=at)}
 
 
 def annotate(record: Record, key: str, note: str, at: str) -> Record:
@@ -116,8 +124,9 @@ def annotate(record: Record, key: str, note: str, at: str) -> Record:
 
 
 def next_step(record: Record, keys: tuple[str, ...]) -> str | None:
-    """The first step, in order, not done; None when all are."""
+    """The first step, in order, neither done nor failed; None when none is."""
     for key in keys:
-        if not record.get(key, Entry()).done:
+        entry = record.get(key, Entry())
+        if not entry.done and not entry.failed:
             return key
     return None

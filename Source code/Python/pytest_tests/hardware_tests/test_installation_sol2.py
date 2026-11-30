@@ -150,7 +150,7 @@ def test_the_laptop_pushes_and_the_bench_reads_it(checkouts):
     )
 
 
-def test_the_bench_cannot_write(checkouts):
+def test_a_reader_cannot_write(checkouts):
     _, _, bench_folder = checkouts
     bench = shared.SharedRecord(git=Git(bench_folder), writer=False)
 
@@ -425,7 +425,7 @@ def test_the_two_females_are_compared_once_both_are_checked():
     """2026-11-30, the note on 'check female1': female1's strip stayed dark,
     female2 was plugged in, and a step sets the two side by side."""
     compare = steps.KEYS.index(steps.COMPARE_FEMALES)
-    assert steps.KEYS[compare - 1] == "check female2"
+    assert steps.KEYS[compare - 1] == steps.BACK_IN_THE_RACK
     assert steps.KEYS[compare + 1] == "plug in female3"
     step = steps.STEPS[compare]
     for body in ("female1", "female2"):
@@ -589,3 +589,95 @@ def test_the_screw_terminal_step_comes_before_the_first_power():
     assert steps.KEYS.index("solder the screw terminal at J6") + 1 == steps.KEYS.index(
         "power the bare backplane"
     )
+
+
+# --- failed, and the bench (2026-11-30: 'check female2' failed and the
+# backplane went to the bench) ---------------------------------------------
+
+
+def test_a_failed_step_is_stored_and_merged_with_the_done_half():
+    record = progress.mark({}, "check female2", False, "2026-11-30T14:00:00", failed=True)
+    entry = record["check female2"]
+    assert entry.failed and not entry.done
+
+    again = progress.parse(progress.dump(record))
+    assert again == record
+    # A later 'not done after all' clears it; an earlier 'done' does not.
+    later = progress.mark({}, "check female2", False, "2026-11-30T15:00:00")
+    earlier = progress.mark({}, "check female2", True, "2026-11-30T13:00:00")
+    assert not progress.merge(record, later)["check female2"].failed
+    assert progress.merge(earlier, record)["check female2"].failed
+
+
+def test_a_record_without_failures_is_written_as_before():
+    record = progress.mark({}, "check female1", True, "2026-11-30T13:54:00")
+    assert '"failed"' not in progress.dump(record)
+
+
+def test_the_guide_goes_on_past_a_failed_step():
+    guide = node()
+    record = {}
+    for key in steps.KEYS[: steps.KEYS.index("check female2")]:
+        record = progress.mark(record, key, True, "2026-11-30T13:00:00")
+    guide.shared.record = record
+
+    assert guide._current().key == "check female2"
+    guide["failed: next step"]()
+
+    assert guide.shared.record["check female2"].failed
+    assert guide._current().key == "take the backplane to the bench"
+    states = guide._snapshot_if_opened(())
+    assert states["failed"]["value"] == "check female2"
+    assert "&#10007;" in states["steps"]["html"]
+
+    step = next(n for n in guide._nodes if n.key == "check female2")
+    assert "not done after all" in step.snapshot_children
+    assert "failed" not in step.snapshot_children
+    step["not done after all"]()
+    assert guide._current().key == "check female2"
+
+
+def test_the_laptop_and_the_bench_write_and_nothing_else(monkeypatch):
+    from colloquy import machines
+
+    for host, writes in (
+        (machines.INSTALLATION, True),
+        (machines.BENCH, True),
+        ("ANOTHER-PC", False),
+    ):
+        monkeypatch.setattr(machines, "hostname", lambda host=host: host)
+        assert shared.SharedRecord(git=object()).is_writer is writes, host
+
+
+def test_the_bench_steps_come_after_the_failed_check_and_lead_back():
+    keys = steps.KEYS
+    start = keys.index("take the backplane to the bench")
+    assert keys[start - 1] == "check female2"
+    bench = [s.key for s in steps.STEPS if s.phase == steps.BENCH]
+    assert bench == list(keys[start : start + len(bench)])
+    assert bench[-1] == steps.BACK_IN_THE_RACK
+    assert "not done after all" in steps.STEPS[keys.index(steps.BACK_IN_THE_RACK)].text
+    from colloquy.tests.installation_sol2 import TOOL_PRESSES
+
+    for step in steps.STEPS:
+        if step.phase == steps.BENCH:
+            for press in step.presses:
+                assert press in TOOL_PRESSES[step.tool], (step.key, press)
+
+
+def test_the_translator_pins_named_on_the_bench_are_the_adapters_copper():
+    import json
+    from pathlib import Path
+
+    circuit = Path(steps.__file__).resolve().parents[5] / (
+        "CAD/KiCad/proposed-solutions/shields/teensy-adapter/circuit.json"
+    )
+    parts = {c["ref"]: c for c in json.loads(circuit.read_text(encoding="utf-8"))["components"]}
+    pins = parts["U2"]["pins"]
+
+    from colloquy.tests.test_teensy import sketch
+
+    for number, (body, (pin_in, pin_out)) in enumerate(steps.U2_NEOPIXEL_CHANNELS.items()):
+        assert pins[str(pin_out)] == f"{body}/neopixel/driven"
+        assert pins[str(pin_in)] == f"gpio/{sketch.pixel_pins()[number]}"
+    assert pins[str(steps.U2_SUPPLY_PIN)] == "VIN_USB"

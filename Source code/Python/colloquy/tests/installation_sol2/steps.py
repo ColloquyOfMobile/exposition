@@ -214,6 +214,162 @@ DSUB_GND_PIN = 8
 COMPARE_FEMALES = "compare female1 and female2"
 
 
+# --- on the bench ------------------------------------------------------
+# 2026-11-30: female1's and female2's strips lit at most their first pixel
+# and both light sensors sat at 16 counts, in the room. The backplane goes
+# to the bench, where nothing but it, the adapter and the Teensy is on the
+# lines, and comes back once the bench has said whether it is at fault.
+
+# The adapter's U2 (SN74LV4T125, powered from the Teensy's USB 5 V on pin
+# 14): which channel carries each female's NeoPixel line, as (in, out).
+# Held to the adapter's copper by a test.
+U2_NEOPIXEL_CHANNELS = {"female1": (5, 6), "female2": (9, 8)}
+U2_SUPPLY_PIN = 14
+
+# What a 10 K source reads through RP's 10 K shunt in parallel with the
+# adapter's 100 K + 150 K divider, from the 5 V it is fed with: the
+# fraction 9.6 K / 19.6 K.
+_LOAD = 1 / (1 / 10 + 1 / 250)
+HALVED_SHARE = _LOAD / (10 + _LOAD)
+
+BENCH = "on the bench"
+BACK_IN_THE_RACK = "back in the rack"
+
+
+def _bench_presses(*names):
+    presses = []
+    for body, _ in FEMALE_CONNECTORS[:2]:
+        for name in names:
+            presses.append(name.format(body=body))
+    return tuple(dict.fromkeys(presses))
+
+
+def _bench_steps():
+    (first, first_j), (second, second_j) = FEMALE_CONNECTORS[:2]
+    pairs = f"{first} on `{first_j}`, {second} on `{second_j}`"
+    u2 = "; ".join(
+        f"{body}: in pin {pin_in}, out pin {pin_out}"
+        for body, (pin_in, pin_out) in U2_NEOPIXEL_CHANNELS.items()
+    )
+    return (
+        Step(
+            "take the backplane to the bench",
+            BENCH,
+            "The room could not say whether the strips' and sensors' "
+            "faults are on the backplane or past it (the notes on 'check "
+            f"{first}' and 'check {second}'). On the bench nothing but the "
+            "backplane, the adapter and the Teensy is on the lines.\n\n"
+            f"{POWER_OFF}\n\n"
+            f"Write in the note which harness is on which connector "
+            f"({pairs}), then unplug every harness, the U2D2's lead and "
+            "the servo lead on `J7`. Out of the enclosure from its four "
+            "mounts; the adapter and the Teensy stay on.\n\n"
+            "On the bench: a 5 V supply into `J2`, or into `J6`'s screw "
+            "terminal, current limit set low; nothing on `J7` (no servos). "
+            f"{NEVER_12V_ON_J2}\n\n"
+            "The Teensy's USB to this computer. This guide can be ticked "
+            "from the bench as from the laptop.",
+        ),
+        Step(
+            "bench: power and the Teensy",
+            BENCH,
+            "Power up. `5V` test pin 4.75-5.25 V, `USB` (MEGA 5V) lit, `12V` "
+            "dark.\n\n"
+            f"On this computer's {TEST_TEENSY}: pick the Teensy under `com "
+            "port`, then `flash firmware` (`teensy_check` firmware 5 - the "
+            "pixel-by-pixel press needs it). Then `test teensy: start` "
+            "below: every check ok, and the yellow `TONE` LEDs walk 1 to 5.",
+            tool="test teensy",
+            presses=("start", "ask the board", "the tone LEDs lit 1 to 5", "a tone LED stayed dark"),
+        ),
+        Step(
+            "bench: the NeoPixel outputs",
+            BENCH,
+            f"Each female's line, Teensy to connector, with nothing on it. "
+            f"First `U2`'s supply: its pin {U2_SUPPLY_PIN} to GND about 5 V "
+            "(the Teensy's USB).\n\n"
+            f"Then for {first} and for {second}: press `test teensy: hold "
+            "<body>'s data line high` and meter to GND - the Teensy pin "
+            "about 3.3 V; on the adapter's `U2` "
+            f"({u2}) the in pin about 3.3 V and the out pin about 5 V; the "
+            f"connector's pin {DSUB_NEOPIXEL_PIN} about 5 V. Then `test "
+            "teensy: NeoPixels off`: all of them back to 0 V.\n\n"
+            "**With a scope**, if there is one: press `test teensy: light "
+            f"{first}'s NeoPixels` and watch `{first_j}` pin "
+            f"{DSUB_NEOPIXEL_PIN}: bursts of 0-5 V pulses, square edges, "
+            "nothing ringing past 5 V or below 0 V. The same on "
+            f"`{second_j}`. Write what each point read in the note.",
+            tool="test teensy",
+            presses=_bench_presses(
+                "hold {body}'s data line high", "light {body}'s NeoPixels"
+            ) + ("NeoPixels off",),
+        ),
+        Step(
+            "bench: a strip on the connector",
+            BENCH,
+            "Only if a short RGBW NeoPixel strip is to hand (the females' "
+            "kind: GRBW, 800 kHz). Wire it to a DSUB-15 plug: DIN to pin "
+            f"{DSUB_NEOPIXEL_PIN}, its 5 V to pin {DSUB_5V_PIN}, its GND to "
+            f"pin {DSUB_GND_PIN}. On `{first_j}`: `test teensy: light "
+            f"{first}'s NeoPixels`, then `light the next pixel of {first} "
+            f"alone` a few times. The same on `{second_j}` with {second}'s "
+            "presses.\n\n"
+            "- Every pixel right on both: the backplane, the adapter and the "
+            "Teensy drive a strip; the fault is in the room - the harnesses "
+            "or the bodies' strips.\n"
+            "- The same failure as in the room: the backplane side. The "
+            "previous step's readings say where.\n\n"
+            "No strip to hand: write so in the note and mark this done.",
+            tool="test teensy",
+            presses=_bench_presses(
+                "light {body}'s NeoPixels",
+                "light the next pixel of {body} alone",
+                "the NeoPixels lit",
+                "the NeoPixels stayed dark",
+            ) + ("NeoPixels off",),
+        ),
+        Step(
+            "bench: the photosensor inputs",
+            BENCH,
+            "Each female's light sensor input, with a known voltage in "
+            "place of the sensor. On the connector, for "
+            f"`{first_j}` and `{second_j}`:\n\n"
+            f"- pin {DSUB_PHOTOSENSOR_PIN} to pin {DSUB_GND_PIN} with a wire: "
+            "`test teensy: read the light sensors` - that body's sensor "
+            "about 0 V;\n"
+            f"- pin {DSUB_PHOTOSENSOR_PIN} to pin {DSUB_5V_PIN} with a wire: "
+            "about the `5V` test pin's reading (the divider brings it to "
+            "the Teensy's range and the page scales it back);\n"
+            f"- pin {DSUB_PHOTOSENSOR_PIN} to pin {DSUB_5V_PIN} through a "
+            f"10 K resistor: about {HALVED_SHARE:.0%} of that - the 10 K "
+            "shunt `RP1`/`RP2` on the line, in parallel with the divider, "
+            "takes the rest.\n\n"
+            "The first two right: the input reads a line correctly, and a "
+            "sensor sitting near 0 V in the room was not powered or could "
+            "not drive the line. The third right: the shunt is the "
+            "provisional 10 K, so a sensor much weaker than 10 K reads near "
+            "0 V through it. Something else: the line between the "
+            "connector and the Teensy - meter the divider's middle at the "
+            "Teensy pin. Write all six readings in the note.",
+            tool="test teensy",
+            presses=("read the light sensors",),
+        ),
+        Step(
+            BACK_IN_THE_RACK,
+            BENCH,
+            f"{POWER_OFF}\n\n"
+            "Back into the enclosure as in 'mount the backplane', every "
+            f"harness on its own connector ({pairs}, as the note on 'take "
+            "the backplane to the bench' says), the U2D2's lead, the servo "
+            "lead on `J7`, the Teensy's USB to the laptop. Power up as in "
+            "'power up the mounted rack'.\n\n"
+            "Then, with what the bench found, check the females again: on "
+            f"'check {first}' and on 'check {second}' press `not done after "
+            "all` - the guide takes you back to the first of them.",
+        ),
+    )
+
+
 def _compare_females():
     (first, first_j), (second, second_j) = FEMALE_CONNECTORS[:2]
     return Step(
@@ -488,6 +644,7 @@ STEPS = (
         for body, connector in FEMALE_CONNECTORS[:2]
         for step in (_plug_in_female(body, connector), _check_female(body, connector))
     ),
+    *_bench_steps(),
     _compare_females(),
     *(
         step

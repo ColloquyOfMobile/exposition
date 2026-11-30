@@ -16,10 +16,12 @@ without a checkout: `hash-object` -> `mktree` -> `commit-tree` ->
 `update-ref` -> `push`. The working tree, the index and the branch the
 laptop runs never move.
 
-**Only the laptop writes** (`machines.is_installation()`), because the
-installation is where the work is done and one writer means a push is
-only ever refused by an older copy of itself - which is merged
-(`progress.merge`) and pushed again. Every other checkout reads
+**The laptop and the bench write** (`machines.is_installation()`,
+`machines.is_bench()`): the installation is where the work is done, and
+the backplane goes to the bench when the room cannot settle a fault
+(2026-11-30). A push refused by the other writer's newer copy is merged
+half by half (`progress.merge`, the later word winning) and pushed
+again. Every other checkout reads
 `origin/installation-sol2-progress`, which `Repository`'s routine fetch
 brings in every five minutes, or `fetch the record` at once.
 
@@ -60,7 +62,9 @@ class SharedRecord:
 
     def __init__(self, git=None, writer=None):
         self._git = git if git is not None else Git()
-        self._writer = machines.is_installation() if writer is None else bool(writer)
+        if writer is None:
+            writer = machines.is_installation() or machines.is_bench()
+        self._writer = bool(writer)
         self._lock = Lock()
         self._pending = None       # (record, summary) waiting for the worker
         self._worker = None
@@ -133,9 +137,9 @@ class SharedRecord:
         else:
             state = f"nothing on origin/{BRANCH} yet"
         who = (
-            "this is the laptop, which writes it"
+            "written from here"
             if self._writer
-            else "read only here: the Colloquy laptop writes it"
+            else "read only here: the Colloquy laptop and the bench write it"
         )
         return f"{state}; {who}"
 
@@ -148,7 +152,7 @@ class SharedRecord:
         """Hand a new record to the worker; returns at once. Presses that
         arrive while it is pushing are merged and go out together."""
         if not self._writer:
-            return "refused: only the Colloquy laptop writes the record"
+            return "refused: only the Colloquy laptop and the bench write the record"
         with self._lock:
             if self._pending is None:
                 self._pending = (record, summary)
@@ -163,7 +167,7 @@ class SharedRecord:
     def push_now(self):
         """Push whatever the local branch has that origin has not."""
         if not self._writer:
-            return "refused: only the Colloquy laptop writes the record"
+            return "refused: only the Colloquy laptop and the bench write the record"
         return self.write({}, "pushing what was not pushed")
 
     def _work(self):

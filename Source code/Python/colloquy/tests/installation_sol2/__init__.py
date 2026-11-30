@@ -17,9 +17,11 @@ guide re-drawn after the press shows the step after. Below it, the whole
 list, ticked. Every step also has a page of its own under `all steps`,
 for going back to one; once done, it links on to the step after.
 
-**The record is shared.** Each `done`, `not done after all` and note is
-committed and pushed by the Colloquy laptop to a branch of its own, so
-every checkout shows the same progress; elsewhere the page is read only.
+**The record is shared.** Each `done`, `failed`, `not done after all`
+and note is committed and pushed by the Colloquy laptop or the bench to a
+branch of its own, so every checkout shows the same progress; elsewhere
+the page is read only. `failed` is a step tried and given up on for now:
+the guide goes on past it, and the list marks it with a cross.
 `shared.py` says why it is a branch of its own and how it is written.
 
 A plain `Base`, not a `BaseThread`: there is nothing to start, and a
@@ -52,7 +54,11 @@ def _when(at):
 
 
 def _status(entry):
-    return f"done ({_when(entry.done_at)})" if entry.done else "not done"
+    if entry.done:
+        return f"done ({_when(entry.done_at)})"
+    if entry.failed:
+        return f"FAILED ({_when(entry.done_at)})"
+    return "not done"
 
 
 def _href(node):
@@ -66,7 +72,12 @@ def _href(node):
 def _step_html(number, step, entry):
     """Title, picture and instructions of one step, as one block."""
     title = f"{number:02d} {escape(step.key)}"
-    status = "&#10003; " + escape(_status(entry)) if entry.done else escape(step.phase)
+    if entry.done:
+        status = "&#10003; " + escape(_status(entry))
+    elif entry.failed:
+        status = "&#10007; " + escape(_status(entry)) + " - " + escape(step.phase)
+    else:
+        status = escape(step.phase)
     return (
         f"<h3>{title}</h3><p><em>{status}</em></p>"
         f"{render_markdown(step.before_picture) if step.before_picture else ''}"
@@ -83,6 +94,7 @@ class StepNode(Base):
         self._number = number
         self._step = step
         self["done"] = self.done
+        self["failed"] = self.fail
         self["not done after all"] = self.undo
         self["save"] = self.save
         self.tool_commands = {
@@ -171,6 +183,9 @@ class StepNode(Base):
     def done(self, request=None):
         return self._guide.mark(self.key, True)
 
+    def fail(self, request=None):
+        return self._guide.mark(self.key, False, failed=True)
+
     def undo(self, request=None):
         return self._guide.mark(self.key, False)
 
@@ -183,10 +198,12 @@ class StepNode(Base):
         children = self.tool_children()
         if not self._shared.is_writer:
             return children
-        if self._entry().done:
+        entry = self._entry()
+        if entry.done or entry.failed:
             children["not done after all"] = self.undo
         else:
             children["done"] = self.done
+            children["failed"] = self.fail
         return children
 
     def _snapshot_if_opened(self, path):
@@ -204,7 +221,7 @@ class StepNode(Base):
         else:
             leaves.into(states, path)("note", entry.note or "none")
         states.update(children)
-        if entry.done:
+        if entry.done or entry.failed:
             states["go on"] = leaves.html(path, "go on", self._guide.go_on_html())
         return states
 
@@ -247,6 +264,7 @@ class InstallationSol2(Base):
             self._all[node.name] = node
         self[self._all.name] = self._all
         self["done: next step"] = self.done_current
+        self["failed: next step"] = self.fail_current
         self["back one step"] = self.back_one
         self["save"] = self.save
         self["push the record now"] = self.push_now
@@ -274,9 +292,9 @@ class InstallationSol2(Base):
         key = progress.next_step(record, steps.KEYS)
         return None if key is None else self._nodes[steps.KEYS.index(key)]
 
-    def mark(self, key, done):
-        record = progress.mark(self.shared.read(), key, done, now())
-        what = "done" if done else "not done after all"
+    def mark(self, key, done, failed=False):
+        record = progress.mark(self.shared.read(), key, done, now(), failed=failed)
+        what = "failed" if failed else "done" if done else "not done after all"
         return self.shared.write(record, f"'{key}' {what}")
 
     def annotate(self, key, content):
@@ -292,6 +310,15 @@ class InstallationSol2(Base):
             return "every step is done"
         return self.mark(current.key, True)
 
+    def fail_current(self, request=None):
+        """The current step tried and given up on for now: the guide goes
+        on to the next, and the step stays marked until `not done after
+        all` on its own page."""
+        current = self._current()
+        if current is None:
+            return "every step is done"
+        return self.mark(current.key, False, failed=True)
+
     def back_one(self, request=None):
         """Untick the step before the current one, which brings it back as
         the current step: for a `done` pressed too soon."""
@@ -299,7 +326,8 @@ class InstallationSol2(Base):
         current = self._current(record)
         index = len(self._nodes) if current is None else current.number - 1
         for node in reversed(self._nodes[:index]):
-            if record.get(node.key, progress.Entry()).done:
+            entry = record.get(node.key, progress.Entry())
+            if entry.done or entry.failed:
                 return self.mark(node.key, False)
         return "nothing before this step is done"
 
@@ -329,6 +357,8 @@ class InstallationSol2(Base):
             entry = record.get(node.key, progress.Entry())
             if entry.done:
                 mark = "&#10003;"
+            elif entry.failed:
+                mark = "&#10007;"
             elif node is current:
                 mark = "&#8594;"
             else:
@@ -362,6 +392,7 @@ class InstallationSol2(Base):
         if self.shared.is_writer:
             if current is not None:
                 children["done: next step"] = self.done_current
+                children["failed: next step"] = self.fail_current
             children["back one step"] = self.back_one
         children[self._all.name] = self._all
         if self.shared.is_writer:
@@ -377,7 +408,10 @@ class InstallationSol2(Base):
         record = self.shared.read()
         current = self._current(record)
         done = sum(1 for key in steps.KEYS if record.get(key, progress.Entry()).done)
+        failed = [key for key in steps.KEYS if record.get(key, progress.Entry()).failed]
         leaf("progress", f"{done} of {len(steps.KEYS)} steps done")
+        if failed:
+            leaf("failed", ", ".join(failed))
         leaf("record", self.shared.where())
         if self.shared.report:
             leaf("last write", self.shared.report)
