@@ -1,6 +1,24 @@
 {
   "format": 1,
   "steps": {
+    "bench: a strip on the connector": {
+      "done": false,
+      "done at": "",
+      "note": "On J5 (violet to pin 8, green to 13, blue to 15): two chained 12-LED RGB rings showed off/green/red/blue repeating over all 24 LEDs - the RGBW bytes decoded exactly and every LED passed the data on. Then a short RGBW strip: every LED dim white. Female1's line is good from the Teensy to J5; the room's dark strip is past the connector (harness, base board or her strip). J1 (female2) not tried yet. NB an unlit LED looks white: the room's 'first white' may have been unlit.",
+      "note at": "2026-11-30T15:06:05"
+    },
+    "bench: power and the Teensy": {
+      "done": true,
+      "done at": "2026-11-30T15:06:05",
+      "note": "Bench 5 V into the backplane. The Teensy answers on this computer's COM4: teensy_check firmware=5. Tone LEDs not looked at this time (they passed in 'test teensy passes').",
+      "note at": "2026-11-30T15:06:05"
+    },
+    "bench: the NeoPixel outputs": {
+      "done": false,
+      "done at": "",
+      "note": "female1 (J5), female1's data line held high: pin 13 at 5 V, back to 0 V when released - so not stuck to +5V. Pin 15 at 5 V; pin 8 is GND (5 V from it to the 5V test pin). J1 pin 15 at 5 V. U2 not metered (the connector read right). Female2's data line (J1 pin 13) not metered yet. Careful: pin 7, beside GND on pin 8, is +12V - the probe landed on it first.",
+      "note at": "2026-11-30T15:06:05"
+    },
     "check female1": {
       "done": true,
       "done at": "2026-11-30T13:54:00",
