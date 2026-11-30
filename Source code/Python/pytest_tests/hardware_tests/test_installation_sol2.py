@@ -421,6 +421,41 @@ def test_every_press_a_step_names_is_one_its_tool_offers():
             assert press in TOOL_PRESSES[step.tool], (step.key, press)
 
 
+def test_the_two_females_are_compared_once_both_are_checked():
+    """2026-11-30, the note on 'check female1': female1's strip stayed dark,
+    female2 was plugged in, and a step sets the two side by side."""
+    compare = steps.KEYS.index(steps.COMPARE_FEMALES)
+    assert steps.KEYS[compare - 1] == "check female2"
+    assert steps.KEYS[compare + 1] == "plug in female3"
+    step = steps.STEPS[compare]
+    for body in ("female1", "female2"):
+        assert f"light {body}'s NeoPixels" in step.presses
+        assert f"hold {body}'s data line high" in step.presses
+    assert len(step.presses) == len(set(step.presses))
+
+
+def test_the_harness_swap_is_safe_on_the_copper():
+    """The compare step swaps female1's and female2's harnesses: their
+    connectors must carry the same roles, pin for pin, and the NeoPixel and
+    GND pins it meters must be the ones it names."""
+    import json
+    from pathlib import Path
+
+    circuit = Path(steps.__file__).resolve().parents[5] / (
+        "CAD/KiCad/proposed-solutions/shields/backplane/circuit.json"
+    )
+    parts = {c["ref"]: c for c in json.loads(circuit.read_text(encoding="utf-8"))["components"]}
+
+    def roles(ref, body):
+        return {pin: net.replace(body + "/", "") for pin, net in parts[ref]["pins"].items()}
+
+    (first, first_j), (second, second_j) = steps.FEMALE_CONNECTORS[:2]
+    assert roles(first_j, first) == roles(second_j, second)
+    pins = parts[first_j]["pins"]
+    assert pins[str(steps.DSUB_NEOPIXEL_PIN)] == f"{first}/neopixel"
+    assert pins[str(steps.DSUB_GND_PIN)] == "GND"
+
+
 def test_each_female_is_checked_right_after_she_is_plugged_in():
     """2026-11-30, the note on 'plug in female1': servo, NeoPixels and light
     sensor checked on female1 before the next body goes in."""

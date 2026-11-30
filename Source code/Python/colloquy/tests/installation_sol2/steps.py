@@ -121,7 +121,7 @@ def _body_presses(body):
     )
 
 
-def _check_female(body):
+def _check_female(body, connector):
     u2d2 = page(f"drivers/u2d2/{body}", f"drivers > u2d2 > {body}")
     own = page(f"drivers/{body}", f"drivers > {body}")
     return Step(
@@ -153,8 +153,12 @@ def _check_female(body):
         "**If they stay dark**, or only the first pixel lights (often "
         "green: noise, not data), meter the line: press `test teensy: "
         f"hold {body}'s data line high` and follow `test teensy: data "
-        "line` from the Teensy to the strip's DIN; the first point at 0 V "
-        "is past the break. Write where it stopped in the note.\n\n"
+        "line` from the Teensy to the strip's DIN; at the backplane that "
+        f"is `{connector}` pin {DSUB_NEOPIXEL_PIN} against pin "
+        f"{DSUB_GND_PIN} (GND). The first point at 0 V is past the break. "
+        "Write where it stopped in the note. Still dark after that: write "
+        "it down and mark this step done anyway - "
+        f"`{COMPARE_FEMALES}` locates the fault against another female.\n\n"
         "**Her light sensor.** Press `test teensy: read the light sensors` "
         "with the room as it is, then cup a hand over her sensor and press "
         f"it again: `test teensy: light sensor {body}` changes clearly, "
@@ -167,6 +171,59 @@ def _check_female(body):
         f"{TEST_TEENSY}.",
         tool="test teensy",
         presses=_body_presses(body),
+    )
+
+
+# The females' backplane connectors. J5 and J1 are DSUB-15s with the same
+# pin roles, so one female's harness works in the other's: NeoPixel data on
+# pin 13, GND on 0 and 8 (held to the copper by a test).
+FEMALE_CONNECTORS = (("female1", "J5"), ("female2", "J1"), ("female3", "A-J3"))
+DSUB_NEOPIXEL_PIN = 13
+DSUB_GND_PIN = 8
+COMPARE_FEMALES = "compare female1 and female2"
+
+
+def _compare_females():
+    (first, first_j), (second, second_j) = FEMALE_CONNECTORS[:2]
+    return Step(
+        COMPARE_FEMALES,
+        "the bodies",
+        f"Two females plugged in: whatever one does and the other does not "
+        "is narrowed down by setting them side by side, then swapping "
+        "their harnesses. The note on 'check female1' (2026-11-30): her "
+        "strip stayed dark but for a first pixel lit green.\n\n"
+        "**1. Side by side.** Press `test teensy: light "
+        f"{first}'s NeoPixels`, answer, then `test teensy: light "
+        f"{second}'s NeoPixels`, answer. Then the data lines: `test "
+        f"teensy: hold {first}'s data line high` and meter `{first_j}` pin "
+        f"{DSUB_NEOPIXEL_PIN} to pin {DSUB_GND_PIN}; the same for "
+        f"{second} on `{second_j}`. And the light sensors, covering each "
+        "in turn. Write the pairs in the note.\n\n"
+        f"**2. Swapped.** {POWER_OFF} Then {first}'s harness into "
+        f"`{second_j}` and {second}'s into `{first_j}`: the same DSUB-15, "
+        "the same pin roles, and every servo keeps its id on the shared "
+        "bus, so nothing else changes. Power up and light both again - "
+        f"`light {first}'s NeoPixels` now drives **{second}'s** strip, and "
+        "the other way round.\n\n"
+        "| what lit, swapped | where the fault is |\n"
+        "|---|---|\n"
+        f"| {first}'s strip lights, {second}'s now dark | {first}'s "
+        "channel: her Teensy pin (`test teensy: data line` names it), its "
+        "translator channel on the adapter, the backplane track to "
+        f"`{first_j}` pin {DSUB_NEOPIXEL_PIN} |\n"
+        f"| {first}'s strip dark again, {second}'s lights | {first}'s "
+        f"harness (conductor {DSUB_NEOPIXEL_PIN} end to end, its shell "
+        f"seated) or her strip (5 V, GND and DIN at the body) |\n"
+        "| both light | it was a contact: reseat the connector it was on, "
+        "and note it |\n"
+        "| both dark | the rack's 5 V at the bodies, or `teensy_check`: "
+        "read `test teensy: last press` |\n\n"
+        f"**3. Back.** {POWER_OFF} Then each harness back on its own "
+        f"connector ({first} on `{first_j}`, {second} on `{second_j}`) - "
+        "the audio and the sensors follow the connector, not the body. "
+        "Write the row that matched in the note.",
+        tool="test teensy",
+        presses=tuple(dict.fromkeys(_body_presses(first) + _body_presses(second))),
     )
 
 
@@ -397,8 +454,14 @@ STEPS = (
     # --- the bodies, one at a time -------------------------------------
     *(
         step
-        for body, connector in (("female1", "J5"), ("female2", "J1"), ("female3", "A-J3"))
-        for step in (_plug_in_female(body, connector), _check_female(body))
+        for body, connector in FEMALE_CONNECTORS[:2]
+        for step in (_plug_in_female(body, connector), _check_female(body, connector))
+    ),
+    _compare_females(),
+    *(
+        step
+        for body, connector in FEMALE_CONNECTORS[2:]
+        for step in (_plug_in_female(body, connector), _check_female(body, connector))
     ),
     *(
         Step(
