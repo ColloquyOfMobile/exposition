@@ -665,6 +665,30 @@ def test_the_bench_steps_come_after_the_failed_check_and_lead_back():
                 assert press in TOOL_PRESSES[step.tool], (step.key, press)
 
 
+def test_the_harness_comes_to_the_bench_after_the_backplane_is_cleared():
+    """2026-11-30: a known strip on J5 lit every pixel, so the next bench
+    step brings female1's harness and base board, before going back."""
+    keys = steps.KEYS
+    at = keys.index(steps.HARNESS_ON_THE_BENCH)
+    assert keys[at + 1] == steps.BACK_IN_THE_RACK
+    assert keys.index("bench: a strip on the connector") < at
+
+
+def test_the_female_base_sockets_named_on_the_bench_are_its_copper():
+    from colloquy.hardware.electronics import harness
+
+    board = {c.ref: c.pins for c in harness.read("female base")}
+    roles = {
+        steps.FEMALE_BASE_NEOPIXEL_JST: "/neopixel input",
+        steps.FEMALE_BASE_PHOTOSENSOR_JST: "/photo sensor output",
+    }
+    for ref, signal in roles.items():
+        pins = board[ref]
+        assert pins[str(steps.FEMALE_BASE_JST_PINS["GND"])] == "GND"
+        assert pins[str(steps.FEMALE_BASE_JST_PINS["5V"])] == "/5V"
+        assert pins[str(steps.FEMALE_BASE_JST_PINS["signal"])] == signal
+
+
 def test_the_translator_pins_named_on_the_bench_are_the_adapters_copper():
     import json
     from pathlib import Path

@@ -235,6 +235,13 @@ HALVED_SHARE = _LOAD / (10 + _LOAD)
 BENCH = "on the bench"
 BACK_IN_THE_RACK = "back in the rack"
 
+# The female base board's JST EH sockets the bench step plugs into, and
+# their pins by role. Held to `harness.read("female base")` by a test.
+FEMALE_BASE_NEOPIXEL_JST = "J5"
+FEMALE_BASE_PHOTOSENSOR_JST = "J4"
+FEMALE_BASE_JST_PINS = {"GND": 1, "5V": 2, "signal": 3}
+HARNESS_ON_THE_BENCH = "bench: a female's harness and base board"
+
 
 def _bench_presses(*names):
     presses = []
@@ -242,6 +249,62 @@ def _bench_presses(*names):
         for name in names:
             presses.append(name.format(body=body))
     return tuple(dict.fromkeys(presses))
+
+
+def _harness_on_the_bench(body, connector):
+    """2026-11-30 on the bench: a known RGBW strip on `J5` lit every pixel
+    white and two chained RGB rings decoded every byte, so female1's line
+    is good from the Teensy to her connector and the room's dark strip is
+    past it. The harness comes to the bench, one board at a time."""
+    pins = FEMALE_BASE_JST_PINS
+    jst = (
+        f"pin {pins['GND']} GND, pin {pins['5V']} 5 V, pin {pins['signal']}"
+    )
+    return Step(
+        HARNESS_ON_THE_BENCH,
+        BENCH,
+        f"Only once 'bench: a strip on the connector' lit every pixel on "
+        f"`{connector}`: the backplane is cleared, so the fault is in "
+        f"{body}'s harness - her cable to `female static` (at her joint), "
+        "the cable through the joint to `female base` (inside her), the "
+        "base board - or her own strip. Bring them to the bench and add "
+        "them one at a time, the known-good strip always at the far end; "
+        "the first piece after which it stops lighting is the fault.\n\n"
+        "Between each change: the bench supply off and the Teensy's USB "
+        "out, both back together.\n\n"
+        f"1. Her cable from `{connector}` to `female static`'s `J1`, its "
+        "`J3` metered: pin 15 to pin 8 about 5 V; then `test teensy: hold "
+        f"{body}'s data line high` and pin 13 about 5 V.\n"
+        "2. The cable through the joint, `female static` `J3` to `female "
+        f"base` `J7`. On `female base`'s NeoPixel socket "
+        f"`{FEMALE_BASE_NEOPIXEL_JST}` (JST EH: {jst} data in) the same "
+        "two readings. The joint's cable is the one that has been twisted "
+        "for years: flex it while the meter is on.\n"
+        f"3. The known-good strip on `{FEMALE_BASE_NEOPIXEL_JST}` (its "
+        f"GND, 5 V and DIN on pins {pins['GND']}, {pins['5V']}, "
+        f"{pins['signal']}): `test teensy: light {body}'s NeoPixels`. "
+        "Every pixel lit: the harness is good, and her strip is the fault.\n"
+        f"4. Her own strip on `{FEMALE_BASE_NEOPIXEL_JST}`: `light "
+        f"{body}'s NeoPixels`, then `light the next pixel of {body} alone` "
+        "pixel by pixel; the first one that does not light alone is where "
+        "her strip breaks (an unlit pixel looks white: look for light). If "
+        "it lights every pixel here, the fault was a contact in the room "
+        "and the cables were reseated.\n\n"
+        f"Her light sensor on `{FEMALE_BASE_PHOTOSENSOR_JST}` (JST EH: {jst} "
+        "sensor out): pin 2 about 5 V, then `test teensy: read the light "
+        "sensors` with a hand over the sensor and without - it should move.\n\n"
+        "Write where it stopped in the note.",
+        tool="test teensy",
+        presses=(
+            f"hold {body}'s data line high",
+            f"light {body}'s NeoPixels",
+            f"light the next pixel of {body} alone",
+            "the NeoPixels lit",
+            "the NeoPixels stayed dark",
+            "NeoPixels off",
+            "read the light sensors",
+        ),
+    )
 
 
 def _bench_steps():
@@ -354,6 +417,7 @@ def _bench_steps():
             tool="test teensy",
             presses=("read the light sensors",),
         ),
+        _harness_on_the_bench(first, first_j),
         Step(
             BACK_IN_THE_RACK,
             BENCH,
