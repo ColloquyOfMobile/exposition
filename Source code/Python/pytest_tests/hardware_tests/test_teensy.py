@@ -18,7 +18,7 @@ from colloquy.tests.test_teensy import TestTeensy as TeensyTest
 
 def test_the_sketch_is_read_out_of_the_ino():
     assert sketch.SKETCH_PATH.is_file()
-    assert sketch.firmware_version() == 3
+    assert sketch.firmware_version() == 4
     assert sketch.board_name() == "teensy41"
     assert sketch.blink_fast_seconds() == 5
     assert sketch.chase_seconds() == 7
@@ -134,7 +134,7 @@ def test_an_unusual_clock_speed_is_noted_not_failed():
 class FakeTeensyPort:
     """Answers the way teensy_check does, a line per line."""
 
-    def __init__(self, firmware=3, corrupt_echo=False):
+    def __init__(self, firmware=4, corrupt_echo=False):
         self.firmware = firmware
         self.corrupt_echo = corrupt_echo
         self.replies = []
@@ -157,6 +157,8 @@ class FakeTeensyPort:
         elif command.startswith("p "):
             number = command[2:]
             self.replies.append("pixels off" if number == "0" else f"pixels {number}")
+        elif command.startswith("d "):
+            self.replies.append(f"data {command[2:]} high")
         elif command == "s":
             self.replies.append("sensors " + " ".join(str(100 + i) for i in range(11)))
 
@@ -385,22 +387,22 @@ def talking_node(monkeypatch, port):
 
 
 def test_a_ring_is_lit_and_the_person_answers(monkeypatch):
-    port = FakeTeensyPort(firmware=3)
+    port = FakeTeensyPort()
     node = talking_node(monkeypatch, port)
 
-    assert "the ring lit" not in node.snapshot_children
-    said = node["light female1's ring"]()
+    assert "the NeoPixels lit" not in node.snapshot_children
+    said = node["light female1's NeoPixels"]()
 
     assert port.sent == ["p 1"]
     assert "female1" in said and "50" in said
-    assert "the ring lit" in node.snapshot_children
-    assert "Teensy pin 7" in node["the ring stayed dark"]()
-    assert node["rings off"]() == "every ring is dark"
+    assert "the NeoPixels lit" in node.snapshot_children
+    assert "Teensy pin 7" in node["the NeoPixels stayed dark"]()
+    assert "every data line low" in node["NeoPixels off"]()
     assert port.sent == ["p 1", "p 0"]
 
 
 def test_two_sensor_reads_show_each_sensor_and_its_change(monkeypatch):
-    port = FakeTeensyPort(firmware=3)
+    port = FakeTeensyPort()
     node = talking_node(monkeypatch, port)
 
     states = node._snapshot_if_opened(())
@@ -420,4 +422,31 @@ def test_an_older_sketch_is_told_to_be_flashed(monkeypatch):
     node = talking_node(monkeypatch, port)
 
     assert "flash firmware" in node["read the light sensors"]()
-    assert "flash firmware" in node["light female2's ring"]()
+    assert "flash firmware" in node["light female2's NeoPixels"]()
+
+
+def test_a_refused_press_is_shown_on_the_page(monkeypatch):
+    """2026-11-30, the note on 'check female1': a tree command's answer is
+    thrown away, so a press refused by an older sketch looked like a press
+    that did nothing."""
+    port = FakeTeensyPort(firmware=2)
+    port.write = lambda data: port.replies.append("error commands: ? | e <text> | b | l [0-5]")
+    node = talking_node(monkeypatch, port)
+
+    node["light female1's NeoPixels"]()
+
+    shown = node._snapshot_if_opened(())["last press"]["value"]
+    assert shown.startswith("light female1's NeoPixels (")
+    assert "flash firmware" in shown
+
+
+def test_a_data_line_is_held_high_for_a_meter(monkeypatch):
+    port = FakeTeensyPort()
+    node = talking_node(monkeypatch, port)
+
+    said = node["hold female1's data line high"]()
+
+    assert port.sent == ["d 1"]
+    assert "Teensy pin 7 about 3.3 V" in said
+    states = node._snapshot_if_opened(())
+    assert "DIN" in states["data line"]["value"]

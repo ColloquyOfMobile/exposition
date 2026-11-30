@@ -429,9 +429,12 @@ def test_each_female_is_checked_right_after_she_is_plugged_in():
         assert steps.KEYS[plugged + 1] == f"check {body}"
         step = steps.STEPS[plugged + 1]
         assert f"(/app/drivers/u2d2/{body})" in step.text
-        assert f"light {body}'s ring" in step.presses
+        assert f"light {body}'s NeoPixels" in step.presses
+        assert f"hold {body}'s data line high" in step.presses
         assert not any(
-            press.startswith("light ") and body not in press for press in step.presses
+            body not in press
+            for press in step.presses
+            if press.startswith(("light ", "hold "))
         )
 
 
@@ -444,8 +447,8 @@ def test_a_check_step_carries_only_its_own_presses():
     number = steps.KEYS.index("check female1") + 1
     step = StepNode(owner=owner, number=number, step=steps.STEPS[number - 1])
 
-    assert "test teensy: light female1's ring" in step.tool_commands
-    assert "test teensy: light female2's ring" not in step.tool_commands
+    assert "test teensy: light female1's NeoPixels" in step.tool_commands
+    assert "test teensy: light female2's NeoPixels" not in step.tool_commands
     assert "test teensy: start" not in step.tool_commands
 
     rack = steps.KEYS.index("power up the mounted rack") + 1

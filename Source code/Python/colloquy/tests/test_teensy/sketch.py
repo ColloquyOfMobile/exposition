@@ -102,8 +102,13 @@ def pixel_counts():
 
 
 def pixel_hold_seconds():
-    """How long `p <n>` keeps a ring lit."""
+    """How long `p <n>` keeps a body's NeoPixels lit."""
     return _seconds("PIXEL_HOLD_MS")
+
+
+def data_hold_seconds():
+    """How long `d <n>` holds a body's data line high, for a meter."""
+    return _seconds("DATA_HOLD_MS")
 
 
 def sensor_pins():

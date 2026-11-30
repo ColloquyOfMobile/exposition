@@ -84,13 +84,21 @@ def hold_link(slot):
 
 
 def ring_link(body):
-    """The page link that lights one body's ring (`p <n>`)."""
-    return f"light {body}'s ring"
+    """The page link that lights one body's NeoPixels (`p <n>`). Not
+    "ring": a female's are a strip (head, body, feet), a male's line
+    carries his ring among the rest."""
+    return f"light {body}'s NeoPixels"
 
 
-RINGS_OFF = "rings off"
-RING_LIT = "the ring lit"
-RING_DARK = "the ring stayed dark"
+def data_link(body):
+    """The page link that holds one body's NeoPixel data line high (`d <n>`),
+    for metering it end to end."""
+    return f"hold {body}'s data line high"
+
+
+RINGS_OFF = "NeoPixels off"
+RING_LIT = "the NeoPixels lit"
+RING_DARK = "the NeoPixels stayed dark"
 READ_SENSORS = "read the light sensors"
 
 
@@ -182,12 +190,21 @@ class TestTeensy(BaseThread):
         # A newly plugged body's ring and light sensor, before firmware 5.
         for number, body in enumerate(BODIES, start=1):
             self._commands[ring_link(body)] = self._light_ring(number, body)
+            self._commands[data_link(body)] = self._hold_data(number, body)
         self._commands[RINGS_OFF] = self.rings_off
         self._commands[RING_LIT] = self._ring_was(True)
         self._commands[RING_DARK] = self._ring_was(False)
         self._commands[READ_SENSORS] = self.read_the_light_sensors
+        self._commands["ask the board"] = self.ask_the_board
+        self._commands["blink the led"] = self.blink_the_led
+        self._commands["light the tone LEDs"] = self.light_the_tone_leds
+        # A tree command's return value is thrown away (ui/tree.update), so
+        # every press keeps what it said, drawn as `last press`: a refusal
+        # - an older sketch, no port - was otherwise invisible, and the
+        # press looked like it did nothing (2026-11-30, 'check female1').
         for key, command in self._commands.items():
-            self[key] = command
+            self._commands[key] = self._recorded(key, command)
+            self[key] = self._commands[key]
         # Before the first run: one `done` link per step, and one to bring
         # them all back. See first_run.py.
         self._done_links = {
@@ -210,6 +227,8 @@ class TestTeensy(BaseThread):
         self._ring = None          # (body, when) the ring last lit
         self._ring_seen = None     # what the person said about it
         self._sensor_reads = []    # the last two `s` answers: (when, counts)
+        self._data_held = None     # (body, when) the data line last held high
+        self._last_press = None    # (press, what it said, when)
 
     @property
     def name(self):
@@ -385,7 +404,49 @@ class TestTeensy(BaseThread):
             "teensy_check: press 'flash firmware'"
         )
 
-    # --- a body's ring and light sensor -----------------------------------
+    def _recorded(self, key, command):
+        def press(request=None):
+            said = command()
+            self._last_press = (key, said, time())
+            return said
+
+        return press
+
+    def _last_press_reading(self):
+        key, said, at = self._last_press
+        when = datetime.fromtimestamp(at).strftime("%H:%M:%S")
+        return f"{key} ({when}): {said}"
+
+    # --- a body's NeoPixels and light sensor ------------------------------
+
+    def _hold_data(self, number, body):
+        def hold(request=None):
+            failed = self._send(f"d {number}", f"data {number} high")
+            if failed is not None:
+                return failed
+            self._data_held = (body, time())
+            self._ring = None
+            return self._data_reading()
+
+        return hold
+
+    def _data_reading(self):
+        body, at = self._data_held
+        number = BODIES.index(body)
+        left = sketch.data_hold_seconds() - (time() - at)
+        if left <= 0:
+            return f"{body}'s data line was held high; it is low again"
+        return (
+            f"{body}'s data line held high for {left:.0f} s more. Meter it to "
+            "GND, from the Teensy outwards: Teensy pin "
+            f"{sketch.pixel_pins()[number]} about 3.3 V; the adapter's "
+            "translator output and the backplane's 330R about 5 V; then the "
+            "body connector's data pin, the harness's data conductor at the "
+            "body end, and the strip's DIN (the first pixel's input, its "
+            "arrow pointing away from the lead). The first point that reads "
+            "0 V is past the break. 5 V all the way to DIN and still no "
+            "light: the first pixel, or the strip's 5 V and GND at its end"
+        )
 
     def _light_ring(self, number, body):
         def light(request=None):
@@ -402,12 +463,13 @@ class TestTeensy(BaseThread):
         failed = self._send("p 0", "pixels off")
         if failed is not None:
             return failed
-        return "every ring is dark"
+        self._data_held = None
+        return "every body's NeoPixels are dark and every data line low"
 
     def _ring_was(self, seen):
         def record(request=None):
             if self._ring is None:
-                return "no ring has been lit yet - press 'light <body>'s ring'"
+                return "no NeoPixels have been lit yet - press 'light <body>'s NeoPixels'"
             self._ring_seen = seen
             return self._ring_reading()
 
@@ -427,7 +489,7 @@ class TestTeensy(BaseThread):
         body, _ = self._ring
         number = BODIES.index(body)
         return (
-            f"look at {body} now: every pixel of the body ring "
+            f"look at {body} now: every pixel on {body}'s NeoPixel line "
             f"({sketch.pixel_counts()[number]}) dim white for "
             f"{sketch.pixel_hold_seconds():.0f} s, then dark. Then press "
             f"'{RING_LIT}' or '{RING_DARK}'"
@@ -442,16 +504,19 @@ class TestTeensy(BaseThread):
         number = BODIES.index(body)
         if self._ring_seen:
             return (
-                f"{body}'s ring seen lit - Teensy pin "
+                f"{body}'s NeoPixels seen lit - Teensy pin "
                 f"{sketch.pixel_pins()[number]}, its translator, the 330R, "
-                "the harness and the ring work"
+                "the harness and the strip work"
             )
         return (
-            f"{body}'s ring stayed dark. With the rack's 5 V in range: "
+            f"{body}'s NeoPixels stayed dark. A lone first pixel lit "
+            "(often green) is a strip getting noise, not data. With the "
+            "rack's 5 V in range: "
             f"Teensy pin {sketch.pixel_pins()[number]} through the adapter's "
             "translator and the backplane's 330R to the body connector, "
-            "then the harness's data line and the ring's 5 V and GND at the "
-            "body. Only the first pixels lit: a broken pixel stops the "
+            "then the harness's data line and the strip's 5 V and GND at the "
+            f"body: press '{data_link(body)}' and meter it. Only the "
+            "first pixels lit: a broken pixel stops the "
             "chain after it"
         )
 
@@ -663,13 +728,13 @@ class TestTeensy(BaseThread):
         children = {
             self._com_port.name: self._com_port,
             self._flasher.name: self._flasher,
-            "ask the board": self.ask_the_board,
-            "blink the led": self.blink_the_led,
+            "ask the board": self._commands["ask the board"],
+            "blink the led": self._commands["blink the led"],
         }
         if self._blinked_at is not None:
             children["the LED blinked"] = self._commands["the LED blinked"]
             children["the LED did not blink"] = self._commands["the LED did not blink"]
-        children["light the tone LEDs"] = self.light_the_tone_leds
+        children["light the tone LEDs"] = self._commands["light the tone LEDs"]
         if self._tones_at is not None:
             for key in ("the tone LEDs lit 1 to 5", "a tone LED stayed dark"):
                 children[key] = self._commands[key]
@@ -677,11 +742,13 @@ class TestTeensy(BaseThread):
                 children[hold_link(slot)] = self._commands[hold_link(slot)]
         for body in BODIES:
             children[ring_link(body)] = self._commands[ring_link(body)]
-        children[RINGS_OFF] = self.rings_off
+        children[RINGS_OFF] = self._commands[RINGS_OFF]
         if self._ring is not None:
             children[RING_LIT] = self._commands[RING_LIT]
             children[RING_DARK] = self._commands[RING_DARK]
-        children[READ_SENSORS] = self.read_the_light_sensors
+        for body in BODIES:
+            children[data_link(body)] = self._commands[data_link(body)]
+        children[READ_SENSORS] = self._commands[READ_SENSORS]
         # A step not yet done offers its `done`; one just pressed is still
         # drawn (so the press visibly took) but has nothing left to press.
         steps = first_run.visible(self._first_run_done, time())
@@ -707,6 +774,7 @@ class TestTeensy(BaseThread):
         RINGS_OFF,
         RING_LIT,
         RING_DARK,
+        *(data_link(body) for body in BODIES),
         READ_SENSORS,
     )
 
@@ -720,6 +788,7 @@ class TestTeensy(BaseThread):
         offered += [ring_link(body) for body in BODIES] + [RINGS_OFF]
         if self._ring is not None:
             offered += [RING_LIT, RING_DARK]
+        offered += [data_link(body) for body in BODIES]
         offered.append(READ_SENSORS)
         return tuple(offered)
 
@@ -737,6 +806,8 @@ class TestTeensy(BaseThread):
         refusal = self._why_not_open()
         found.append(("can talk", "yes" if refusal is None else f"no - {refusal}"))
         found.append(("firmware", self.board_verdict))
+        if self._last_press is not None:
+            found.append(("last press", self._last_press_reading()))
         if self.is_started:
             found.append(("running", "checking - refresh in a moment"))
         if self._ran_at is not None:
@@ -748,7 +819,9 @@ class TestTeensy(BaseThread):
         found.append(("tone leds", self._tones_reading()))
         if self._held is not None:
             found.append(("held", self._held_reading()))
-        found.append(("ring", self._ring_reading()))
+        found.append(("neopixels", self._ring_reading()))
+        if self._data_held is not None:
+            found.append(("data line", self._data_reading()))
         found.extend(self._sensor_readings())
         if self._outcome is not None:
             found.append(("outcome", self._outcome))

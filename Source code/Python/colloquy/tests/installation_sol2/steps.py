@@ -9,7 +9,7 @@ step 2 and section 10's bring-up, done in the room. What it leaves out on
 purpose is anything that needs **firmware 5** (the Teensy's port of the
 installation's firmware), which is not written yet: NeoPixels, photo-
 sensors, voices and hearing cannot be driven by the piece until it is.
-A newly plugged body's ring and light sensor are still checked, one at a
+A newly plugged body's NeoPixels and light sensor are still checked, one at a
 time, by `teensy_check` (firmware 3: `p <n>`, `s`). The last step says
 what waits, so the guide never looks finished early.
 
@@ -99,21 +99,24 @@ def _plug_in_female(body, connector):
         "adds load).\n"
         "- Nothing warm: touch the amplifier module and the servo after a "
         "minute. A smell or a hot part: everything off.\n"
-        "- Its NeoPixels **stay dark**: `teensy_check` writes every ring "
+        "- Its NeoPixels **stay dark**: `teensy_check` writes every line "
         "dark when it starts, and the line's 100 K pull-down holds it low "
         "otherwise.\n\n"
-        "Then the next step checks what it does: servo, ring, light sensor.",
+        "Then the next step checks what it does: servo, NeoPixels, light "
+        "sensor.",
     )
 
 
-# What the Teensy check offers a body's check step: its ring and the light
-# sensors. Names as `test teensy` gives them (held by a test).
+# What the Teensy check offers a body's check step: its NeoPixels, its data
+# line held for a meter, and the light sensors. Names as `test teensy` gives
+# them (held by a test).
 def _body_presses(body):
     return (
-        f"light {body}'s ring",
-        "rings off",
-        "the ring lit",
-        "the ring stayed dark",
+        f"light {body}'s NeoPixels",
+        "NeoPixels off",
+        "the NeoPixels lit",
+        "the NeoPixels stayed dark",
+        f"hold {body}'s data line high",
         "read the light sensors",
     )
 
@@ -141,17 +144,25 @@ def _check_female(body):
         f"position as dxl origin` on {own}, then `init hardware` again. "
         "Only then a small move: `angle` to 10, she turns 10 degrees and "
         "stops; back to 0.\n\n"
-        f"**Her ring.** Press `test teensy: light {body}'s ring` below: "
-        "every pixel of her body ring dim white for 10 s, then dark. Then "
-        "`test teensy: the ring lit` or `test teensy: the ring stayed "
-        "dark`, which says where to look.\n\n"
+        f"**Her NeoPixels** - a strip, not a ring: head, body and feet on "
+        f"one line of 50. Press `test teensy: light {body}'s NeoPixels` "
+        "below: every pixel dim white for 10 s, then dark. Then `test "
+        "teensy: the NeoPixels lit` or `test teensy: the NeoPixels stayed "
+        "dark`, which says where to look. Every press's answer shows as "
+        "`test teensy: last press` - read it if nothing happens.\n\n"
+        "**If they stay dark**, or only the first pixel lights (often "
+        "green: noise, not data), meter the line: press `test teensy: "
+        f"hold {body}'s data line high` and follow `test teensy: data "
+        "line` from the Teensy to the strip's DIN; the first point at 0 V "
+        "is past the break. Write where it stopped in the note.\n\n"
         "**Her light sensor.** Press `test teensy: read the light sensors` "
         "with the room as it is, then cup a hand over her sensor and press "
         f"it again: `test teensy: light sensor {body}` changes clearly, "
         "and no other sensor moves more than it did between two reads "
         "with nothing changed. Nobody has measured what a covered sensor "
         "reads yet: write both readings in the note.\n\n"
-        "The ring and the sensor need `teensy_check` firmware 3; if "
+        "The NeoPixels, the data line and the sensor need `teensy_check` "
+        "firmware 4; if "
         f"`test teensy: firmware` says otherwise, `flash firmware` on "
         f"{TEST_TEENSY}.",
         tool="test teensy",
@@ -471,7 +482,7 @@ STEPS = (
         "what waits",
         "What sol2 cannot test yet: the Teensy has no port of the "
         "installation's firmware (firmware 5), so the piece cannot drive its "
-        "NeoPixels, photosensors, voices or hearing (each body's ring and "
+        "NeoPixels, photosensors, voices or hearing (each body's NeoPixels and "
         "sensor were only checked, by `teensy_check`). When it "
         f"exists: `shields` section 10, step 3 - `MEGA 5V` lit, the Teensy's "
         "LED flickering with each command, each `TONE` LED with its body, "

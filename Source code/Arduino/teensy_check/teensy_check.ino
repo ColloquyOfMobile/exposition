@@ -16,9 +16,11 @@
 // Since firmware 3, also each body's NeoPixel line (through the adapter's
 // translators and the backplane's 330R) and the eleven photosensor inputs
 // (each through the backplane's 100 K / 150 K divider): enough to check a
-// newly plugged body's rings and light sensor before firmware 5 exists.
-// The rings are only ever lit dim white, one body at a time, and go dark
-// by themselves.
+// newly plugged body's NeoPixels and light sensor before firmware 5
+// exists. They are only ever lit dim white, one body at a time, and go
+// dark by themselves. Firmware 4 adds `d <n>`: one body's data line held
+// high, so it can be metered from the Teensy to the strip's DIN (a lone
+// first pixel lit green is a strip that gets noise and no data).
 //
 // Board: Teensy 4.1, USB Type "Serial", CPU speed 600 MHz (the defaults).
 //
@@ -36,14 +38,16 @@
 //   l <n>      -> tone led <n>      (TONE n alone, steady for TONE_HOLD_MS,
 //                                    so its test pin can be metered)
 //   l 0        -> tone leds off
-//   p <n>      -> pixels <n>        (body n's body ring, every pixel dim
-//                                    white, for PIXEL_HOLD_MS, then dark;
-//                                    any other body's ring goes dark)
-//   p 0        -> pixels off
+//   p <n>      -> pixels <n>        (every pixel on body n's NeoPixel
+//                                    line dim white, for PIXEL_HOLD_MS,
+//                                    then dark; any other body's go dark)
+//   p 0        -> pixels off        (and any data line held, low)
+//   d <n>      -> data <n> high     (body n's data line held high for
+//                                    DATA_HOLD_MS, for a meter; then low)
 //   s          -> sensors <a> <b> ... (the eleven photosensor pins, in
 //                                    SENSOR_PINS order, raw 10-bit counts
 //                                    of 3.3 V at the pin)
-//   anything else -> error commands: ? | e <text> | b | l [0-5] | p [0-5] | s
+//   anything else -> error commands: ? | e <text> | b | l [0-5] | p [0-5] | d [1-5] | s
 //
 // No greeting on boot: a Teensy does not reboot when its port is opened
 // (no DTR reset, unlike a Mega), so a greeting would be missed every time.
@@ -58,7 +62,7 @@
 
 #include <Adafruit_NeoPixel.h>
 
-#define FIRMWARE_VERSION 3
+#define FIRMWARE_VERSION 4
 #define BOARD_NAME "teensy41"
 #define LED_PIN 13
 #define HEARTBEAT_MS 500
@@ -83,6 +87,7 @@ static const uint8_t PIXEL_PINS[] = {7, 8, 9, 10, 11};
 static const uint16_t PIXEL_COUNTS[] = {50, 50, 50, 40, 40};
 #define PIXEL_BODIES (sizeof(PIXEL_PINS) / sizeof(PIXEL_PINS[0]))
 #define PIXEL_HOLD_MS 10000
+#define DATA_HOLD_MS 30000
 // The white channel only, out of 255: enough to see every pixel, little
 // enough that fifty of them on the rack's 5 V draw a fraction of an amp.
 #define PIXEL_LEVEL 32
@@ -114,6 +119,15 @@ static Adafruit_NeoPixel strips[PIXEL_BODIES] = {
 };
 static unsigned pixelsLit = 0;  // 1..PIXEL_BODIES while a ring is lit
 static unsigned long pixelsLitAt = 0;
+static unsigned dataHeld = 0;  // 1..PIXEL_BODIES while a data line is held high
+static unsigned long dataHeldAt = 0;
+
+static void releaseData() {
+  if (dataHeld != 0) {
+    digitalWrite(PIXEL_PINS[dataHeld - 1], LOW);
+    dataHeld = 0;
+  }
+}
 
 static void showBody(unsigned body, bool lit) {
   Adafruit_NeoPixel &strip = strips[body - 1];
@@ -124,6 +138,7 @@ static void showBody(unsigned body, bool lit) {
 }
 
 static void pixelsOff() {
+  releaseData();
   if (pixelsLit != 0) {
     showBody(pixelsLit, false);
     pixelsLit = 0;
@@ -219,10 +234,19 @@ static void handle(const char *command) {
     showBody(pixelsLit, true);
     Serial.print("pixels ");
     Serial.println(pixelsLit);
+  } else if (command[0] == 'd' && command[1] == ' ' && command[2] >= '1' &&
+             command[2] <= '0' + (char)PIXEL_BODIES && command[3] == '\0') {
+    pixelsOff();
+    dataHeld = command[2] - '0';
+    dataHeldAt = millis();
+    digitalWrite(PIXEL_PINS[dataHeld - 1], HIGH);
+    Serial.print("data ");
+    Serial.print(dataHeld);
+    Serial.println(" high");
   } else if (command[0] == 's' && command[1] == '\0') {
     reportSensors();
   } else {
-    Serial.println("error commands: ? | e <text> | b | l [0-5] | p [0-5] | s");
+    Serial.println("error commands: ? | e <text> | b | l [0-5] | p [0-5] | d [1-5] | s");
   }
 }
 
@@ -282,6 +306,9 @@ void loop() {
   readCommands();
   driveLed();
   driveToneLeds();
+  if (dataHeld != 0 && millis() - dataHeldAt >= DATA_HOLD_MS) {
+    releaseData();
+  }
   if (pixelsLit != 0 && millis() - pixelsLitAt >= PIXEL_HOLD_MS) {
     pixelsOff();
   }
