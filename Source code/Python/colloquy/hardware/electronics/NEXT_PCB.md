@@ -315,6 +315,32 @@ divider's bottom end and the amplifier's input ground; the amplifier's
 class-D switching current and NeoPixel current out of the copper the
 MSGEQ7 inputs are referenced to.
 
+> **Open (found 2026-12-01, not yet measured): the GF1002 may join the
+> two returns itself.** On a PAM8403 board of this kind, input `G` and
+> power `−` are usually one piece of copper. Female base v2 and male
+> static v2 keep `AUDIO_RETURN` and `GND` apart on their own copper and
+> join them only through the module, so if the module bonds them, the
+> rule above holds only on paper. The amplifier's supply current then
+> splits between `GND` (pin 8 and the shell for a female: two paths) and
+> the audio return (one path, so roughly a third). That third goes body →
+> audio-return conductor → its per-body bond (`JP2`–`JP6` on the shields
+> backplane) → AGND → `JP1` → GND, through the copper the analyser inputs
+> and photosensor loads are referenced to. Each fitted per-body bond is
+> also a second AGND–GND bond, through the harness, so `JP1` is no
+> longer the only one.
+>
+> **Check first**: a meter across one module's input `G` and power `−`,
+> out of circuit. Open: nothing changes, fit the bonds. Joined: decide
+> per body, on the bench, which is quieter:
+>
+> - **bond fitted**: the line keeps its own return, and part of the
+>   amplifier's current runs in AGND;
+> - **bond left off**: AGND stays clean, and the line's return runs
+>   home on the GND conductors, beside the NeoPixel current.
+>
+> The bonds are 0 R parts so that this can be decided with a soldering
+> iron. Record the reading and the choice here.
+
 ### Where every audio conductor lands
 
 Read out of the netlist rather than remembered:

@@ -285,7 +285,7 @@ to `circuit.json` by its own test). The harness boards do not change.
 |---|---|---|
 | **kept** | four DSUB-15s, `J2`, `J6`, `J7`, `Extra1`–`Extra3`, U2D2 mount `M1`, the Mega footprint `A1` (same place, **moved to the front**: 2b) | as v2 |
 | **kept** | NeoPixel series 330 R; photosensor loads 10 K provisional; line-out build-outs 100 R; amp-shutdown pull-up 10 K | `RN1`–`RN7`, `RP1`–`RP11`, `R103`–`R503`, `RS1` |
-| **kept** | one AGND–GND bond, one bond per body audio return; 470 µF bulk; test pads; mounting holes | `JP1`–`JP6` |
+| **kept** | one AGND–GND bond, one bond per body audio return (fit or leave off per body once the amplifier's `G`-to-`−` reading is in: `next pcb`, "audio return"); 470 µF bulk; test pads; mounting holes | `JP1`–`JP6` |
 | **changed** | aux series, to the males' state lamps: 330 R becomes 160 R (2e) | `RA1`, `RA2` |
 | **moved** to the voice cards, through-hole | the five passive filters | `R101`–`C502` |
 | **replaced** by Thomas's five DFRobot modules on the analyser carrier | the five MSGEQ7s and their networks | `U1`–`U5` and theirs |
@@ -1060,7 +1060,10 @@ of an assembly line:
   outer copper and runs hotter: 1.5 mm inside carries less than the 1 mm
   outer track on the board in the rack.
 - **Voice slots near the DSUBs' line-out pins; `JA1` and the five 4.7 K
-  near the microphone pins**, in the AGND region; `JP1` the only bond.
+  near the microphone pins**, in the AGND region; `JP1` the only bond
+  on the board. A fitted per-body audio-return bond becomes a second one,
+  through the harness, if the body's amplifier joins input `G` to power
+  `−` (unmeasured; `next pcb`, "audio return").
   The direct microphone traces run over AGND to the footprint, away
   from the tone lines.
 - **The tone lines are the backplane's noisiest nets**: short, over
