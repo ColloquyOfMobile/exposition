@@ -345,7 +345,149 @@ def voice_card():
     return _svg("".join(parts), "fitting a voice card")
 
 
+# --- on the bench: a strip on a body connector ------------------------------
+#
+# 2026-11-30: the probe first landed on pin 7 (+12V) for ground, and a
+# ring's three leads had to be matched to three jumper colours by beeping.
+# The face is drawn as the backplane's DSUB-15 (pins, long row on top) is
+# seen from the front; the pins are `steps.DSUB_*`, held to the copper.
+
+LEAD_GND = "#202a2a"
+LEAD_5V = "#d6402f"
+LEAD_DIN = "#e0a800"
+PIXEL_WHITE = "#fffbe8"
+PIXEL_BLUE = "#3b82d6"
+PIXEL_RED = "#e5483a"
+
+
+def _dsub_face(x, y, marked):
+    """A DSUB-15 male face at (x, y), pin 1 top left; `marked` maps a pin
+    number to (fill, bold)."""
+    parts = [
+        f'<path d="M{x} {y} L{x + 196} {y} L{x + 182} {y + 62} L{x + 14} {y + 62} Z" '
+        f'fill="#d9d9d4" stroke="{INK}"/>'
+    ]
+    centres = {}
+    for pin in range(1, 16):
+        if pin <= 8:
+            cx, cy = x + 21 + (pin - 1) * 22, y + 18
+        else:
+            cx, cy = x + 32 + (pin - 9) * 22, y + 44
+        centres[pin] = (cx, cy)
+        fill, bold = marked.get(pin, ("#f0f0ea", False))
+        parts.append(
+            f'<circle cx="{cx}" cy="{cy}" r="{8 if bold else 7}" fill="{fill}" '
+            f'stroke="{INK}" stroke-width="{2 if bold else 1}"/>'
+        )
+        colour = "#ffffff" if fill in (LEAD_GND, LEAD_5V) else INK
+        parts.append(_text(cx, cy + 3.5, str(pin), 9, colour, weight="bold" if bold else "normal"))
+    return "".join(parts), centres
+
+
+def dsub_to_strip(connector):
+    """Three jumpers from the body connector to a strip: GND on 8 (top
+    right, beside +12V on 7), data on 13, 5 V on 15."""
+    from . import steps
+
+    gnd, din, five = steps.DSUB_GND_PIN, steps.DSUB_NEOPIXEL_PIN, steps.DSUB_5V_PIN
+    face, at = _dsub_face(
+        20, 44,
+        {gnd: (LEAD_GND, True), din: (LEAD_DIN, True), five: (LEAD_5V, True), 7: (PAPER, False)},
+    )
+    leads = ((gnd, LEAD_GND, "GND"), (din, LEAD_DIN, "DIN (data in)"), (five, LEAD_5V, "5V"))
+    parts = [_text(W / 2, 22, f"{connector}'s face: three jumpers to the strip", 12, weight="bold"), face]
+    for row, (pin, colour, name) in enumerate(leads):
+        px, py = at[pin]
+        ty = 52 + row * 30
+        lane = 222 + row * 8
+        rise = py - 12 if pin == gnd else py + 12
+        turn = 36 if pin == gnd else 122 + row * 6
+        parts.append(
+            f'<path d="M{px} {rise} L{px} {turn} L{lane} {turn} L{lane} {ty} L268 {ty}" '
+            f'fill="none" stroke="{colour}" stroke-width="3"/>'
+        )
+        parts.append(
+            f'<rect x="268" y="{ty - 10}" width="80" height="20" rx="4" fill="{colour}" opacity=".18" stroke="{colour}"/>'
+        )
+        parts.append(_text(308, ty + 4, name, 10, weight="bold"))
+    sx, sy = at[7]
+    parts.append(
+        f'<circle cx="{sx}" cy="{sy}" r="10" fill="none" stroke="{RED}" stroke-width="2" stroke-dasharray="3 2"/>'
+    )
+    parts.append(_text(W / 2, 152, "7 = +12V, right beside GND on 8: keep clear", 10, RED))
+    parts.append(_text(W / 2, 168, "beep each jumper to its strip lead first; the strip's", 10, MUTED))
+    parts.append(_text(W / 2, 182, "silkscreen (DIN, not DOUT) wins over wire colours", 10, MUTED))
+    return _svg("".join(parts), f"{connector} to a strip")
+
+
+def _pixel_row(y, colours, label, verdict, good):
+    parts = [_text(14, y - 12, label, 10, anchor="start", weight="bold")]
+    for i, colour in enumerate(colours):
+        cx = 24 + i * 22
+        if colour != DARK:
+            glow = YELLOW if colour == PIXEL_WHITE else colour
+            parts.append(f'<circle cx="{cx}" cy="{y}" r="10" fill="{glow}" opacity=".45"/>')
+        parts.append(
+            f'<rect x="{cx - 6}" y="{y - 6}" width="12" height="12" rx="2" '
+            f'fill="{colour}" stroke="{INK}" stroke-width=".8"/>'
+        )
+    parts.append(_text(W - 14, y + 4, verdict, 10, GREEN if good else RED, anchor="end", weight="bold"))
+    return "".join(parts)
+
+
+def what_the_strip_shows():
+    """`teensy_check` sends every pixel 0, 0, 0, 32 (GRBW, white only).
+    An RGBW strip shows dim white; an RGB ring reads the same bytes three
+    at a time - off, green, red, blue, repeating - which is just as good a
+    pass: every pixel decoded and passed the data on. An unlit pixel's
+    package looks white: look for light, not colour."""
+    white = [PIXEL_WHITE] * 12
+    rgb = [DARK, GREEN, PIXEL_RED, PIXEL_BLUE] * 3
+    room = [PIXEL_WHITE, GREEN] + [DARK] * 10
+    parts = [
+        _text(W / 2, 20, "what a pass looks like (12 pixels shown)", 12, weight="bold"),
+        _pixel_row(52, white, "RGBW strip: all dim white", "pass", True),
+        _pixel_row(96, rgb, "RGB ring: off, green, red, blue, repeating", "pass", True),
+        _pixel_row(140, room, "first one or two, then dark (the room)", "fault", False),
+        _text(W / 2, 176, "an unlit pixel looks white too: look for light", 10, MUTED),
+    ]
+    return _svg("".join(parts), "what the strip shows")
+
+
+def harness_chain():
+    """Female1's chain from J5 to her strip, one piece added at a time,
+    the known-good strip always at the far end."""
+    from . import steps
+
+    pins = steps.FEMALE_BASE_JST_PINS
+    pieces = (
+        ("J5", "backplane", BOARD),
+        ("J1 | J3", "female static", "#6b7a8f"),
+        ("J7 | J5", "female base", "#6b7a8f"),
+        ("strip", "known good", LEAD_DIN),
+    )
+    parts = [_text(W / 2, 20, "add one piece at a time; the good strip always last", 12, weight="bold")]
+    for i, (refs, name, colour) in enumerate(pieces):
+        x = 14 + i * 88
+        parts.append(f'<rect x="{x}" y="44" width="68" height="44" rx="5" fill="{colour}" opacity=".2" stroke="{colour}"/>')
+        parts.append(_text(x + 34, 62, refs, 10, weight="bold"))
+        parts.append(_text(x + 34, 78, name, 9, MUTED))
+        if i:
+            dash = ' stroke-dasharray="5 3"' if i == 2 else ""
+            parts.append(f'<line x1="{x - 20}" y1="66" x2="{x}" y2="66" stroke="{INK}" stroke-width="4"{dash}/>')
+    parts.append(_text(190, 104, "through her joint: flex it on the meter", 9, RED))
+    parts.append(
+        _text(W / 2, 132, f"female base J5 (JST EH): {pins['GND']} GND, {pins['5V']} 5V, {pins['signal']} DIN", 11)
+    )
+    parts.append(_text(W / 2, 152, "good strip lights there: the harness is good,", 10, MUTED))
+    parts.append(_text(W / 2, 166, "and her own strip is the fault", 10, MUTED))
+    return _svg("".join(parts), "the harness on the bench")
+
+
 PICTURES = {
+    "bench: the NeoPixel outputs": lambda: dsub_to_strip("J5"),
+    "bench: a strip on the connector": lambda: dsub_to_strip("J5") + what_the_strip_shows(),
+    "bench: a female's harness and base board": lambda: harness_chain() + what_the_strip_shows(),
     "test teensy passes": lambda: leds({"MEGA 5V"}, True, "only the Teensy's USB in"),
     "unplug and take the adapter off": lambda: adapter(off=True),
     "meter the bare backplane unpowered": probes_on_test_pins,
