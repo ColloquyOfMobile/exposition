@@ -670,8 +670,19 @@ def test_the_harness_comes_to_the_bench_after_the_backplane_is_cleared():
     step brings female1's harness and base board, before going back."""
     keys = steps.KEYS
     at = keys.index(steps.HARNESS_ON_THE_BENCH)
-    assert keys[at + 1] == steps.BACK_IN_THE_RACK
+    assert keys[at + 1] == steps.WIDER_PULSE
+    assert keys[at + 2] == steps.BACK_IN_THE_RACK
     assert keys.index("bench: a strip on the connector") < at
+
+
+def test_the_wider_pulse_step_asks_for_the_firmware_that_sends_it():
+    """2026-12-01: past 1.5 m a strip lit its first pixel only; the step
+    after the harness checks teensy_check's longer pulses."""
+    from colloquy.tests.test_teensy import sketch
+
+    step = steps.STEPS[steps.KEYS.index(steps.WIDER_PULSE)]
+    assert f"firmware={sketch.firmware_version()}" in step.text
+    assert sketch._define("T0H_NS") in step.text.replace(" ns", "")
 
 
 def test_the_female_base_sockets_named_on_the_bench_are_its_copper():

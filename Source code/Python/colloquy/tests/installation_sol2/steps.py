@@ -241,6 +241,7 @@ FEMALE_BASE_NEOPIXEL_JST = "J5"
 FEMALE_BASE_PHOTOSENSOR_JST = "J4"
 FEMALE_BASE_JST_PINS = {"GND": 1, "5V": 2, "signal": 3}
 HARNESS_ON_THE_BENCH = "bench: a female's harness and base board"
+WIDER_PULSE = "bench: the wider NeoPixel pulse"
 
 
 def _bench_presses(*names):
@@ -306,6 +307,54 @@ def _harness_on_the_bench(body, connector):
             "the NeoPixels stayed dark",
             "NeoPixels off",
             "read the light sensors",
+        ),
+    )
+
+
+def _wider_pulse(body, connector):
+    """2026-12-01 on the bench: past about 1.5 m of cable a strip lit its
+    first pixel only, from the Teensy, where the Mega had driven the same
+    harness for years. `teensy_check` 6 holds a NeoPixel "0" high 350 ns
+    instead of the library's 250 ns; this step says whether that is enough."""
+    return Step(
+        WIDER_PULSE,
+        BENCH,
+        "What 'bench: a female's harness and base board' found: a strip "
+        "lights every pixel on a short lead and only its first past about "
+        "1.5 m. Both firmwares send 800 kHz, but the Teensy's library holds "
+        'a "0" high for 250 ns (the Mega: 312 ns), and the backplane puts '
+        "330 R in series with the line (the old box had none): the cable's "
+        "capacitance rounds the short pulse away. `teensy_check` 6 sends "
+        "350 ns for a 0 and 700 ns for a 1, mid-spec for SK6812 and "
+        "WS2812B alike.\n\n"
+        f"{POWER_OFF}\n\n"
+        f"1. On {TEST_TEENSY}: `flash firmware`, then `ask the board`: it "
+        "must say `firmware=6`.\n"
+        f"2. The failing setup again: backplane `{connector}` → the long "
+        f"lead (the one that failed) → `female base` `J7`, a strip on its "
+        f"`{FEMALE_BASE_NEOPIXEL_JST}`. `test teensy: light {body}'s "
+        f"NeoPixels`, then `light the next pixel of {body} alone` along "
+        "the strip.\n"
+        "3. If it lights: the longest lead to hand, and then her own "
+        "harness as in the room (her cable, `female static`, the joint's "
+        "cable).\n\n"
+        "- **Every pixel, on the longest lead**: the pulse was the fault. "
+        "Write the longest length that passed; the installation's "
+        "firmware 5 must send the same pulses.\n"
+        "- **Still the first pixel only**: next `T0H_NS 400` in "
+        "`teensy_check.ino` (the WS2812B's nominal, still inside the "
+        "SK6812's range); then the hardware: `RN1` (330 R, female1's line) "
+        "bridged with a wire to see whether the series resistor is what "
+        "slows the edges.\n\n"
+        "Write the lead lengths and what each lit in the note.",
+        tool="test teensy",
+        presses=(
+            "ask the board",
+            f"light {body}'s NeoPixels",
+            f"light the next pixel of {body} alone",
+            "the NeoPixels lit",
+            "the NeoPixels stayed dark",
+            "NeoPixels off",
         ),
     )
 
@@ -439,6 +488,7 @@ def _bench_steps():
             presses=("read the light sensors",),
         ),
         _harness_on_the_bench(first, first_j),
+        _wider_pulse(first, first_j),
         Step(
             BACK_IN_THE_RACK,
             BENCH,

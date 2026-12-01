@@ -488,6 +488,7 @@ PICTURES = {
     "bench: the NeoPixel outputs": lambda: dsub_to_strip("J5"),
     "bench: a strip on the connector": lambda: dsub_to_strip("J5") + what_the_strip_shows(),
     "bench: a female's harness and base board": lambda: harness_chain() + what_the_strip_shows(),
+    "bench: the wider NeoPixel pulse": what_the_strip_shows,
     "test teensy passes": lambda: leds({"MEGA 5V"}, True, "only the Teensy's USB in"),
     "unplug and take the adapter off": lambda: adapter(off=True),
     "meter the bare backplane unpowered": probes_on_test_pins,
