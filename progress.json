@@ -5,8 +5,8 @@
       "done": false,
       "done at": "2026-12-01T16:23:59",
       "failed": true,
-      "note": "Failed 2026-12-01 - what it found. Female2's base board and her strip, on backplane J5 through a bench DA-15 lead, lit every pixel - with and without the room's 12 V on J7, so the base board, her strip, the backplane and 12 V are cleared. Then lead lengths: past about 1.5 m the strip lit its first pixel only. The Mega drove the same harness for years: both send 800 kHz, but the Teensy's Adafruit_NeoPixel holds a 0 high for 250 ns (the Mega 312 ns) and the backplane puts 330 R in series with the line (the old box had none), so the cable's capacitance rounds the short pulse away. That is why both females' strips went dark at once in the room. Female static and her two cables were not added one by one: the length test made it unnecessary. Not explained by this: the light sensors stuck at 16 counts in the room. Next: teensy_check 6 (350/700 ns pulses), on 'bench: the wider NeoPixel pulse'.",
-      "note at": "2026-12-01T16:23:59"
+      "note": "Failed 2026-12-01 - what it found. Female2's base board with a strip on its J5 (whether hers: not written down), on backplane J5 through a bench DA-15 lead, lit every pixel - with and without the room's 12 V on J7, so the base board, that strip, the backplane and 12 V are cleared. Then lead lengths: past about 1.5 m the strip lit its first pixel only. The Mega drove the same harness for years: both send 800 kHz, but the Teensy's Adafruit_NeoPixel holds a 0 high for 250 ns (the Mega 312 ns) and the backplane puts 330 R in series with the line (the old box had none), so the cable's capacitance rounds the short pulse away. That is why both females' strips went dark at once in the room. Female static and her two cables were not added one by one: the length test made it unnecessary. Not explained by this: the light sensors stuck at 16 counts in the room. Next: teensy_check 6 (350/700 ns pulses), on 'bench: the wider NeoPixel pulse'.",
+      "note at": "2026-12-01T16:24:12"
     },
     "bench: a strip on the connector": {
       "done": true,
