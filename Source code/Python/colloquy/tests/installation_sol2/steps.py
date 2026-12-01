@@ -194,7 +194,7 @@ def _check_female(body, connector):
         "the measurement the BOM asks for); still 0 V means the sensor "
         "itself.\n\n"
         "The NeoPixels, the data line, the pixel-by-pixel press and the "
-        "sensor need `teensy_check` firmware 5; if "
+        "sensor need `teensy_check` firmware 6; if "
         f"`test teensy: firmware` says otherwise, `flash firmware` on "
         f"{TEST_TEENSY}.",
         tool="test teensy",
@@ -342,8 +342,9 @@ def _bench_steps():
             "Power up. `5V` test pin 4.75-5.25 V, `USB` (MEGA 5V) lit, `12V` "
             "dark.\n\n"
             f"On this computer's {TEST_TEENSY}: pick the Teensy under `com "
-            "port`, then `flash firmware` (`teensy_check` firmware 5 - the "
-            "pixel-by-pixel press needs it). Then `test teensy: start` "
+            "port`, then `flash firmware` (`teensy_check` firmware 6: the "
+            "pixel-by-pixel press, and NeoPixel pulses long enough to "
+            "survive a body's cable). Then `test teensy: start` "
             "below: every check ok, and the yellow `TONE` LEDs walk 1 to 5.",
             tool="test teensy",
             presses=("start", "ask the board", "the tone LEDs lit 1 to 5", "a tone LED stayed dark"),

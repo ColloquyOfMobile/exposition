@@ -22,6 +22,15 @@
 // high, so it can be metered from the Teensy to the strip's DIN (a lone
 // first pixel lit green is a strip that gets noise and no data).
 //
+// Firmware 6 sends the NeoPixel bits itself (sendStrip) instead of through
+// Adafruit_NeoPixel's show(), which on a Teensy 4 holds a "0" high for only
+// 250 ns (a 16 MHz Mega: 312 ns). Behind the backplane's 330R a body's long
+// cable rounds the edges enough to eat that: on the bench, 2026-12-01, a
+// strip past about 1.5 m lit its first pixel only, while the Mega had run
+// the same harness for years. T0H_NS / T1H_NS sit mid-spec for both the
+// SK6812 (300 +-150 / 600 +-150 ns) and the WS2812B (400 / 800 +-150 ns).
+// The library still holds the pixel buffer.
+//
 // Board: Teensy 4.1, USB Type "Serial", CPU speed 600 MHz (the defaults).
 //
 // One line in, one line out, over USB serial (the baud rate is ignored -
@@ -65,7 +74,7 @@
 
 #include <Adafruit_NeoPixel.h>
 
-#define FIRMWARE_VERSION 5
+#define FIRMWARE_VERSION 6
 #define BOARD_NAME "teensy41"
 #define LED_PIN 13
 #define HEARTBEAT_MS 500
@@ -94,6 +103,12 @@ static const uint16_t PIXEL_COUNTS[] = {50, 50, 50, 40, 40};
 // The white channel only, out of 255: enough to see every pixel, little
 // enough that fifty of them on the rack's 5 V draw a fraction of an amp.
 #define PIXEL_LEVEL 32
+// One NeoPixel bit: high for T0H_NS ("0") or T1H_NS ("1"), BIT_NS in all
+// (800 kHz). LATCH_US low after a frame latches it (SK6812 asks 80 us).
+#define T0H_NS 350
+#define T1H_NS 700
+#define BIT_NS 1250
+#define LATCH_US 300
 
 // The photosensor pins: female1-3, then male1 A-D, then male2 A-D. Held to
 // `shields_pinout.connections()` by the test as well.
@@ -132,12 +147,50 @@ static void releaseData() {
   }
 }
 
+// Adafruit_NeoPixel's Teensy 4 loop, with this sketch's pulse widths
+// (see the header). Cycle counts from the CPU clock actually running.
+static void sendStrip(unsigned body) {
+  Adafruit_NeoPixel &strip = strips[body - 1];
+  const uint8_t pin = PIXEL_PINS[body - 1];
+  const uint8_t *p = strip.getPixels();
+  const uint8_t *end = p + strip.numPixels() * 4;  // NEO_GRBW: 4 bytes
+  const uint32_t perUs = F_CPU_ACTUAL / 1000000;
+  const uint32_t t0h = T0H_NS * perUs / 1000;
+  const uint32_t t1h = T1H_NS * perUs / 1000;
+  const uint32_t bit = BIT_NS * perUs / 1000;
+  volatile uint32_t *set = portSetRegister(pin);
+  volatile uint32_t *clr = portClearRegister(pin);
+  const uint32_t msk = digitalPinToBitMask(pin);
+
+  ARM_DEMCR |= ARM_DEMCR_TRCENA;
+  ARM_DWT_CTRL |= ARM_DWT_CTRL_CYCCNTENA;
+  noInterrupts();
+  uint32_t cyc = ARM_DWT_CYCCNT - bit;
+  while (p < end) {
+    uint8_t pix = *p++;
+    for (uint8_t mask = 0x80; mask; mask >>= 1) {
+      while (ARM_DWT_CYCCNT - cyc < bit) {
+      }
+      cyc = ARM_DWT_CYCCNT;
+      *set = msk;
+      const uint32_t high = (pix & mask) ? t1h : t0h;
+      while (ARM_DWT_CYCCNT - cyc < high) {
+      }
+      *clr = msk;
+    }
+  }
+  while (ARM_DWT_CYCCNT - cyc < bit) {
+  }
+  interrupts();
+  delayMicroseconds(LATCH_US);
+}
+
 static void showBody(unsigned body, bool lit) {
   Adafruit_NeoPixel &strip = strips[body - 1];
   for (uint16_t i = 0; i < strip.numPixels(); i++) {
     strip.setPixelColor(i, 0, 0, 0, lit ? PIXEL_LEVEL : 0);
   }
-  strip.show();
+  sendStrip(body);
 }
 
 static void pixelsOff();
@@ -153,7 +206,7 @@ static bool onlyPixel(unsigned body, int k) {
   for (uint16_t i = 0; i < strip.numPixels(); i++) {
     strip.setPixelColor(i, 0, 0, 0, (int)i == k - 1 ? PIXEL_LEVEL : 0);
   }
-  strip.show();
+  sendStrip(body);
   pixelsLit = body;
   pixelsLitAt = millis();
   return true;
