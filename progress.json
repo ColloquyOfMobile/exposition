@@ -129,6 +129,12 @@
       "note": "2026-12-03, RP1 off: better. Recording 2026_12_03_14h_03min_27s.csv (37 s, about 83 reads/s): female1 at rest 30-31 counts (about 0.17 V at J5), covered down to 20, the torch 300-336 (about 1.8 V at J5), back to 30 as soon as it goes. Through RP1 it was 4 at rest and 50 at most. It was the load. The other ten sensors read 0-1 (RP2-RP11 still fitted). Next: RP2-RP11. Not measured: the across-RP1 readings before and after.",
       "note at": "2026-12-03T14:08:40"
     },
+    "take off the other photosensor loads RP2-RP11": {
+      "done": true,
+      "done at": "2026-12-03T14:29:48",
+      "note": "",
+      "note at": ""
+    },
     "take the backplane to the bench": {
       "done": true,
       "done at": "2026-11-30T14:28:19",
