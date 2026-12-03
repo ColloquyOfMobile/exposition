@@ -1,7 +1,7 @@
 # Shields backplane: JLCPCB fabrication and SMD assembly
 
 Upload gerbers.zip for the PCB. Then upload BOM.csv and CPL.csv for assembly.
-Fit exactly the 72 Top-side SMD references in BOM.csv; Quantity is per PCB.
+Fit exactly the 61 Top-side SMD references in BOM.csv; Quantity is per PCB.
 Each row specifies the manufacturer, exact orderable MPN and LCSC part number.
 Do not substitute parts automatically. Check JLCPCB's current stock/assembly options.
 
@@ -22,14 +22,14 @@ footprint rotation; U1-U4 are therefore 270 degrees. Confirm pin 1 at the upper-
 the top view (2.8625 mm left and 1.95 mm above each footprint center).
 Other parts retain their KiCad rotation. Verify the assembly preview before payment.
 
-Backplane RP1-RP11 remain the designed provisional 10K population for calibration.
+Backplane RP1-RP11 are DNP: a 10K load pulled the photosensors' output nearly to zero.
 Body-board C1 remains the designed provisional 220uF/10V reservoir; the chosen
 exact part is specified, but this does not settle amplifier transient tests.
 Existing module-fit, connector-keying and enclosure checks still apply.
 This file supersedes older bare-board/hand-SMD advice in reference documents.
 
 Source: CAD/KiCad/proposed-solutions/shields/backplane/backplane.kicad_pcb
-Source SHA256 (LF normalized): 6761e8a29f5aeea09b760586d4aad759f78cdb131f029cef4bdc257749015ec1
+Source SHA256 (LF normalized): 2ab982c5b5e2d78e81230eb1a2a9139c9910948e1902820f27c7506d97e905b2
 KiCad: 9.0.7. DRC: zero errors and zero unconnected items.
 JLCPCB formats: https://jlcpcb.com/help/article/how-to-generate-bom-and-centroid-files-from-kicad-8
 https://jlcpcb.com/help/article/pick-place-file-for-pcb-assembly

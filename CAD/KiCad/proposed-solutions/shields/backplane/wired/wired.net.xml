@@ -2,7 +2,7 @@
 <export version="E">
   <design>
     <source>C:\workspace\workspace2\Colloquy\exposition\CAD\KiCad\proposed-solutions\shields\backplane\wired\backplane-wired.kicad_sch</source>
-    <date>2026-10-21T21:18:59+0200</date>
+    <date>2026-12-03T12:21:44+0100</date>
     <tool>Eeschema 9.0.7</tool>
     <sheet number="1" name="/" tstamps="/">
       <title_block>
@@ -1230,156 +1230,167 @@
       <tstamps>7ff3a6b4-1652-5c1a-af65-a3bc395156d8</tstamps>
     </comp>
     <comp ref="RP1">
-      <value>10K provisional</value>
+      <value>DNP</value>
       <footprint>Shields:R_0603_1608Metric</footprint>
       <fields>
         <field name="Footprint">Shields:R_0603_1608Metric</field>
         <field name="Datasheet"/>
         <field name="Description"/>
       </fields>
-      <libsource lib="Colloquy" part="RP1" description="Provisional photosensor shunt; replace with measured calibration value before deployment"/>
+      <libsource lib="Colloquy" part="RP1" description="Photosensor load to AGND, not fitted: the 3-pin sensor modules need an unloaded input (old Mega reads vs Teensy, 2026-12-03); footprint kept for a measured value"/>
       <property name="Sheetname" value=""/>
       <property name="Sheetfile" value="backplane-wired.kicad_sch"/>
+      <property name="dnp"/>
       <sheetpath names="/" tstamps="/"/>
       <tstamps>ac0b3ac7-0484-55be-81b3-bcb7eb9452f4</tstamps>
     </comp>
     <comp ref="RP2">
-      <value>10K provisional</value>
+      <value>DNP</value>
       <footprint>Shields:R_0603_1608Metric</footprint>
       <fields>
         <field name="Footprint">Shields:R_0603_1608Metric</field>
         <field name="Datasheet"/>
         <field name="Description"/>
       </fields>
-      <libsource lib="Colloquy" part="RP2" description="Provisional photosensor shunt; replace with measured calibration value before deployment"/>
+      <libsource lib="Colloquy" part="RP2" description="Photosensor load to AGND, not fitted: the 3-pin sensor modules need an unloaded input (old Mega reads vs Teensy, 2026-12-03); footprint kept for a measured value"/>
       <property name="Sheetname" value=""/>
       <property name="Sheetfile" value="backplane-wired.kicad_sch"/>
+      <property name="dnp"/>
       <sheetpath names="/" tstamps="/"/>
       <tstamps>5707b328-a3e2-5f88-9aa3-4fedb2c45c74</tstamps>
     </comp>
     <comp ref="RP3">
-      <value>10K provisional</value>
+      <value>DNP</value>
       <footprint>Shields:R_0603_1608Metric</footprint>
       <fields>
         <field name="Footprint">Shields:R_0603_1608Metric</field>
         <field name="Datasheet"/>
         <field name="Description"/>
       </fields>
-      <libsource lib="Colloquy" part="RP3" description="Provisional photosensor shunt; replace with measured calibration value before deployment"/>
+      <libsource lib="Colloquy" part="RP3" description="Photosensor load to AGND, not fitted: the 3-pin sensor modules need an unloaded input (old Mega reads vs Teensy, 2026-12-03); footprint kept for a measured value"/>
       <property name="Sheetname" value=""/>
       <property name="Sheetfile" value="backplane-wired.kicad_sch"/>
+      <property name="dnp"/>
       <sheetpath names="/" tstamps="/"/>
       <tstamps>62cdb512-7a80-50bc-9a29-daf5e5337ae6</tstamps>
     </comp>
     <comp ref="RP4">
-      <value>10K provisional</value>
+      <value>DNP</value>
       <footprint>Shields:R_0603_1608Metric</footprint>
       <fields>
         <field name="Footprint">Shields:R_0603_1608Metric</field>
         <field name="Datasheet"/>
         <field name="Description"/>
       </fields>
-      <libsource lib="Colloquy" part="RP4" description="Provisional photosensor shunt; replace with measured calibration value before deployment"/>
+      <libsource lib="Colloquy" part="RP4" description="Photosensor load to AGND, not fitted: the 3-pin sensor modules need an unloaded input (old Mega reads vs Teensy, 2026-12-03); footprint kept for a measured value"/>
       <property name="Sheetname" value=""/>
       <property name="Sheetfile" value="backplane-wired.kicad_sch"/>
+      <property name="dnp"/>
       <sheetpath names="/" tstamps="/"/>
       <tstamps>f84a08df-4e30-5b9b-acfd-e0cf3e9cb7dd</tstamps>
     </comp>
     <comp ref="RP5">
-      <value>10K provisional</value>
+      <value>DNP</value>
       <footprint>Shields:R_0603_1608Metric</footprint>
       <fields>
         <field name="Footprint">Shields:R_0603_1608Metric</field>
         <field name="Datasheet"/>
         <field name="Description"/>
       </fields>
-      <libsource lib="Colloquy" part="RP5" description="Provisional photosensor shunt; replace with measured calibration value before deployment"/>
+      <libsource lib="Colloquy" part="RP5" description="Photosensor load to AGND, not fitted: the 3-pin sensor modules need an unloaded input (old Mega reads vs Teensy, 2026-12-03); footprint kept for a measured value"/>
       <property name="Sheetname" value=""/>
       <property name="Sheetfile" value="backplane-wired.kicad_sch"/>
+      <property name="dnp"/>
       <sheetpath names="/" tstamps="/"/>
       <tstamps>6bdf76dc-6332-598f-9e52-dce472561115</tstamps>
     </comp>
     <comp ref="RP6">
-      <value>10K provisional</value>
+      <value>DNP</value>
       <footprint>Shields:R_0603_1608Metric</footprint>
       <fields>
         <field name="Footprint">Shields:R_0603_1608Metric</field>
         <field name="Datasheet"/>
         <field name="Description"/>
       </fields>
-      <libsource lib="Colloquy" part="RP6" description="Provisional photosensor shunt; replace with measured calibration value before deployment"/>
+      <libsource lib="Colloquy" part="RP6" description="Photosensor load to AGND, not fitted: the 3-pin sensor modules need an unloaded input (old Mega reads vs Teensy, 2026-12-03); footprint kept for a measured value"/>
       <property name="Sheetname" value=""/>
       <property name="Sheetfile" value="backplane-wired.kicad_sch"/>
+      <property name="dnp"/>
       <sheetpath names="/" tstamps="/"/>
       <tstamps>2e68a63f-b97c-5d88-9f70-cf3a95a9c34c</tstamps>
     </comp>
     <comp ref="RP7">
-      <value>10K provisional</value>
+      <value>DNP</value>
       <footprint>Shields:R_0603_1608Metric</footprint>
       <fields>
         <field name="Footprint">Shields:R_0603_1608Metric</field>
         <field name="Datasheet"/>
         <field name="Description"/>
       </fields>
-      <libsource lib="Colloquy" part="RP7" description="Provisional photosensor shunt; replace with measured calibration value before deployment"/>
+      <libsource lib="Colloquy" part="RP7" description="Photosensor load to AGND, not fitted: the 3-pin sensor modules need an unloaded input (old Mega reads vs Teensy, 2026-12-03); footprint kept for a measured value"/>
       <property name="Sheetname" value=""/>
       <property name="Sheetfile" value="backplane-wired.kicad_sch"/>
+      <property name="dnp"/>
       <sheetpath names="/" tstamps="/"/>
       <tstamps>ab78b9fd-fa77-578d-a4f1-afbb6eee037a</tstamps>
     </comp>
     <comp ref="RP8">
-      <value>10K provisional</value>
+      <value>DNP</value>
       <footprint>Shields:R_0603_1608Metric</footprint>
       <fields>
         <field name="Footprint">Shields:R_0603_1608Metric</field>
         <field name="Datasheet"/>
         <field name="Description"/>
       </fields>
-      <libsource lib="Colloquy" part="RP8" description="Provisional photosensor shunt; replace with measured calibration value before deployment"/>
+      <libsource lib="Colloquy" part="RP8" description="Photosensor load to AGND, not fitted: the 3-pin sensor modules need an unloaded input (old Mega reads vs Teensy, 2026-12-03); footprint kept for a measured value"/>
       <property name="Sheetname" value=""/>
       <property name="Sheetfile" value="backplane-wired.kicad_sch"/>
+      <property name="dnp"/>
       <sheetpath names="/" tstamps="/"/>
       <tstamps>5590a421-d36d-5935-b9d1-117ade0f48c8</tstamps>
     </comp>
     <comp ref="RP9">
-      <value>10K provisional</value>
+      <value>DNP</value>
       <footprint>Shields:R_0603_1608Metric</footprint>
       <fields>
         <field name="Footprint">Shields:R_0603_1608Metric</field>
         <field name="Datasheet"/>
         <field name="Description"/>
       </fields>
-      <libsource lib="Colloquy" part="RP9" description="Provisional photosensor shunt; replace with measured calibration value before deployment"/>
+      <libsource lib="Colloquy" part="RP9" description="Photosensor load to AGND, not fitted: the 3-pin sensor modules need an unloaded input (old Mega reads vs Teensy, 2026-12-03); footprint kept for a measured value"/>
       <property name="Sheetname" value=""/>
       <property name="Sheetfile" value="backplane-wired.kicad_sch"/>
+      <property name="dnp"/>
       <sheetpath names="/" tstamps="/"/>
       <tstamps>b6648046-3fad-5cb0-9f12-e9f139335ca7</tstamps>
     </comp>
     <comp ref="RP10">
-      <value>10K provisional</value>
+      <value>DNP</value>
       <footprint>Shields:R_0603_1608Metric</footprint>
       <fields>
         <field name="Footprint">Shields:R_0603_1608Metric</field>
         <field name="Datasheet"/>
         <field name="Description"/>
       </fields>
-      <libsource lib="Colloquy" part="RP10" description="Provisional photosensor shunt; replace with measured calibration value before deployment"/>
+      <libsource lib="Colloquy" part="RP10" description="Photosensor load to AGND, not fitted: the 3-pin sensor modules need an unloaded input (old Mega reads vs Teensy, 2026-12-03); footprint kept for a measured value"/>
       <property name="Sheetname" value=""/>
       <property name="Sheetfile" value="backplane-wired.kicad_sch"/>
+      <property name="dnp"/>
       <sheetpath names="/" tstamps="/"/>
       <tstamps>91eac86e-5e88-57a4-99cf-455c1c20fa44</tstamps>
     </comp>
     <comp ref="RP11">
-      <value>10K provisional</value>
+      <value>DNP</value>
       <footprint>Shields:R_0603_1608Metric</footprint>
       <fields>
         <field name="Footprint">Shields:R_0603_1608Metric</field>
         <field name="Datasheet"/>
         <field name="Description"/>
       </fields>
-      <libsource lib="Colloquy" part="RP11" description="Provisional photosensor shunt; replace with measured calibration value before deployment"/>
+      <libsource lib="Colloquy" part="RP11" description="Photosensor load to AGND, not fitted: the 3-pin sensor modules need an unloaded input (old Mega reads vs Teensy, 2026-12-03); footprint kept for a measured value"/>
       <property name="Sheetname" value=""/>
       <property name="Sheetfile" value="backplane-wired.kicad_sch"/>
+      <property name="dnp"/>
       <sheetpath names="/" tstamps="/"/>
       <tstamps>8cfa7bf7-0043-5813-b295-60a30514769a</tstamps>
     </comp>
@@ -2586,13 +2597,13 @@
       </pins>
     </libpart>
     <libpart lib="Colloquy" part="RP1">
-      <description>Provisional photosensor shunt; replace with measured calibration value before deployment</description>
+      <description>Photosensor load to AGND, not fitted: the 3-pin sensor modules need an unloaded input (old Mega reads vs Teensy, 2026-12-03); footprint kept for a measured value</description>
       <fields>
         <field name="Reference">RP</field>
-        <field name="Value">10K provisional</field>
+        <field name="Value">DNP</field>
         <field name="Footprint">Shields:R_0603_1608Metric</field>
         <field name="Datasheet"/>
-        <field name="Description">Provisional photosensor shunt; replace with measured calibration value before deployment</field>
+        <field name="Description">Photosensor load to AGND, not fitted: the 3-pin sensor modules need an unloaded input (old Mega reads vs Teensy, 2026-12-03); footprint kept for a measured value</field>
       </fields>
       <pins>
         <pin num="1" name="" type="passive"/>
@@ -2600,13 +2611,13 @@
       </pins>
     </libpart>
     <libpart lib="Colloquy" part="RP10">
-      <description>Provisional photosensor shunt; replace with measured calibration value before deployment</description>
+      <description>Photosensor load to AGND, not fitted: the 3-pin sensor modules need an unloaded input (old Mega reads vs Teensy, 2026-12-03); footprint kept for a measured value</description>
       <fields>
         <field name="Reference">RP</field>
-        <field name="Value">10K provisional</field>
+        <field name="Value">DNP</field>
         <field name="Footprint">Shields:R_0603_1608Metric</field>
         <field name="Datasheet"/>
-        <field name="Description">Provisional photosensor shunt; replace with measured calibration value before deployment</field>
+        <field name="Description">Photosensor load to AGND, not fitted: the 3-pin sensor modules need an unloaded input (old Mega reads vs Teensy, 2026-12-03); footprint kept for a measured value</field>
       </fields>
       <pins>
         <pin num="1" name="" type="passive"/>
@@ -2614,13 +2625,13 @@
       </pins>
     </libpart>
     <libpart lib="Colloquy" part="RP11">
-      <description>Provisional photosensor shunt; replace with measured calibration value before deployment</description>
+      <description>Photosensor load to AGND, not fitted: the 3-pin sensor modules need an unloaded input (old Mega reads vs Teensy, 2026-12-03); footprint kept for a measured value</description>
       <fields>
         <field name="Reference">RP</field>
-        <field name="Value">10K provisional</field>
+        <field name="Value">DNP</field>
         <field name="Footprint">Shields:R_0603_1608Metric</field>
         <field name="Datasheet"/>
-        <field name="Description">Provisional photosensor shunt; replace with measured calibration value before deployment</field>
+        <field name="Description">Photosensor load to AGND, not fitted: the 3-pin sensor modules need an unloaded input (old Mega reads vs Teensy, 2026-12-03); footprint kept for a measured value</field>
       </fields>
       <pins>
         <pin num="1" name="" type="passive"/>
@@ -2628,13 +2639,13 @@
       </pins>
     </libpart>
     <libpart lib="Colloquy" part="RP2">
-      <description>Provisional photosensor shunt; replace with measured calibration value before deployment</description>
+      <description>Photosensor load to AGND, not fitted: the 3-pin sensor modules need an unloaded input (old Mega reads vs Teensy, 2026-12-03); footprint kept for a measured value</description>
       <fields>
         <field name="Reference">RP</field>
-        <field name="Value">10K provisional</field>
+        <field name="Value">DNP</field>
         <field name="Footprint">Shields:R_0603_1608Metric</field>
         <field name="Datasheet"/>
-        <field name="Description">Provisional photosensor shunt; replace with measured calibration value before deployment</field>
+        <field name="Description">Photosensor load to AGND, not fitted: the 3-pin sensor modules need an unloaded input (old Mega reads vs Teensy, 2026-12-03); footprint kept for a measured value</field>
       </fields>
       <pins>
         <pin num="1" name="" type="passive"/>
@@ -2642,13 +2653,13 @@
       </pins>
     </libpart>
     <libpart lib="Colloquy" part="RP3">
-      <description>Provisional photosensor shunt; replace with measured calibration value before deployment</description>
+      <description>Photosensor load to AGND, not fitted: the 3-pin sensor modules need an unloaded input (old Mega reads vs Teensy, 2026-12-03); footprint kept for a measured value</description>
       <fields>
         <field name="Reference">RP</field>
-        <field name="Value">10K provisional</field>
+        <field name="Value">DNP</field>
         <field name="Footprint">Shields:R_0603_1608Metric</field>
         <field name="Datasheet"/>
-        <field name="Description">Provisional photosensor shunt; replace with measured calibration value before deployment</field>
+        <field name="Description">Photosensor load to AGND, not fitted: the 3-pin sensor modules need an unloaded input (old Mega reads vs Teensy, 2026-12-03); footprint kept for a measured value</field>
       </fields>
       <pins>
         <pin num="1" name="" type="passive"/>
@@ -2656,13 +2667,13 @@
       </pins>
     </libpart>
     <libpart lib="Colloquy" part="RP4">
-      <description>Provisional photosensor shunt; replace with measured calibration value before deployment</description>
+      <description>Photosensor load to AGND, not fitted: the 3-pin sensor modules need an unloaded input (old Mega reads vs Teensy, 2026-12-03); footprint kept for a measured value</description>
       <fields>
         <field name="Reference">RP</field>
-        <field name="Value">10K provisional</field>
+        <field name="Value">DNP</field>
         <field name="Footprint">Shields:R_0603_1608Metric</field>
         <field name="Datasheet"/>
-        <field name="Description">Provisional photosensor shunt; replace with measured calibration value before deployment</field>
+        <field name="Description">Photosensor load to AGND, not fitted: the 3-pin sensor modules need an unloaded input (old Mega reads vs Teensy, 2026-12-03); footprint kept for a measured value</field>
       </fields>
       <pins>
         <pin num="1" name="" type="passive"/>
@@ -2670,13 +2681,13 @@
       </pins>
     </libpart>
     <libpart lib="Colloquy" part="RP5">
-      <description>Provisional photosensor shunt; replace with measured calibration value before deployment</description>
+      <description>Photosensor load to AGND, not fitted: the 3-pin sensor modules need an unloaded input (old Mega reads vs Teensy, 2026-12-03); footprint kept for a measured value</description>
       <fields>
         <field name="Reference">RP</field>
-        <field name="Value">10K provisional</field>
+        <field name="Value">DNP</field>
         <field name="Footprint">Shields:R_0603_1608Metric</field>
         <field name="Datasheet"/>
-        <field name="Description">Provisional photosensor shunt; replace with measured calibration value before deployment</field>
+        <field name="Description">Photosensor load to AGND, not fitted: the 3-pin sensor modules need an unloaded input (old Mega reads vs Teensy, 2026-12-03); footprint kept for a measured value</field>
       </fields>
       <pins>
         <pin num="1" name="" type="passive"/>
@@ -2684,13 +2695,13 @@
       </pins>
     </libpart>
     <libpart lib="Colloquy" part="RP6">
-      <description>Provisional photosensor shunt; replace with measured calibration value before deployment</description>
+      <description>Photosensor load to AGND, not fitted: the 3-pin sensor modules need an unloaded input (old Mega reads vs Teensy, 2026-12-03); footprint kept for a measured value</description>
       <fields>
         <field name="Reference">RP</field>
-        <field name="Value">10K provisional</field>
+        <field name="Value">DNP</field>
         <field name="Footprint">Shields:R_0603_1608Metric</field>
         <field name="Datasheet"/>
-        <field name="Description">Provisional photosensor shunt; replace with measured calibration value before deployment</field>
+        <field name="Description">Photosensor load to AGND, not fitted: the 3-pin sensor modules need an unloaded input (old Mega reads vs Teensy, 2026-12-03); footprint kept for a measured value</field>
       </fields>
       <pins>
         <pin num="1" name="" type="passive"/>
@@ -2698,13 +2709,13 @@
       </pins>
     </libpart>
     <libpart lib="Colloquy" part="RP7">
-      <description>Provisional photosensor shunt; replace with measured calibration value before deployment</description>
+      <description>Photosensor load to AGND, not fitted: the 3-pin sensor modules need an unloaded input (old Mega reads vs Teensy, 2026-12-03); footprint kept for a measured value</description>
       <fields>
         <field name="Reference">RP</field>
-        <field name="Value">10K provisional</field>
+        <field name="Value">DNP</field>
         <field name="Footprint">Shields:R_0603_1608Metric</field>
         <field name="Datasheet"/>
-        <field name="Description">Provisional photosensor shunt; replace with measured calibration value before deployment</field>
+        <field name="Description">Photosensor load to AGND, not fitted: the 3-pin sensor modules need an unloaded input (old Mega reads vs Teensy, 2026-12-03); footprint kept for a measured value</field>
       </fields>
       <pins>
         <pin num="1" name="" type="passive"/>
@@ -2712,13 +2723,13 @@
       </pins>
     </libpart>
     <libpart lib="Colloquy" part="RP8">
-      <description>Provisional photosensor shunt; replace with measured calibration value before deployment</description>
+      <description>Photosensor load to AGND, not fitted: the 3-pin sensor modules need an unloaded input (old Mega reads vs Teensy, 2026-12-03); footprint kept for a measured value</description>
       <fields>
         <field name="Reference">RP</field>
-        <field name="Value">10K provisional</field>
+        <field name="Value">DNP</field>
         <field name="Footprint">Shields:R_0603_1608Metric</field>
         <field name="Datasheet"/>
-        <field name="Description">Provisional photosensor shunt; replace with measured calibration value before deployment</field>
+        <field name="Description">Photosensor load to AGND, not fitted: the 3-pin sensor modules need an unloaded input (old Mega reads vs Teensy, 2026-12-03); footprint kept for a measured value</field>
       </fields>
       <pins>
         <pin num="1" name="" type="passive"/>
@@ -2726,13 +2737,13 @@
       </pins>
     </libpart>
     <libpart lib="Colloquy" part="RP9">
-      <description>Provisional photosensor shunt; replace with measured calibration value before deployment</description>
+      <description>Photosensor load to AGND, not fitted: the 3-pin sensor modules need an unloaded input (old Mega reads vs Teensy, 2026-12-03); footprint kept for a measured value</description>
       <fields>
         <field name="Reference">RP</field>
-        <field name="Value">10K provisional</field>
+        <field name="Value">DNP</field>
         <field name="Footprint">Shields:R_0603_1608Metric</field>
         <field name="Datasheet"/>
-        <field name="Description">Provisional photosensor shunt; replace with measured calibration value before deployment</field>
+        <field name="Description">Photosensor load to AGND, not fitted: the 3-pin sensor modules need an unloaded input (old Mega reads vs Teensy, 2026-12-03); footprint kept for a measured value</field>
       </fields>
       <pins>
         <pin num="1" name="" type="passive"/>

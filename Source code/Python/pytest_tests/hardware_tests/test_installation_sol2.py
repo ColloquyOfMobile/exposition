@@ -456,10 +456,12 @@ def test_the_harness_swap_is_safe_on_the_copper():
     assert pins[str(steps.DSUB_GND_PIN)] == "GND"
     assert pins[str(steps.DSUB_PHOTOSENSOR_PIN)] == f"{first}/photosensor"
     assert pins[str(steps.DSUB_5V_PIN)] == "+5V"
-    # The shunt the check step tells a person to lift, and what its BOM says.
+    # The load the check step tells a person to take off, and that it is
+    # not fitted (2026-12-03: it held the sensors' output near 0 V).
     assert parts["RP1"]["pins"]["1"] == f"{first}/photosensor"
     assert parts["RP1"]["pins"]["2"] == "AGND"
-    assert parts["RP1"]["value"] == "10K provisional"
+    assert parts["RP1"]["value"] == "DNP"
+    assert parts["RP1"]["assembly"] == "dnp"
 
 
 def test_each_female_is_checked_right_after_she_is_plugged_in():

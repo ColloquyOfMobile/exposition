@@ -143,8 +143,9 @@ CHECKS: dict[str, tuple[tuple[str, str], ...]] = {
          "its price before the others.", f"{_REVIEW} 3"),
         ("C1, the 470 uF electrolytic, is the likeliest extended-library part: "
          "its stock and setup fee.", f"{_REVIEW} 3"),
-        ("RP1-RP11 are the provisional 10K calibration population; assembling "
-         "them fixes that value on the board.", _SHIELDS_README),
+        ("RP1-RP11 (photosensor loads) are DNP and must not appear in the "
+         "assembly preview: fitted, they pull the sensors' output nearly to zero.",
+         _SHIELDS_README),
     ),
     "teensy-adapter": (
         ("Step 2 of the shields plan: the exhibition depends on step 1 alone, "

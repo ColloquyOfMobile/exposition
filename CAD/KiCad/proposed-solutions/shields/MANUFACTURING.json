@@ -2,19 +2,19 @@
   {
     "project": "backplane",
     "zip": "backplane\\manufacturing\\backplane-manufacturing.zip",
-    "sha256": "6034711b6a552e3797983320390701ce8fbb79555fa4a8ab1855c61a7b450ecd",
+    "sha256": "4111043e8c89b121c96a22ab8a283cb259aa5e1f2f22b7b60076b9315adcdf49",
     "assembly_policy": "front_smd_only",
     "files": 18,
     "copper_layers": 4,
     "drc_errors": 0,
     "drc_warnings": 0,
     "unconnected": 0,
-    "smd_count": 72
+    "smd_count": 61
   },
   {
     "project": "teensy-adapter",
     "zip": "teensy-adapter\\manufacturing\\teensy-adapter-manufacturing.zip",
-    "sha256": "9e1bea244514147a54bc324fadb96bc787293f66cb452a287be27cccde2c2099",
+    "sha256": "21755bd331a4ee3d8c76899b62319f236e5f433d7e4625d0e97bc42ef1b89289",
     "assembly_policy": "front_smd_only",
     "files": 15,
     "copper_layers": 4,
@@ -26,7 +26,7 @@
   {
     "project": "voice-thomas",
     "zip": "voice-thomas\\manufacturing\\voice-thomas-manufacturing.zip",
-    "sha256": "2906966679d97e5ea73c84d00c4f0d737c6ce4d5394c70fad537c3487e085265",
+    "sha256": "994879cd9d8521de5f6e001739e2cf40485a887123207e35b1fb5456ffd688cb",
     "assembly_policy": "hand_assembled_bare_board",
     "files": 33,
     "copper_layers": 2,
@@ -38,7 +38,7 @@
   {
     "project": "analyser-carrier",
     "zip": "analyser-carrier\\manufacturing\\analyser-carrier-manufacturing.zip",
-    "sha256": "31dc1818cbe39a62026ce9ca172a4d6b82bc1a96fda3e7132f844f69cd13145e",
+    "sha256": "d80a2396b5756cfe4803364e839fab14d6aefe3d39759e0a6b0781b8bbcfe567",
     "assembly_policy": "hand_assembled_bare_board",
     "files": 18,
     "copper_layers": 2,
@@ -50,7 +50,7 @@
   {
     "project": "microphone-flex",
     "zip": "microphone-flex/manufacturing/microphone-flex-manufacturing.zip",
-    "sha256": "7745f23a9ce8339f3c24cc7afe6379ef4808070698367bbabd87f8f248742bff",
+    "sha256": "82cf56d6b5baf1bf0d4c835fa75daa002ba1213266083e3f361435efdebcefa9",
     "assembly_policy": "front_smd_only",
     "files": 17,
     "copper_layers": 2,

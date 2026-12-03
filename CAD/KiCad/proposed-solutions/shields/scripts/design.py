@@ -90,6 +90,12 @@ def backplane():
         if ref=='C1': p.update(footprint='Capacitor_SMD:CP_Elec_10x10.5',value='470uF 25V',mpn='EEE-FK1E471P')
         if ref in ('RA1','RA2'): p['value']='160R'  # the state lamps' current, SHIELDS.md 2e; v2 has 330R
         if ref=='A1':p['footprint']='Shields:Mega_Front_Mirrored'
+        if ref.startswith('RP'):
+            # Not fitted: a 10K to AGND pulled the 3-pin sensor modules' output
+            # nearly to zero (old Mega ~300 counts vs Teensy 4 at rest, 2026-12-03).
+            p.update(value='DNP',assembly='dnp',
+                     description='Photosensor load to AGND, not fitted: the 3-pin sensor modules need an unloaded input '
+                                 '(old Mega reads vs Teensy, 2026-12-03); footprint kept for a measured value')
         d.parts[ref]=p
     for i,b in enumerate(BODY):
         d.parts['A1']['pins'][f'D{26+i}']=b+'/mic direct'

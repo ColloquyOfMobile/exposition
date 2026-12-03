@@ -781,7 +781,7 @@
 				)
 			)
 		)
-		(property "Value" "10K provisional"
+		(property "Value" "DNP"
 			(at 0 1.43 90)
 			(layer "F.Fab")
 			(hide yes)
@@ -818,7 +818,7 @@
 			)
 		)
 		(path "/c974ff16-a701-53ef-8165-966482bbbbae/1ab8eff8-800d-5e1c-a071-13960f8b8229/5590a421-d36d-5935-b9d1-117ade0f48c8")
-		(attr smd)
+		(attr smd dnp)
 		(fp_line
 			(start -0.237258 -0.5225)
 			(end 0.237258 -0.5225)
@@ -4675,7 +4675,7 @@
 				)
 			)
 		)
-		(property "Value" "10K provisional"
+		(property "Value" "DNP"
 			(at 0 1.43 90)
 			(layer "F.Fab")
 			(hide yes)
@@ -4712,7 +4712,7 @@
 			)
 		)
 		(path "/c974ff16-a701-53ef-8165-966482bbbbae/1ab8eff8-800d-5e1c-a071-13960f8b8229/2e68a63f-b97c-5d88-9f70-cf3a95a9c34c")
-		(attr smd)
+		(attr smd dnp)
 		(fp_line
 			(start -0.237258 -0.5225)
 			(end 0.237258 -0.5225)
@@ -7157,7 +7157,7 @@
 				)
 			)
 		)
-		(property "Value" "10K provisional"
+		(property "Value" "DNP"
 			(at 0 1.43 90)
 			(layer "F.Fab")
 			(hide yes)
@@ -7194,7 +7194,7 @@
 			)
 		)
 		(path "/c974ff16-a701-53ef-8165-966482bbbbae/1ab8eff8-800d-5e1c-a071-13960f8b8229/f84a08df-4e30-5b9b-acfd-e0cf3e9cb7dd")
-		(attr smd)
+		(attr smd dnp)
 		(fp_line
 			(start -0.237258 -0.5225)
 			(end 0.237258 -0.5225)
@@ -7530,7 +7530,7 @@
 				)
 			)
 		)
-		(property "Value" "10K provisional"
+		(property "Value" "DNP"
 			(at 0 1.43 90)
 			(layer "F.Fab")
 			(hide yes)
@@ -7567,7 +7567,7 @@
 			)
 		)
 		(path "/c974ff16-a701-53ef-8165-966482bbbbae/1ab8eff8-800d-5e1c-a071-13960f8b8229/b6648046-3fad-5cb0-9f12-e9f139335ca7")
-		(attr smd)
+		(attr smd dnp)
 		(fp_line
 			(start -0.237258 -0.5225)
 			(end 0.237258 -0.5225)
@@ -10202,7 +10202,7 @@
 				)
 			)
 		)
-		(property "Value" "10K provisional"
+		(property "Value" "DNP"
 			(at 0 1.43 90)
 			(layer "F.Fab")
 			(hide yes)
@@ -10239,7 +10239,7 @@
 			)
 		)
 		(path "/c974ff16-a701-53ef-8165-966482bbbbae/1ab8eff8-800d-5e1c-a071-13960f8b8229/5707b328-a3e2-5f88-9aa3-4fedb2c45c74")
-		(attr smd)
+		(attr smd dnp)
 		(fp_line
 			(start -0.237258 -0.5225)
 			(end 0.237258 -0.5225)
@@ -11749,7 +11749,7 @@
 				)
 			)
 		)
-		(property "Value" "10K provisional"
+		(property "Value" "DNP"
 			(at 0 1.43 90)
 			(layer "F.Fab")
 			(hide yes)
@@ -11786,7 +11786,7 @@
 			)
 		)
 		(path "/c974ff16-a701-53ef-8165-966482bbbbae/1cb8b04e-6dee-5865-ab6f-2100c6242893/91eac86e-5e88-57a4-99cf-455c1c20fa44")
-		(attr smd)
+		(attr smd dnp)
 		(fp_line
 			(start -0.237258 -0.5225)
 			(end 0.237258 -0.5225)
@@ -12434,7 +12434,7 @@
 				)
 			)
 		)
-		(property "Value" "10K provisional"
+		(property "Value" "DNP"
 			(at 0 1.43 90)
 			(layer "F.Fab")
 			(hide yes)
@@ -12471,7 +12471,7 @@
 			)
 		)
 		(path "/c974ff16-a701-53ef-8165-966482bbbbae/1ab8eff8-800d-5e1c-a071-13960f8b8229/ab78b9fd-fa77-578d-a4f1-afbb6eee037a")
-		(attr smd)
+		(attr smd dnp)
 		(fp_line
 			(start -0.237258 -0.5225)
 			(end 0.237258 -0.5225)
@@ -13602,7 +13602,7 @@
 				)
 			)
 		)
-		(property "Value" "10K provisional"
+		(property "Value" "DNP"
 			(at 0 1.43 90)
 			(layer "F.Fab")
 			(hide yes)
@@ -13639,7 +13639,7 @@
 			)
 		)
 		(path "/c974ff16-a701-53ef-8165-966482bbbbae/1cb8b04e-6dee-5865-ab6f-2100c6242893/8cfa7bf7-0043-5813-b295-60a30514769a")
-		(attr smd)
+		(attr smd dnp)
 		(fp_line
 			(start -0.237258 -0.5225)
 			(end 0.237258 -0.5225)
@@ -15766,7 +15766,7 @@
 				)
 			)
 		)
-		(property "Value" "10K provisional"
+		(property "Value" "DNP"
 			(at 0 1.43 90)
 			(layer "F.Fab")
 			(hide yes)
@@ -15803,7 +15803,7 @@
 			)
 		)
 		(path "/c974ff16-a701-53ef-8165-966482bbbbae/1ab8eff8-800d-5e1c-a071-13960f8b8229/ac0b3ac7-0484-55be-81b3-bcb7eb9452f4")
-		(attr smd)
+		(attr smd dnp)
 		(fp_line
 			(start -0.237258 -0.5225)
 			(end 0.237258 -0.5225)
@@ -19137,7 +19137,7 @@
 				)
 			)
 		)
-		(property "Value" "10K provisional"
+		(property "Value" "DNP"
 			(at 0 1.43 90)
 			(layer "F.Fab")
 			(hide yes)
@@ -19174,7 +19174,7 @@
 			)
 		)
 		(path "/c974ff16-a701-53ef-8165-966482bbbbae/1ab8eff8-800d-5e1c-a071-13960f8b8229/62cdb512-7a80-50bc-9a29-daf5e5337ae6")
-		(attr smd)
+		(attr smd dnp)
 		(fp_line
 			(start -0.237258 -0.5225)
 			(end 0.237258 -0.5225)
@@ -19434,7 +19434,7 @@
 				)
 			)
 		)
-		(property "Value" "10K provisional"
+		(property "Value" "DNP"
 			(at 0 1.43 90)
 			(layer "F.Fab")
 			(hide yes)
@@ -19471,7 +19471,7 @@
 			)
 		)
 		(path "/c974ff16-a701-53ef-8165-966482bbbbae/1ab8eff8-800d-5e1c-a071-13960f8b8229/6bdf76dc-6332-598f-9e52-dce472561115")
-		(attr smd)
+		(attr smd dnp)
 		(fp_line
 			(start -0.237258 -0.5225)
 			(end 0.237258 -0.5225)

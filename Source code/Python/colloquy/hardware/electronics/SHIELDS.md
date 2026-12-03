@@ -147,7 +147,7 @@ all five.
 <g font-family="'IBM Plex Mono', monospace" font-size="10" fill="currentColor" opacity="0.85">
 <text x="207" y="546">4 &#215; DSUB-15 &#183; power entry &#183; servo bus J7</text>
 <text x="207" y="566">100 R build-outs &#183; 330 R NeoPixel resistors</text>
-<text x="207" y="586">10 K photosensor loads &#183; pull-downs</text>
+<text x="207" y="586">photosensor footprints (not fitted) &#183; pull-downs</text>
 <text x="207" y="606">4.7 K + 1 M on each direct microphone</text>
 <text x="207" y="632">8 LEDs &#183; test pins &#183; ground bonds</text>
 </g>
@@ -284,7 +284,8 @@ to `circuit.json` by its own test). The harness boards do not change.
 | | What | v2 references |
 |---|---|---|
 | **kept** | four DSUB-15s, `J2`, `J6`, `J7`, `Extra1`–`Extra3`, U2D2 mount `M1`, the Mega footprint `A1` (same place, **moved to the front**: 2b) | as v2 |
-| **kept** | NeoPixel series 330 R; photosensor loads 10 K provisional; line-out build-outs 100 R; amp-shutdown pull-up 10 K | `RN1`–`RN7`, `RP1`–`RP11`, `R103`–`R503`, `RS1` |
+| **kept** | NeoPixel series 330 R; line-out build-outs 100 R; amp-shutdown pull-up 10 K | `RN1`–`RN7`, `R103`–`R503`, `RS1` |
+| **not fitted** | photosensor loads to AGND: footprints kept, DNP since 2026-12-03 (v2's provisional 10 K held the sensors' output near 0 V; see 3, "The photosensors are divided") | `RP1`–`RP11` |
 | **kept** | one AGND–GND bond, one bond per body audio return (fit or leave off per body once the amplifier's `G`-to-`−` reading is in: `next pcb`, "audio return"); 470 µF bulk; test pads; mounting holes | `JP1`–`JP6` |
 | **changed** | aux series, to the males' state lamps: 330 R becomes 160 R (2e) | `RA1`, `RA2` |
 | **moved** to the voice cards, through-hole | the five passive filters | `R101`–`C502` |
@@ -518,7 +519,13 @@ included.
 - **The microphones come in direct** on the five added footprint pins,
   each with 1 nF at the Teensy pin (section 4a).
 - **The photosensors are divided** (100 K / 150 K): they are 3-pin
-  modules on the body's 5 V and can reach it.
+  modules on the body's 5 V and can reach it. The divider is their only
+  load: the backplane's `RP1`–`RP11` (10 K to AGND, v2's provisional
+  value, never measured) are not fitted. Fitted, they held female1 at 4
+  counts at rest and 50 at most on the Teensy (2026-12-03), where the old
+  Mega, reading the sensor directly, gave about 300 and 430 (2026-07-02):
+  roughly 1.5 V against 0.02 V on the line. The old board fed the Mega
+  with nothing to ground.
 - **The analyser's pins are not connected** — `A0`–`A4`, strobe and
   reset — since with the Teensy the slot is empty.
 
@@ -1135,7 +1142,9 @@ the cards and the backplane are the same for both processors.
 - Heights against the enclosure (9).
 - `next pcb` section 3's harness measurement and section 5's amplifier
   rail; nothing here depends on either.
-- The photosensor loads, still v2's provisional 10 K.
+- The photosensors' readings with `RP1`–`RP11` off: the divider's 250 K
+  alone should bring female1 back near 270 Teensy counts at rest
+  (300 × 0.91) under the old run's light. Confirm on the board.
 - The backplane in `CAD/KiCad/proposed-solutions/shields/` was updated and re-routed on
   2026-10-08: mirrored front computing slot and mounts, +12 V on outer
   copper at >=2 mm. The adapter is unchanged. Computing-slot hardware

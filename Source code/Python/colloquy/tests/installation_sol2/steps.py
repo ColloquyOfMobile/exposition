@@ -185,14 +185,13 @@ def _check_female(body, connector):
         f"- pin {DSUB_5V_PIN} not about 5 V: the sensor has no supply - the "
         "harness or the body board;\n"
         f"- pin {DSUB_5V_PIN} at 5 V and pin {DSUB_PHOTOSENSOR_PIN} near 0 V "
-        "either way: the sensor's output is held down. On the backplane "
-        "each photosensor line has a 10 K shunt to AGND (`RP1`-`RP11`), "
-        "which its BOM marks *provisional, replace with measured "
-        "calibration value* - no value was ever measured. Lift one end of "
-        "her shunt and read again: moving now means the 10 K is too heavy "
-        "for this sensor (write what it reads lit and covered: that is "
-        "the measurement the BOM asks for); still 0 V means the sensor "
-        "itself.\n\n"
+        "either way: the sensor's output is held down. The backplane has "
+        "a 10 K footprint from each photosensor line to AGND (`RP1`-"
+        "`RP11`), not fitted since 2026-12-03: fitted, it held female1 at "
+        "4 counts where the old Mega read about 300. If hers is fitted, "
+        "take it off and read again: moving now means it was the 10 K "
+        "(write what it reads lit and covered); still 0 V means the "
+        "sensor itself.\n\n"
         "The NeoPixels, the data line, the pixel-by-pixel press and the "
         "sensor need `teensy_check` firmware 6; if "
         f"`test teensy: firmware` says otherwise, `flash firmware` on "
@@ -226,11 +225,13 @@ COMPARE_FEMALES = "compare female1 and female2"
 U2_NEOPIXEL_CHANNELS = {"female1": (5, 6), "female2": (9, 8)}
 U2_SUPPLY_PIN = 14
 
-# What a 10 K source reads through RP's 10 K shunt in parallel with the
-# adapter's 100 K + 150 K divider, from the 5 V it is fed with: the
-# fraction 9.6 K / 19.6 K.
-_LOAD = 1 / (1 / 10 + 1 / 250)
-HALVED_SHARE = _LOAD / (10 + _LOAD)
+# What a 10 K source reads into the adapter's 100 K + 150 K divider alone
+# (RP1-RP11 not fitted), from the 5 V it is fed with: 250 K / 260 K.
+_DIVIDER = 100 + 150
+THROUGH_10K_SHARE = _DIVIDER / (10 + _DIVIDER)
+# The same with a 10 K load still fitted on the line: 9.6 K / 19.6 K.
+_WITH_LOAD = 1 / (1 / 10 + 1 / _DIVIDER)
+LOADED_SHARE = _WITH_LOAD / (10 + _WITH_LOAD)
 
 BENCH = "on the bench"
 BACK_IN_THE_RACK = "back in the rack"
@@ -529,14 +530,14 @@ def _bench_steps():
             "about the `5V` test pin's reading (the divider brings it to "
             "the Teensy's range and the page scales it back);\n"
             f"- pin {DSUB_PHOTOSENSOR_PIN} to pin {DSUB_5V_PIN} through a "
-            f"10 K resistor: about {HALVED_SHARE:.0%} of that - the 10 K "
-            "shunt `RP1`/`RP2` on the line, in parallel with the divider, "
-            "takes the rest.\n\n"
+            f"10 K resistor: about {THROUGH_10K_SHARE:.0%} of that - only "
+            "the divider loads the line.\n\n"
             "The first two right: the input reads a line correctly, and a "
             "sensor sitting near 0 V in the room was not powered or could "
-            "not drive the line. The third right: the shunt is the "
-            "provisional 10 K, so a sensor much weaker than 10 K reads near "
-            "0 V through it. Something else: the line between the "
+            "not drive the line. The third near "
+            f"{LOADED_SHARE:.0%} instead: a 10 K load `RP1`/`RP2` is still "
+            "fitted on the line (they are not fitted since 2026-12-03) - "
+            "take it off. Something else: the line between the "
             "connector and the Teensy - meter the divider's middle at the "
             "Teensy pin. Write all six readings in the note.",
             tool="test teensy",

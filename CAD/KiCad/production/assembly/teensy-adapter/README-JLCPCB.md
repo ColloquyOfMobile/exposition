@@ -22,7 +22,7 @@ footprint rotation; U1-U4 are therefore 270 degrees. Confirm pin 1 at the upper-
 the top view (2.8625 mm left and 1.95 mm above each footprint center).
 Other parts retain their KiCad rotation. Verify the assembly preview before payment.
 
-Backplane RP1-RP11 remain the designed provisional 10K population for calibration.
+Backplane RP1-RP11 are DNP: a 10K load pulled the photosensors' output nearly to zero.
 Body-board C1 remains the designed provisional 220uF/10V reservoir; the chosen
 exact part is specified, but this does not settle amplifier transient tests.
 Existing module-fit, connector-keying and enclosure checks still apply.

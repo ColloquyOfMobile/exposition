@@ -15,7 +15,8 @@ SPEC = importlib.util.spec_from_file_location("export_jlcpcb", gerbers.REPO_FOLD
 exporter = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(exporter)
 PARTS = json.loads(exporter.PARTS_PATH.read_text())
-COUNTS = {"backplane": 72, "teensy-adapter": 65, "voice-thomas": 0,
+# The backplane's RP1-RP11 photosensor loads are DNP (2026-12-03): 72 - 11.
+COUNTS = {"backplane": 61, "teensy-adapter": 65, "voice-thomas": 0,
           "analyser-carrier": 0, "microphone-flex": 6, "female-base-v2": 4, "male-static-v2": 4}
 
 

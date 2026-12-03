@@ -2,8 +2,8 @@
   "board": "female-base-v2",
   "source": "proposed-solutions/female base v2/female-base-v2.kicad_pcb",
   "source_sha256": "c54d179aad6248724816b3b63dc4ca73a92b332b5a27279ab3a2f4dad5d3e996",
-  "exported_at": "2026-10-22T08:35:46+00:00",
-  "generator_sha256": "47b132b749e5a0f2d1d79dcb660d0aedbab3fe436ff581532cd4254ad7d43fa1",
+  "exported_at": "2026-12-03T11:23:35+00:00",
+  "generator_sha256": "6c43932770d46ce1d26372bda073026846ef8a8df4ac692b3219d408aae944b3",
   "parts_sha256": "3375ee27a43c0e2aa7f048f93445941a43bf4c1317b986a4a722206d85696f18",
   "smd_count": 4,
   "drc_errors": 0,
@@ -11,15 +11,15 @@
   "files": {
     "BOM.csv": "f183f41c4aa8ba8d8849fab3f2046c040dd82b0fb3730e3fba049f8b29ab34f8",
     "CPL.csv": "103cb8a39c34bd8646ae891a022a9308c0d9c0e7bed3028e23737ad9718e8a6d",
-    "gerbers.zip": "1a68b52a1b2d964c89b706bbf6004c6c23b3443b8585196b0f889e25f563c774",
+    "gerbers.zip": "85caedc7f5da4b8f8e47198bbc47e91e7ec8614886e029ec686e8d24b86cea17",
     "manual-and-DNP.csv": "4aca88d9d2705274d5f8036ee60cbf974a6c978c9e6237e2c2f7fe818c433ac2",
     "reference/positions-all-kicad.csv": "8f89875c93cb915027bdcad47e8f5dab7f4354623f3b3de6434c796e41dd51f6",
-    "reference/assembly-top.svg": "d9897fdac68cea1cde3c2766d34ac44fe4bddb8d3183bdbf20d2fa7c73a36991",
-    "checks/drc.json": "e62b179af721ece036303abbf7f8d0de302674fc09cf4bbd9dbd602f264d9aeb",
+    "reference/assembly-top.svg": "bc49661969710beaf7b933be07e5416666afe14a4d2880b9d4bb00a8620af46c",
+    "checks/drc.json": "278983e70a3686a03723c23561972ad85b1b20da5374d450f69804fac4c4872d",
     "reference/assembly-parts.json": "3375ee27a43c0e2aa7f048f93445941a43bf4c1317b986a4a722206d85696f18",
     "reference/proposed-solutions/female base v2/README.md": "d217b54236fd1cf812d932326cd3f42d8397918a0941736cc72ba5eeb86d2cc1",
     "reference/proposed-solutions/female base v2/bom.csv": "4f493c5a8b5701381678173266c04d624a2519ddfe227890051647d17a34126d",
     "reference/project/README.md": "d217b54236fd1cf812d932326cd3f42d8397918a0941736cc72ba5eeb86d2cc1",
-    "README-JLCPCB.md": "72da833f48d01fec62e2ee8ddbc7fffbb85e3b1d7a8c03c41925dfe89724a8bd"
+    "README-JLCPCB.md": "50ee0af44e33b73c4def4e3d6d922381be71cbe67859b9385348b86cc75a471e"
   }
 }

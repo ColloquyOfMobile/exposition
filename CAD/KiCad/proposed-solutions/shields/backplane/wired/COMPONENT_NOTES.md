@@ -25,7 +25,7 @@ does not redesign or prove which parts can safely be removed.
 | RN1-RN7 (330R) | Series resistance on mobile and bar NeoPixel data | Existing signal conditioning; retain pending any separate signal-integrity review |
 | RND1-RND7 (100K) | Pull the driven NeoPixel data nodes to GND | Establish a low level when the controller does not drive; normal steady-state operation alone does not show whether they can be omitted |
 | RA1, RA2 (160R) | Series resistance on the two auxiliary outputs, to the males' state lamps | Required if the lamps are fitted: the only thing setting their current (SHIELDS.md 2e); v2 had 330R |
-| RP1-RP11 (10K provisional) | Photosensor load to AGND | Needed by the intended sensor readout; 10K is explicitly provisional and needs hardware confirmation |
+| RP1-RP11 (DNP) | Photosensor load to AGND, not fitted | 10K pulled the sensors' output nearly to zero (female1 rested at 4 counts on the Teensy against ~300 on the old Mega, 2026-12-03); the old board fed the Mega directly |
 | RS1 (10K) | Pull amp-shutdown control toward MEGA_5V | Defines the control node when undriven; enabled/disabled behavior depends on the receiving circuitry |
 | RM1-RM5 (4K7) | Series resistance in the direct microphone branches to A1 | Part of the existing direct-input interface; this drawing makes no voltage-compatibility or protection guarantee |
 | RMD1-RMD5 (1M) | Weak direct-microphone-input pull to AGND | Defines that node when its source is absent; requirement depends on the attached input and microphone |

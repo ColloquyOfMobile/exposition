@@ -176,7 +176,8 @@ class Sheet:
         if style == "testpoint":
             refx, refy, valuey = x+5.08, y-3.81, y-1.27
         in_bom = "yes" if p.get("include_bom", True) else "no"
-        obj = [f'(symbol (lib_id {q(symname)}) (at {x:.4f} {y:.4f} 0) (unit {unit}) (exclude_from_sim no) (in_bom {in_bom}) (on_board yes) (dnp no) (uuid {q(ident)})',
+        dnp = "yes" if p.get("assembly") == "dnp" else "no"
+        obj = [f'(symbol (lib_id {q(symname)}) (at {x:.4f} {y:.4f} 0) (unit {unit}) (exclude_from_sim no) (in_bom {in_bom}) (on_board yes) (dnp {dnp}) (uuid {q(ident)})',
                prop("Reference", ref, refx, refy, size=1.016, justify="left" if style == "capacitor" else ""),
                prop("Value", value, refx, valuey, size=1.016, justify="left" if style == "capacitor" else ""),
                prop("Footprint", p["footprint"], x, y, hidden=True),

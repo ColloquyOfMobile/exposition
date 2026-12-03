@@ -1,5 +1,6 @@
 ﻿reference,value,footprint,reason
 HM1,M3; front spacer OD <=4mm; screw head on rear,MountingHole_3.2mm_M3_SlimFront,"Through-hole, plug-in module or mechanical item; hand fit"
+RP8,DNP,R_0603_1608Metric,Do not populate (PCB DNP flag)
 TPM3,female3/microphone,TestPoint_Pad_D1.5mm,"Through-hole, plug-in module or mechanical item; hand fit"
 TPD5,male2/mic direct,TestPin_1x01_P2.54mm,"Through-hole, plug-in module or mechanical item; hand fit"
 TPM4,male1/microphone,TestPoint_Pad_D1.5mm,"Through-hole, plug-in module or mechanical item; hand fit"
@@ -11,6 +12,7 @@ TPD1,female1/mic direct,TestPin_1x01_P2.54mm,"Through-hole, plug-in module or me
 Extra2,1x6 header,PinHeader_1x06_P2.54mm_Vertical,"Through-hole, plug-in module or mechanical item; hand fit"
 B-J4,DSUB-15,DSUB-15_Pins_Horizontal_P2.77x2.84mm_EdgePinOffset4.94mm_Housed_MountingHolesOffset4.94mm,"Through-hole, plug-in module or mechanical item; hand fit"
 TP5,female3/filter out,TestPoint_Pad_D1.5mm,"Through-hole, plug-in module or mechanical item; hand fit"
+RP6,DNP,R_0603_1608Metric,Do not populate (PCB DNP flag)
 TP34,GND,TestPin_1x01_P2.54mm,"Through-hole, plug-in module or mechanical item; hand fit"
 HM4,M3; front spacer OD <=4mm; screw head on rear,MountingHole_3.2mm_M3_SlimFront,"Through-hole, plug-in module or mechanical item; hand fit"
 TP30,amp shutdown,TestPoint_Pad_D1.5mm,"Through-hole, plug-in module or mechanical item; hand fit"
@@ -20,7 +22,9 @@ TPV3,female3/tone,TestPin_1x01_P2.54mm,"Through-hole, plug-in module or mechanic
 JV3,female3 - KEY 6,Header_2x03_Key6,"Through-hole, plug-in module or mechanical item; hand fit"
 TPL3,female3/filter out,TestPin_1x01_P2.54mm,"Through-hole, plug-in module or mechanical item; hand fit"
 TP31,+5V,TestPin_1x01_P2.54mm,"Through-hole, plug-in module or mechanical item; hand fit"
+RP4,DNP,R_0603_1608Metric,Do not populate (PCB DNP flag)
 TPM5,male2/microphone,TestPoint_Pad_D1.5mm,"Through-hole, plug-in module or mechanical item; hand fit"
+RP9,DNP,R_0603_1608Metric,Do not populate (PCB DNP flag)
 HA2,M3 analyser retention,MountingHole_3.2mm_M3,"Through-hole, plug-in module or mechanical item; hand fit"
 HV1,M3 card retention,MountingHole_3.2mm_M3,"Through-hole, plug-in module or mechanical item; hand fit"
 TPA3,female3/analyser out,TestPin_1x01_P2.54mm,"Through-hole, plug-in module or mechanical item; hand fit"
@@ -30,21 +34,26 @@ TP32,MEGA_5V,TestPoint_Pad_D1.5mm,"Through-hole, plug-in module or mechanical it
 TP2,male2/filter out,TestPoint_Pad_D1.5mm,"Through-hole, plug-in module or mechanical item; hand fit"
 A-J3,DSUB-15,DSUB-15_Pins_Horizontal_P2.77x2.84mm_EdgePinOffset4.94mm_Housed_MountingHolesOffset4.94mm,"Through-hole, plug-in module or mechanical item; hand fit"
 J6,screw bridge,screw_brigde,Screw bridge: hand fit hardware
+RP2,DNP,R_0603_1608Metric,Do not populate (PCB DNP flag)
 TPUSB,MEGA_5V,TestPin_1x01_P2.54mm,"Through-hole, plug-in module or mechanical item; hand fit"
 TPV1,female1/tone,TestPin_1x01_P2.54mm,"Through-hole, plug-in module or mechanical item; hand fit"
 TP1,male1/filter out,TestPoint_Pad_D1.5mm,"Through-hole, plug-in module or mechanical item; hand fit"
 TPL2,female2/filter out,TestPin_1x01_P2.54mm,"Through-hole, plug-in module or mechanical item; hand fit"
 J5,DSUB-15,DSUB-15_Pins_Horizontal_P2.77x2.84mm_EdgePinOffset4.94mm_Housed_MountingHolesOffset4.94mm,"Through-hole, plug-in module or mechanical item; hand fit"
+RP10,DNP,R_0603_1608Metric,Do not populate (PCB DNP flag)
+RP7,DNP,R_0603_1608Metric,Do not populate (PCB DNP flag)
 HM3,M3; front spacer OD <=4mm; screw head on rear,MountingHole_3.2mm_M3_SlimFront,"Through-hole, plug-in module or mechanical item; hand fit"
 TPA5,male2/analyser out,TestPin_1x01_P2.54mm,"Through-hole, plug-in module or mechanical item; hand fit"
 J2,DC jack,PJ-082BH_jack_10A,"DC power jack: hand fit, including mechanical retention"
 HV4,M3 card retention,MountingHole_3.2mm_M3,"Through-hole, plug-in module or mechanical item; hand fit"
+RP11,DNP,R_0603_1608Metric,Do not populate (PCB DNP flag)
 TPD2,female2/mic direct,TestPin_1x01_P2.54mm,"Through-hole, plug-in module or mechanical item; hand fit"
 J7,JST EH 3,JST_EH_B3B-EH-A_1x03_P2.50mm_Vertical,"Through-hole, plug-in module or mechanical item; hand fit"
 TP4,female2/filter out,TestPoint_Pad_D1.5mm,"Through-hole, plug-in module or mechanical item; hand fit"
 TPVG,AGND,TestPin_1x01_P2.54mm,"Through-hole, plug-in module or mechanical item; hand fit"
 TPM2,female2/microphone,TestPoint_Pad_D1.5mm,"Through-hole, plug-in module or mechanical item; hand fit"
 Extra3,1x1 pad,PinHeader_1x01_P2.54mm_Vertical,"Through-hole, plug-in module or mechanical item; hand fit"
+RP1,DNP,R_0603_1608Metric,Do not populate (PCB DNP flag)
 TPL1,female1/filter out,TestPin_1x01_P2.54mm,"Through-hole, plug-in module or mechanical item; hand fit"
 TP33,+12V,TestPin_1x01_P2.54mm,"Through-hole, plug-in module or mechanical item; hand fit"
 TPD4,male1/mic direct,TestPin_1x01_P2.54mm,"Through-hole, plug-in module or mechanical item; hand fit"
@@ -56,7 +65,9 @@ HM2,M3; front spacer OD <=4mm; screw head on rear,MountingHole_3.2mm_M3_SlimFron
 TPEG,AGND,TestPin_1x01_P2.54mm,"Through-hole, plug-in module or mechanical item; hand fit"
 TPV2,female2/tone,TestPin_1x01_P2.54mm,"Through-hole, plug-in module or mechanical item; hand fit"
 Extra1,1x6 header,PinHeader_1x06_P2.54mm_Vertical,"Through-hole, plug-in module or mechanical item; hand fit"
+RP3,DNP,R_0603_1608Metric,Do not populate (PCB DNP flag)
 TPA1,female1/analyser out,TestPin_1x01_P2.54mm,"Through-hole, plug-in module or mechanical item; hand fit"
+RP5,DNP,R_0603_1608Metric,Do not populate (PCB DNP flag)
 TPL5,male2/filter out,TestPin_1x01_P2.54mm,"Through-hole, plug-in module or mechanical item; hand fit"
 HV2,M3 card retention,MountingHole_3.2mm_M3,"Through-hole, plug-in module or mechanical item; hand fit"
 J1,DSUB-15,DSUB-15_Pins_Horizontal_P2.77x2.84mm_EdgePinOffset4.94mm_Housed_MountingHolesOffset4.94mm,"Through-hole, plug-in module or mechanical item; hand fit"

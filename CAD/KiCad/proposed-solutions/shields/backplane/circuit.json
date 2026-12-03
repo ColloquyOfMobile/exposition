@@ -1420,9 +1420,9 @@
     },
     {
       "ref": "RP1",
-      "value": "10K provisional",
+      "value": "DNP",
       "footprint": "Shields:R_0603_1608Metric",
-      "description": "Provisional photosensor shunt; replace with measured calibration value before deployment",
+      "description": "Photosensor load to AGND, not fitted: the 3-pin sensor modules need an unloaded input (old Mega reads vs Teensy, 2026-12-03); footprint kept for a measured value",
       "pins": {
         "2": "AGND",
         "1": "female1/photosensor"
@@ -1437,7 +1437,7 @@
         "2": "passive",
         "1": "passive"
       },
-      "assembly": "provisional_10k_calibrate",
+      "assembly": "dnp",
       "include_bom": true,
       "mpn": "",
       "datasheet": "",
@@ -1445,9 +1445,9 @@
     },
     {
       "ref": "RP2",
-      "value": "10K provisional",
+      "value": "DNP",
       "footprint": "Shields:R_0603_1608Metric",
-      "description": "Provisional photosensor shunt; replace with measured calibration value before deployment",
+      "description": "Photosensor load to AGND, not fitted: the 3-pin sensor modules need an unloaded input (old Mega reads vs Teensy, 2026-12-03); footprint kept for a measured value",
       "pins": {
         "2": "AGND",
         "1": "female2/photosensor"
@@ -1462,7 +1462,7 @@
         "2": "passive",
         "1": "passive"
       },
-      "assembly": "provisional_10k_calibrate",
+      "assembly": "dnp",
       "include_bom": true,
       "mpn": "",
       "datasheet": "",
@@ -1470,9 +1470,9 @@
     },
     {
       "ref": "RP3",
-      "value": "10K provisional",
+      "value": "DNP",
       "footprint": "Shields:R_0603_1608Metric",
-      "description": "Provisional photosensor shunt; replace with measured calibration value before deployment",
+      "description": "Photosensor load to AGND, not fitted: the 3-pin sensor modules need an unloaded input (old Mega reads vs Teensy, 2026-12-03); footprint kept for a measured value",
       "pins": {
         "2": "AGND",
         "1": "female3/photosensor"
@@ -1487,7 +1487,7 @@
         "2": "passive",
         "1": "passive"
       },
-      "assembly": "provisional_10k_calibrate",
+      "assembly": "dnp",
       "include_bom": true,
       "mpn": "",
       "datasheet": "",
@@ -1495,9 +1495,9 @@
     },
     {
       "ref": "RP4",
-      "value": "10K provisional",
+      "value": "DNP",
       "footprint": "Shields:R_0603_1608Metric",
-      "description": "Provisional photosensor shunt; replace with measured calibration value before deployment",
+      "description": "Photosensor load to AGND, not fitted: the 3-pin sensor modules need an unloaded input (old Mega reads vs Teensy, 2026-12-03); footprint kept for a measured value",
       "pins": {
         "2": "AGND",
         "1": "male1/photosensor/A"
@@ -1512,7 +1512,7 @@
         "2": "passive",
         "1": "passive"
       },
-      "assembly": "provisional_10k_calibrate",
+      "assembly": "dnp",
       "include_bom": true,
       "mpn": "",
       "datasheet": "",
@@ -1520,9 +1520,9 @@
     },
     {
       "ref": "RP5",
-      "value": "10K provisional",
+      "value": "DNP",
       "footprint": "Shields:R_0603_1608Metric",
-      "description": "Provisional photosensor shunt; replace with measured calibration value before deployment",
+      "description": "Photosensor load to AGND, not fitted: the 3-pin sensor modules need an unloaded input (old Mega reads vs Teensy, 2026-12-03); footprint kept for a measured value",
       "pins": {
         "2": "AGND",
         "1": "male1/photosensor/B"
@@ -1537,7 +1537,7 @@
         "2": "passive",
         "1": "passive"
       },
-      "assembly": "provisional_10k_calibrate",
+      "assembly": "dnp",
       "include_bom": true,
       "mpn": "",
       "datasheet": "",
@@ -1545,9 +1545,9 @@
     },
     {
       "ref": "RP6",
-      "value": "10K provisional",
+      "value": "DNP",
       "footprint": "Shields:R_0603_1608Metric",
-      "description": "Provisional photosensor shunt; replace with measured calibration value before deployment",
+      "description": "Photosensor load to AGND, not fitted: the 3-pin sensor modules need an unloaded input (old Mega reads vs Teensy, 2026-12-03); footprint kept for a measured value",
       "pins": {
         "2": "AGND",
         "1": "male1/photosensor/C"
@@ -1562,7 +1562,7 @@
         "2": "passive",
         "1": "passive"
       },
-      "assembly": "provisional_10k_calibrate",
+      "assembly": "dnp",
       "include_bom": true,
       "mpn": "",
       "datasheet": "",
@@ -1570,9 +1570,9 @@
     },
     {
       "ref": "RP7",
-      "value": "10K provisional",
+      "value": "DNP",
       "footprint": "Shields:R_0603_1608Metric",
-      "description": "Provisional photosensor shunt; replace with measured calibration value before deployment",
+      "description": "Photosensor load to AGND, not fitted: the 3-pin sensor modules need an unloaded input (old Mega reads vs Teensy, 2026-12-03); footprint kept for a measured value",
       "pins": {
         "2": "AGND",
         "1": "male1/photosensor/D"
@@ -1587,7 +1587,7 @@
         "2": "passive",
         "1": "passive"
       },
-      "assembly": "provisional_10k_calibrate",
+      "assembly": "dnp",
       "include_bom": true,
       "mpn": "",
       "datasheet": "",
@@ -1595,9 +1595,9 @@
     },
     {
       "ref": "RP8",
-      "value": "10K provisional",
+      "value": "DNP",
       "footprint": "Shields:R_0603_1608Metric",
-      "description": "Provisional photosensor shunt; replace with measured calibration value before deployment",
+      "description": "Photosensor load to AGND, not fitted: the 3-pin sensor modules need an unloaded input (old Mega reads vs Teensy, 2026-12-03); footprint kept for a measured value",
       "pins": {
         "2": "AGND",
         "1": "male2/photosensor/A"
@@ -1612,7 +1612,7 @@
         "2": "passive",
         "1": "passive"
       },
-      "assembly": "provisional_10k_calibrate",
+      "assembly": "dnp",
       "include_bom": true,
       "mpn": "",
       "datasheet": "",
@@ -1620,9 +1620,9 @@
     },
     {
       "ref": "RP9",
-      "value": "10K provisional",
+      "value": "DNP",
       "footprint": "Shields:R_0603_1608Metric",
-      "description": "Provisional photosensor shunt; replace with measured calibration value before deployment",
+      "description": "Photosensor load to AGND, not fitted: the 3-pin sensor modules need an unloaded input (old Mega reads vs Teensy, 2026-12-03); footprint kept for a measured value",
       "pins": {
         "2": "AGND",
         "1": "male2/photosensor/B"
@@ -1637,7 +1637,7 @@
         "2": "passive",
         "1": "passive"
       },
-      "assembly": "provisional_10k_calibrate",
+      "assembly": "dnp",
       "include_bom": true,
       "mpn": "",
       "datasheet": "",
@@ -1645,9 +1645,9 @@
     },
     {
       "ref": "RP10",
-      "value": "10K provisional",
+      "value": "DNP",
       "footprint": "Shields:R_0603_1608Metric",
-      "description": "Provisional photosensor shunt; replace with measured calibration value before deployment",
+      "description": "Photosensor load to AGND, not fitted: the 3-pin sensor modules need an unloaded input (old Mega reads vs Teensy, 2026-12-03); footprint kept for a measured value",
       "pins": {
         "2": "AGND",
         "1": "male2/photosensor/C"
@@ -1662,7 +1662,7 @@
         "2": "passive",
         "1": "passive"
       },
-      "assembly": "provisional_10k_calibrate",
+      "assembly": "dnp",
       "include_bom": true,
       "mpn": "",
       "datasheet": "",
@@ -1670,9 +1670,9 @@
     },
     {
       "ref": "RP11",
-      "value": "10K provisional",
+      "value": "DNP",
       "footprint": "Shields:R_0603_1608Metric",
-      "description": "Provisional photosensor shunt; replace with measured calibration value before deployment",
+      "description": "Photosensor load to AGND, not fitted: the 3-pin sensor modules need an unloaded input (old Mega reads vs Teensy, 2026-12-03); footprint kept for a measured value",
       "pins": {
         "2": "AGND",
         "1": "male2/photosensor/D"
@@ -1687,7 +1687,7 @@
         "2": "passive",
         "1": "passive"
       },
-      "assembly": "provisional_10k_calibrate",
+      "assembly": "dnp",
       "include_bom": true,
       "mpn": "",
       "datasheet": "",

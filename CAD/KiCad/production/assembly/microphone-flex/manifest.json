@@ -2,8 +2,8 @@
   "board": "microphone-flex",
   "source": "proposed-solutions/shields/microphone-flex/microphone-flex.kicad_pcb",
   "source_sha256": "5d0338fb9a33e1a78500a999bf2d7ef972c46e39df3a78ff460eaa12c40715ac",
-  "exported_at": "2026-10-22T08:35:43+00:00",
-  "generator_sha256": "47b132b749e5a0f2d1d79dcb660d0aedbab3fe436ff581532cd4254ad7d43fa1",
+  "exported_at": "2026-12-03T11:23:31+00:00",
+  "generator_sha256": "6c43932770d46ce1d26372bda073026846ef8a8df4ac692b3219d408aae944b3",
   "parts_sha256": "3375ee27a43c0e2aa7f048f93445941a43bf4c1317b986a4a722206d85696f18",
   "smd_count": 6,
   "drc_errors": 0,
@@ -11,11 +11,11 @@
   "files": {
     "BOM.csv": "e8722365292d42f7c13b1c938fcac5b47e2c8ca496a3ea779143005c6f869a16",
     "CPL.csv": "0925fcec568d4e9f80c20b53a21ce226cbb1322ebe08797bc8fdef02f58811f1",
-    "gerbers.zip": "909efe75ea024e71e03e7988740b334b884484ea96c2be31b323c946b9a8a430",
+    "gerbers.zip": "5244ac9f8ae5de12ad89299d91f3b5f2988d2a1f859f0a8d331c53982dbf6f6e",
     "manual-and-DNP.csv": "e955e5dc11ab6b9465a9294b0758541715cbb597fa63c4331a64644a837812c1",
     "reference/positions-all-kicad.csv": "77841ab8eb82ab841d9a42bb2ccee4ec1e85878b447f11aa9d78d36ed7092ff4",
-    "reference/assembly-top.svg": "db48711fea728ca2bc2484064891d40f0eee93d67e622af3d174591150639be2",
-    "checks/drc.json": "f5ceef3074e85959d948838543ae26fe875b025cfc729cd0e54ade14b107284f",
+    "reference/assembly-top.svg": "2c576cb9b24189e6d5d70bd6dd2ed3bfc9c40a18d4b6819aadde46170a572586",
+    "checks/drc.json": "e1db6531a37182ec6ea7a69bef5a5bde1006794e74502a3ae1621c753666af3f",
     "reference/assembly-parts.json": "3375ee27a43c0e2aa7f048f93445941a43bf4c1317b986a4a722206d85696f18",
     "reference/proposed-solutions/shields/microphone-flex/README.md": "8498f6d8f588353c7c104caeb2eb1b45812747a06a9c7d6f6372996c09ea3f67",
     "reference/proposed-solutions/shields/README.md": "9954d53ef24d431c0edbed0cb005bfc5902d31b857ea62c92d3459d6b5eb0de5",
@@ -24,6 +24,6 @@
     "reference/proposed-solutions/shields/microphone-flex/bom.csv": "1acff4ee539fc066bc8c637971c1c6e399a679b269e75f9652c86008d8b1e598",
     "reference/project/README.md": "8498f6d8f588353c7c104caeb2eb1b45812747a06a9c7d6f6372996c09ea3f67",
     "reference/project/mechanical.json": "c69ef3b1fe4b60b89d94696957befec71e02dd0b10748a21734f7d4e7526bae9",
-    "README-JLCPCB.md": "6e4eae6ed3f60fe216946c86149a9acbc384bd1fc7d89570446c4137ee8ba1af"
+    "README-JLCPCB.md": "de9348f4947ec25dc41b5643cd9a4d2c9977cf3421de755e138ba897c0d3708a"
   }
 }
