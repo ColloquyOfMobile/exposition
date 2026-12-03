@@ -949,7 +949,7 @@ The analysis is already written: `test_goertzel_ear`'s `goertzel.py`.
 
 | Sketch part | On the Teensy |
 |---|---|
-| `Adafruit_NeoPixel`, `PixelGroup`, `PixelGroupBeam`, `PixelGroupForFemaleBody` | **unchanged**: the library has a Teensy 4 path |
+| `Adafruit_NeoPixel`, `PixelGroup`, `PixelGroupBeam`, `PixelGroupForFemaleBody` | unchanged but for **sending the bits**: the library's Teensy 4 path is too short a pulse for the bodies' cables (below) |
 | `ArduinoJson`, `processCommand()` | **unchanged** |
 | `FIRMWARE_VERSION` | 5 |
 | `SERIAL_BAUDRATE` | kept at 1000000: USB ignores it, the driver reads it |
@@ -966,7 +966,7 @@ The analysis is already written: `test_goertzel_ear`'s `goertzel.py`.
 | the board's own LED (`D13`, Teensy `13`) | **new, on both boards**: toggles on every command received (6a) |
 | new paths | `microphones/capture` (the Teensy's), replacing `microphones` (the Mega's bands) |
 
-**Three things the Mega does by accident and the Teensy must do on
+**Four things the Mega does by accident and the Teensy must do on
 purpose**, each of which fails silently otherwise:
 
 - **Greet when the port opens.** Opening a Mega's port reboots it and it
@@ -976,6 +976,14 @@ purpose**, each of which fails silently otherwise:
   pixels off, voices silent — on each DTR edge, so a crashed program
   never leaves a body singing.
 - **Scale the light sensors**, above.
+- **Send NeoPixel bits with wide enough pulses.** `Adafruit_NeoPixel`
+  holds a "0" high for 250 ns on a Teensy 4 (312 ns on the 16 MHz Mega).
+  Behind the backplane's 330 R, a body's cable rounds that pulse away and
+  a strip past about 1.5 m lights only its first pixel. Send the bits the
+  way `teensy_check`'s `sendStrip()` does: **350 ns for a 0, 700 ns for a
+  1**, 1250 ns a bit, with the same `T0H_NS`/`T1H_NS` defines. That worked
+  on the installation on 2026-12-01 (`docs/errors/2026-12-01-01.txt`).
+  The test holds the two sketches together.
 
 And one thing the driver must never do: **134 baud reboots a Teensy into
 its bootloader** (`usb.c`), so `firmware.PROBE_BAUDRATES` must never

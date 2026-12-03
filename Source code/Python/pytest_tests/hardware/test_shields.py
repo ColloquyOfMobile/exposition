@@ -31,6 +31,7 @@ from colloquy.drivers import audio
 from colloquy.drivers.arduino import firmware
 from colloquy.hardware.electronics import Shields, shields
 from colloquy.hardware.electronics.harness import KICAD
+from colloquy.tests.test_teensy import sketch as teensy_sketch
 
 DOCUMENT = Shields.folder / Shields.file_name
 CIRCUIT = KICAD / "proposed-solutions/electronic box v2" / "colloquy-control-v2" / "circuit.json"
@@ -575,6 +576,40 @@ def test_the_port_table_names_every_class_and_function_in_the_sketch():
     assert classes and functions
     for name in classes + functions:
         assert re.search(rf"\b{name}\b", named), name
+
+
+def _pulse_defines(path):
+    """`T0H_NS`, `T1H_NS` and `BIT_NS` out of a sketch, None where absent."""
+    text = path.read_text(encoding="utf-8")
+    found = {}
+    for name in ("T0H_NS", "T1H_NS", "BIT_NS"):
+        match = re.search(rf"^#define\s+{name}\s+(\d+)", text, re.MULTILINE)
+        found[name] = int(match.group(1)) if match else None
+    return found
+
+
+def test_the_neopixel_pulse_is_the_one_that_lit_the_installation():
+    """The Teensy's library pulse (250 ns for a 0) lit one pixel per strip
+    behind the backplane's 330 R; `teensy_check` 6's lit them all on
+    2026-12-01. The document names that pulse and `teensy_check` still
+    sends it."""
+    pulse = _pulse_defines(teensy_sketch.SKETCH_PATH)
+    assert pulse == {"T0H_NS": 350, "T1H_NS": 700, "BIT_NS": 1250}
+
+    section = DOCUMENT.read_text(encoding="utf-8").split("### 7c.")[1].split("### 7d.")[0]
+    assert "**350 ns for a 0, 700 ns for a\n  1**" in section
+    assert "`T0H_NS`/`T1H_NS`" in section
+
+
+def test_firmware_5_keeps_the_wider_neopixel_pulse():
+    """Firmware 5 is `colloquy_of_mobiles.ino` with a Teensy build (7c).
+    Until that build exists this holds nothing; once it does, its pulse
+    must be `teensy_check`'s, or the bodies' strips go dark again."""
+    text = SKETCH.read_text(encoding="utf-8")
+    if "__IMXRT1062__" not in text and firmware.sketch_firmware_version() < 5:
+        pytest.skip("no Teensy build of the installation's firmware yet")
+
+    assert _pulse_defines(SKETCH) == _pulse_defines(teensy_sketch.SKETCH_PATH)
 
 
 def test_no_probe_rate_reboots_a_teensy_into_its_bootloader():
