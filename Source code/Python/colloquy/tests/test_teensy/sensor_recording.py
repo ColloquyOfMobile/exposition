@@ -55,6 +55,15 @@ FLAT_COUNTS = 2
 
 COLUMNS = ("seconds",) + sketch.SENSOR_NAMES
 
+# The pictures drawn on a run's page, a body's sensors per picture: no
+# more lines than `graph_view.SERIES_COLOURS` has colours, and a stuck
+# female set beside the other two.
+GROUPS = (
+    ("females", sketch.SENSOR_NAMES[:3]),
+    ("male1", sketch.SENSOR_NAMES[3:7]),
+    ("male2", sketch.SENSOR_NAMES[7:11]),
+)
+
 
 def file_name(at):
     """A run's file name, from when it started. Sorts by date."""
@@ -290,7 +299,31 @@ class SensorRecording(BaseThread):
             leaf(label, text)
         if self._path is not None and self._path.is_file():
             states["file"] = leaves.html(path, "file", download_link(self._path))
+        for key, picture in self.last_run_pictures():
+            states[key] = leaves.image(path, key, picture)
         return states
+
+    def _last_run(self):
+        """The run this page last made, else the newest file on disk (a
+        restart - the laptop's automatic update - forgets which it made).
+        None while recording: the file grows, and every redraw of the live
+        page would read it all again."""
+        if self.is_started:
+            return None
+        runs = self._recordings.snapshot_children
+        if self._path is not None and self._path.stem in runs:
+            return runs[self._path.stem]
+        return next(iter(runs.values()), None)
+
+    def last_run_pictures(self):
+        """("last run <name>, <group>", svg) per body group."""
+        run = self._last_run()
+        if run is None:
+            return []
+        return [
+            (f"last run {run.name}, {group}", picture)
+            for group, picture in run.group_pictures()
+        ]
 
 
 class Recordings(Base):
@@ -340,6 +373,7 @@ class Recording(Base):
         self._seconds = []
         self._counts = {}
         self._graphs = {}
+        self._group_graphs = {}
 
     @property
     def name(self):
@@ -362,20 +396,44 @@ class Recording(Base):
             self._seconds, self._counts = [], {}
         self._read_size = size
         self._graphs = {}
+        self._group_graphs = {}
         if len(self._seconds) < 2:
             return
-        for name, values in self._counts.items():
-            if len(values) == len(self._seconds):
-                self._graphs[name] = GraphView(
-                    owner=self,
-                    series=[(f"{name} (count)", Columns(self._seconds, values))],
-                    name=f"graph {name}",
+        whole = {
+            name: Columns(self._seconds, values)
+            for name, values in self._counts.items()
+            if len(values) == len(self._seconds)
+        }
+        for group, names in GROUPS:
+            series = [(name, whole[name]) for name in names if name in whole]
+            if series:
+                self._group_graphs[group] = GraphView(
+                    owner=self, series=series, name=f"graph of {group}"
                 )
+        for name, columns in whole.items():
+            self._graphs[name] = GraphView(
+                owner=self,
+                series=[(f"{name} (count)", columns)],
+                name=f"graph {name}",
+            )
+
+    def group_pictures(self):
+        """(group, svg) per body group, read from the file now; a picture
+        that fails to draw is left out, never raised (a render)."""
+        self._load()
+        pictures = []
+        for group, graph in self._group_graphs.items():
+            try:
+                pictures.append((group, graph.svg()))
+            except Exception:  # noqa: BLE001 - a render must not raise
+                continue
+        return pictures
 
     @property
     def snapshot_children(self):
         self._load()
-        return {graph.name: graph for graph in self._graphs.values()}
+        graphs = list(self._group_graphs.values()) + list(self._graphs.values())
+        return {graph.name: graph for graph in graphs}
 
     def _snapshot_if_opened(self, path):
         self._load()
@@ -393,4 +451,6 @@ class Recording(Base):
         )
         for name, values in self._counts.items():
             leaf(f"light sensor {name}", summary(values))
+        for group, picture in self.group_pictures():
+            states[f"picture of {group}"] = leaves.image(path, f"picture of {group}", picture)
         return states

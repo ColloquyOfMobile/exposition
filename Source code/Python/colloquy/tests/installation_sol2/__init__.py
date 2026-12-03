@@ -156,6 +156,15 @@ class StepNode(Base):
             found = [("readings", f"could not be read - {error}")]
         for label, text in found:
             leaf(_press_name(self._step.tool, label), text)
+        # Pictures the tool has for this step's presses (the light sensor
+        # recording's graphs), drawn under its readings.
+        try:
+            pictures = tool.pictures(self._step.presses) if hasattr(tool, "pictures") else ()
+        except Exception:  # noqa: BLE001 - a render must not raise
+            pictures = ()
+        for label, picture in pictures:
+            key = _press_name(self._step.tool, label)
+            states[key] = leaves.image(path, key, picture)
 
     @property
     def key(self):

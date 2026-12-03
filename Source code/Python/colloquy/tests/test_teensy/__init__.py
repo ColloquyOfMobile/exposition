@@ -873,6 +873,13 @@ class TestTeensy(BaseThread):
         offered.append(START_RECORDING)
         return tuple(offered)
 
+    def pictures(self, presses=()):
+        """(label, svg) for a guide's step: the last recording's graphs,
+        on a step that carries the recorder, once the run has ended."""
+        if presses and START_RECORDING not in presses:
+            return []
+        return self._recorder.last_run_pictures()
+
     def press(self, name):
         if name not in self.GUIDE_PRESSES:
             return f"refused: {name!r} is not offered to a guide"

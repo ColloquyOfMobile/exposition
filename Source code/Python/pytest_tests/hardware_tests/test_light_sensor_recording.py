@@ -123,6 +123,33 @@ def test_a_run_writes_every_read_and_the_page_reads_it_back(tmp_path, monkeypatc
     assert "flat the whole run" in states["light sensor female2"]["value"]
     assert "download" in states["download"]["html"]
     assert "graph female1" in run.snapshot_children
+    for group in ("females", "male1", "male2"):
+        assert f"graph of {group}" in run.snapshot_children
+        assert "<svg" in states[f"picture of {group}"]["image"]
+
+    # The recorder's own page draws the run it has just made.
+    page = recorder._snapshot_if_opened(())
+    assert "<svg" in page[f"last run {files[0].stem}, females"]["image"]
+
+
+def test_after_a_restart_the_newest_file_is_the_last_run(tmp_path, monkeypatch):
+    """The laptop restarts itself on every pull, and the recorder forgets
+    which run it made: the newest file on disk stands in."""
+    folder = tmp_path / recording.FOLDER_NAME
+    folder.mkdir()
+    for name, first in (("2026_12_03_09h_00min_00s", 16), ("2026_12_03_10h_00min_00s", 300)):
+        lines = [",".join(recording.COLUMNS)] + [
+            recording.row(i * 0.01, counts(first + i)) for i in range(5)
+        ]
+        (folder / f"{name}.csv").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    node, recorder = recorder_with(monkeypatch, tmp_path, FakeLead([]))
+
+    labels = [label for label, _ in recorder.last_run_pictures()]
+
+    assert labels[0] == "last run 2026_12_03_10h_00min_00s, females"
+    assert [label for label, _ in node.pictures(("start recording the light sensors",))] == labels
+    # Another step carrying the Teensy gets none.
+    assert node.pictures(("read the light sensors",)) == []
 
 
 def test_a_board_that_is_not_teensy_check_is_refused_and_nothing_is_written(tmp_path, monkeypatch):
