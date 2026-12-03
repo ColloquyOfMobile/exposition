@@ -166,6 +166,11 @@ class SensorRecording(BaseThread):
     def teensy(self):
         return self.owner
 
+    @property
+    def has_run(self):
+        """Whether a run, finished or refused, has anything to say."""
+        return self._outcome is not None
+
     # --- the run ----------------------------------------------------------
 
     def setup(self):
@@ -267,6 +272,8 @@ class SensorRecording(BaseThread):
             )
         elif self._outcome is not None:
             found.append(("last run", self._outcome))
+        if self._path is not None:
+            found.append(("file", f"{self._path.name}, under 'recordings'"))
         if self._latest is not None:
             for index, name in enumerate(sketch.SENSOR_NAMES):
                 found.append((

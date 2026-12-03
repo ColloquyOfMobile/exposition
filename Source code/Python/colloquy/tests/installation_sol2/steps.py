@@ -359,6 +359,59 @@ def _wider_pulse(body, connector):
     )
 
 
+RECORD_SENSORS = "record the light sensors while flashing a light"
+RECORDINGS = page(
+    "tests/manual tests/test teensy/record the light sensors/recordings",
+    "recordings",
+)
+
+
+def _record_sensors(first, second):
+    """2026-11-30, 'check female2': female1's and female2's light sensors
+    both read count 16 whatever the light. One read cannot tell a dead
+    sensor from one that barely moves; three minutes of reads can, and
+    the file is kept for working through afterwards."""
+    return Step(
+        RECORD_SENSORS,
+        BENCH,
+        f"'check {second}' found {first}'s and {second}'s light sensors "
+        "stuck at count 16 (of 1023, about 0.09 V at the sensor through the "
+        "backplane's divider). This records every light sensor for three "
+        "minutes, about ninety reads a second, while you flash a light at "
+        f"one: **{first} first**, then {second}. Wherever the backplane is "
+        "now, on the bench or back in the rack: the body's harness must "
+        "reach its connector.\n\n"
+        f"1. `test teensy: ask the board`: it must say `teensy_check` "
+        "(3 or later answers `s`).\n"
+        f"2. Stand at {first} with a torch or a phone light. Press `test "
+        "teensy: start recording the light sensors`.\n"
+        "3. For the three minutes: dark for about ten seconds, then the "
+        "light straight at her sensor for about five, again and again. "
+        "Once, cover the sensor with your hand. Once, hold the light right "
+        "against it. Roughly when you did what, in the note.\n"
+        "4. It stops by itself (`test teensy: stop recording the light "
+        f"sensors` stops sooner, keeping what was read). The file is under "
+        f"{RECORDINGS}: open it for each sensor's range and a graph, and "
+        "download it from there or from the laptop.\n"
+        f"5. The same for {second}.\n\n"
+        "- **Her count moves with the light**: the sensor and its line "
+        "work; 16 was the level it sits at, and the file says how far a "
+        "light takes it.\n"
+        "- **Flat at 16 the whole run** (the page says `flat`): no light "
+        "reaches the input. Then 'bench: the photosensor inputs': meter "
+        "the sensor's 5 V and signal at her base board, and the divider "
+        "at the Teensy pin.\n\n"
+        "Write each file's name and what it showed in the note.",
+        tool="test teensy",
+        presses=(
+            "ask the board",
+            "start recording the light sensors",
+            "stop recording the light sensors",
+            "read the light sensors",
+        ),
+    )
+
+
 def _bench_steps():
     (first, first_j), (second, second_j) = FEMALE_CONNECTORS[:2]
     pairs = f"{first} on `{first_j}`, {second} on `{second_j}`"
@@ -489,6 +542,7 @@ def _bench_steps():
         ),
         _harness_on_the_bench(first, first_j),
         _wider_pulse(first, first_j),
+        _record_sensors(first, second),
         Step(
             BACK_IN_THE_RACK,
             BENCH,

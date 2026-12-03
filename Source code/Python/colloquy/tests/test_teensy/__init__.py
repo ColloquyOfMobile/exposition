@@ -111,6 +111,11 @@ RINGS_OFF = "NeoPixels off"
 RING_LIT = "the NeoPixels lit"
 RING_DARK = "the NeoPixels stayed dark"
 READ_SENSORS = "read the light sensors"
+# A guide's way to the recorder's start and stop. Not the recorder's own
+# name ("record the light sensors"), which is its node: `press` would call
+# the node instead of starting it.
+START_RECORDING = "start recording the light sensors"
+STOP_RECORDING = "stop recording the light sensors"
 
 
 class TeensyComPort(BenchComPort):
@@ -846,10 +851,14 @@ class TestTeensy(BaseThread):
         *(data_link(body) for body in BODIES),
         *(next_pixel_link(body) for body in BODIES),
         READ_SENSORS,
+        START_RECORDING,
+        STOP_RECORDING,
     )
 
     def offered_presses(self):
         """Which of GUIDE_PRESSES make sense now, as this page offers them."""
+        if self._recorder.is_started:
+            return (STOP_RECORDING,)
         if self.is_started:
             return ()
         offered = ["start", "ask the board"]
@@ -861,6 +870,7 @@ class TestTeensy(BaseThread):
         offered += [data_link(body) for body in BODIES]
         offered += [next_pixel_link(body) for body in BODIES]
         offered.append(READ_SENSORS)
+        offered.append(START_RECORDING)
         return tuple(offered)
 
     def press(self, name):
@@ -868,6 +878,12 @@ class TestTeensy(BaseThread):
             return f"refused: {name!r} is not offered to a guide"
         if name == "start":
             return self.start_command()
+        if name == START_RECORDING:
+            return self._recorder.start_command()
+        if name == STOP_RECORDING:
+            # Not stop_command: that joins, and the loop may be waiting
+            # out a read's timeout. It ends within a second by itself.
+            return self._recorder.stop()
         return self[name]()
 
     def readings(self):
@@ -881,8 +897,12 @@ class TestTeensy(BaseThread):
             found.append(("last press", self._last_press_reading()))
         if self.is_started:
             found.append(("running", "checking - refresh in a moment"))
-        if self._recorder.is_started:
-            found.append(("recording", "the light sensors - see 'record the light sensors'"))
+        if self._recorder.is_started or self._recorder.has_run:
+            # Live on a guide's step too: the count now and its range, so
+            # the person with the torch sees the sensor answer.
+            for label, text in self._recorder.readings():
+                if label not in ("board", "length"):
+                    found.append((f"recording: {label}", text))
         if self._ran_at is not None:
             found.append(("last run", self._ran_at.strftime("%Y-%m-%d %H:%M:%S")))
         for check in self._checks:

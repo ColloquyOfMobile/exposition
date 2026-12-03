@@ -156,3 +156,32 @@ def test_the_teensys_other_presses_wait_while_it_records(monkeypatch):
 
     assert "being recorded" in node.ask_the_board()
     assert "record the light sensors" in node.snapshot_children
+    # A guide is offered only the way out.
+    assert node.offered_presses() == ("stop recording the light sensors",)
+
+
+def test_a_guide_starts_and_stops_the_recorder(monkeypatch):
+    node, _ = built_node(monkeypatch)
+    recorder = node["record the light sensors"]
+    pressed = []
+    monkeypatch.setattr(recorder, "start_command", lambda request=None: pressed.append("start"))
+    monkeypatch.setattr(recorder, "stop", lambda: pressed.append("stop"))
+
+    assert "start recording the light sensors" in node.offered_presses()
+    node.press("start recording the light sensors")
+    node.press("stop recording the light sensors")
+
+    assert pressed == ["start", "stop"]
+
+
+def test_a_finished_run_shows_on_the_teensys_readings(tmp_path, monkeypatch):
+    lead = FakeLead([sensors_line(counts(16))])
+    node, recorder = recorder_with(monkeypatch, tmp_path, lead)
+    recorder.setup()
+    recorder.loop()
+    recorder.setdown()
+
+    readings = dict(node.readings())
+    assert readings["recording: last run"].startswith("stopped after")
+    assert readings["recording: file"].endswith(".csv, under 'recordings'")
+    assert readings["recording: light sensor female1"].startswith("count 16 now")
