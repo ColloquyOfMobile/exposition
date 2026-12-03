@@ -674,8 +674,66 @@ def test_the_harness_comes_to_the_bench_after_the_backplane_is_cleared():
     at = keys.index(steps.HARNESS_ON_THE_BENCH)
     assert keys[at + 1] == steps.WIDER_PULSE
     assert keys[at + 2] == steps.RECORD_SENSORS
-    assert keys[at + 3] == steps.BACK_IN_THE_RACK
+    assert keys[at + 3] == steps.TAKE_OFF_FIRST_LOAD
+    assert keys[at + 4] == steps.TAKE_OFF_THE_OTHER_LOADS
+    assert keys[at + 5] == steps.BACK_IN_THE_RACK
     assert keys.index("bench: a strip on the connector") < at
+
+
+def test_the_photosensor_loads_named_are_the_copper_s():
+    """2026-12-03: the 10 K loads held the sensors near 0 V and come off,
+    female1's first. Each female's load is on her line, the beep the step
+    asks for lands on the pad it names (the lower one), and the board's
+    printed names sit where the step says: above their own parts, RP1's
+    above and to the right, so the `RP7` under RP1 is the next row's."""
+    import json
+    from pathlib import Path
+
+    from colloquy.tests.installation_sol2 import pictures
+
+    circuit = Path(steps.__file__).resolve().parents[5] / (
+        "CAD/KiCad/proposed-solutions/shields/backplane/circuit.json"
+    )
+    copper = {c["ref"]: c for c in json.loads(circuit.read_text(encoding="utf-8"))["components"]}
+    plot = pictures._plot()["parts"]
+    for body, connector in steps.FEMALE_CONNECTORS:
+        ref = steps.PHOTOSENSOR_LOADS[body]
+        assert copper[ref]["pins"] == {"1": f"{body}/photosensor", "2": "AGND"}
+        # The beeps the steps ask for: J5 and J1 (A-J3's pin roles differ).
+        if connector in ("J5", "J1"):
+            assert copper[connector]["pins"][str(steps.DSUB_PHOTOSENSOR_PIN)] == f"{body}/photosensor"
+        lower = max(plot[ref]["holes"], key=lambda hole: hole[1])
+        assert lower[2] == f"{body}{{slash}}photosensor"
+
+    places = {ref: plot[ref]["box"] for ref in steps.ALL_LOADS}
+    rows = sorted({box[1] for box in places.values()})
+    assert len(rows) == 2
+    top = sorted((box[0], ref) for ref, box in places.items() if box[1] == rows[0])
+    bottom = sorted((box[0], ref) for ref, box in places.items() if box[1] == rows[1])
+    assert tuple(ref for _, ref in top) == steps.TOP_ROW
+    assert tuple(ref for _, ref in bottom) == steps.ALL_LOADS[len(steps.TOP_ROW):]
+    first, below = steps.ALL_LOADS[0], steps.ALL_LOADS[len(steps.TOP_ROW)]
+    assert top[0][1] == first, "RP1 is the top row's left end"
+    assert places[below][0] == places[first][0], "RP7 is right under RP1"
+    for ref in steps.ALL_LOADS:
+        x, y = plot[ref]["label"]
+        assert y < places[ref][1], f"{ref}'s name is printed above it"
+    assert plot[first]["label"][0] > places[first][0], "RP1's name sits to its right"
+    # The printed RP7 lies between RP1 and RP7.
+    assert places[first][3] < plot[below]["label"][1] < places[below][1]
+
+
+def test_the_first_load_step_rings_rp1_and_marks_its_neighbours():
+    from colloquy.tests.installation_sol2 import TOOL_PRESSES, pictures
+
+    step = steps.STEPS[steps.KEYS.index(steps.TAKE_OFF_FIRST_LOAD)]
+    assert "**female1's alone first** (`RP1`)" in step.text
+    assert "`J5` pin 5" in step.text and "**lower** pad" in step.text
+    assert set(step.presses) <= set(TOOL_PRESSES[step.tool])
+    drawn = pictures.picture(steps.TAKE_OFF_FIRST_LOAD)
+    assert "RP1: off" in drawn and pictures.PLOT_URL in drawn
+    assert drawn.count(">no</text>") == 2
+    assert "RP2 and RP7: silent" in drawn
 
 
 def test_the_light_sensor_recording_step_carries_the_recorder():

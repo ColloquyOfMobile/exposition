@@ -403,7 +403,12 @@ def _record_sensors(first, second):
         "- **Flat at 16 the whole run** (the page says `flat`): no light "
         "reaches the input. Then 'bench: the photosensor inputs': meter "
         "the sensor's 5 V and signal at her base board, and the divider "
-        "at the Teensy pin.\n\n"
+        "at the Teensy pin.\n"
+        "- **Low, and barely moving** (2026-12-03, female1: 4 counts at "
+        "rest, 50 at most, where the old Mega read about 300 and 430): "
+        "the backplane's 10 K loads `RP1`-`RP11` hold the sensors' output "
+        f"down. The next step, '{TAKE_OFF_FIRST_LOAD}', takes {first}'s "
+        "off.\n\n"
         "Write each file's name and what it showed in the note.",
         tool="test teensy",
         presses=(
@@ -412,6 +417,108 @@ def _record_sensors(first, second):
             "stop recording the light sensors",
             "read the light sensors",
         ),
+    )
+
+
+# --- the photosensor loads -------------------------------------------------
+# 2026-12-03, 'record the light sensors while flashing a light': through
+# the backplane's 10 K from each photosensor line to AGND the Teensy read
+# female1 at 4 counts at rest and 50 at most, where the old Mega read about
+# 300 and 430. The design has them not fitted since; the board in hand
+# still carries them, and they come off, female1's first.
+#
+# Each female's load, by reference: pad 1 on her photosensor line, pad 2 on
+# AGND. They sit in two rows under the computing slot, RP1-RP6 on top and
+# RP7-RP11 below, every printed name 2.7 mm above its own part - RP1's
+# above and to the right - so the `RP7` printed under RP1 is the next row's.
+# Held to the copper and to the plot by tests.
+PHOTOSENSOR_LOADS = {"female1": "RP1", "female2": "RP2", "female3": "RP3"}
+ALL_LOADS = tuple(f"RP{n}" for n in range(1, 12))
+TOP_ROW = ALL_LOADS[:6]
+TAKE_OFF_FIRST_LOAD = "take off female1's photosensor load RP1"
+TAKE_OFF_THE_OTHER_LOADS = "take off the other photosensor loads RP2-RP11"
+
+
+def _take_off_first_load(body, connector):
+    ref = PHOTOSENSOR_LOADS[body]
+    below = ALL_LOADS[len(TOP_ROW)]
+    beside = ALL_LOADS[1]
+    return Step(
+        TAKE_OFF_FIRST_LOAD,
+        BENCH,
+        f"'{RECORD_SENSORS}' (2026-12-03): {body} read 4 counts at rest "
+        "and 50 at most, where the old Mega read about 300 and 430. Each "
+        "photosensor line has a 10 K to AGND on the backplane (`RP1`-"
+        "`RP11`), which holds the sensor's output down; the design has "
+        f"them not fitted since that day, this board still carries them. "
+        f"**{body}'s alone first** (`{ref}`), so her reading says whether "
+        "it was the load before the other ten come off.\n\n"
+        f"{POWER_OFF}\n\n"
+        f"**1. Find it.** The eleven loads are two rows of small resistors "
+        "(0603) under the computing slot: `RP1`-`RP6` on top, `RP7`-`RP11` "
+        f"below. `{ref}` is the **top row's left end**. Every name is "
+        "printed just **above its own part** - and `RP1`'s above and to "
+        f"its right: the `{below}` printed right under `{ref}` names the "
+        f"part below it, not {ref}. If the adapter hides the rows, take it "
+        "off as in 'unplug and take the adapter off'.\n\n"
+        f"**2. Beep it before the iron.** Meter on continuity, nothing "
+        f"powered: one probe on `{connector}` pin {DSUB_PHOTOSENSOR_PIN} "
+        f"({body}'s photosensor), the other on `{ref}`'s **lower** pad: it "
+        f"**beeps**. The same probe on `{beside}`'s and `{below}`'s lower "
+        f"pads: **silent**. If `{ref}` does not beep, stop: it is not "
+        f"{body}'s.\n\n"
+        f"**3. Meter across it**, its two pads, and write the reading in "
+        "the note: about 10 K or a little under (the adapter's divider, "
+        "if on, sits beside it).\n\n"
+        f"**4. Off.** Both pads hot at once (a blob of solder across the "
+        "part, or two irons, or hot tweezers), lift it, and wick the pads "
+        "flat. Nothing across the empty pads. Meter across them again: "
+        "much higher than in 3 - write it.\n\n"
+        f"**5. Her sensor.** Everything back as it was (the adapter on, "
+        f"{body}'s harness reaching `{connector}`), then power up. `test "
+        "teensy: read the light sensors` with the room as it is, then a "
+        f"hand over her sensor, then a torch on it: `test teensy: light "
+        f"sensor {body}`. Then, for the file, `test teensy: start "
+        "recording the light sensors` with the torch as in the step "
+        "before.\n\n"
+        "- **It moves clearly now** (far above 4 lit, back down covered): "
+        "it was the load. Next step: the other ten.\n"
+        "- **Still low and flat**: not the load alone - 'bench: the "
+        f"photosensor inputs', and meter `{connector}` pin "
+        f"{DSUB_PHOTOSENSOR_PIN} to pin {DSUB_GND_PIN} lit and covered.\n\n"
+        "Write the three counts (room, covered, torch) and the file's "
+        "name in the note.",
+        tool="test teensy",
+        presses=(
+            "ask the board",
+            "read the light sensors",
+            "start recording the light sensors",
+            "stop recording the light sensors",
+        ),
+    )
+
+
+def _take_off_the_other_loads():
+    body, connector = FEMALE_CONNECTORS[1]
+    pairs = f"`{PHOTOSENSOR_LOADS[body]}` to `{connector}` pin {DSUB_PHOTOSENSOR_PIN} ({body})"
+    return Step(
+        TAKE_OFF_THE_OTHER_LOADS,
+        BENCH,
+        f"Only once '{TAKE_OFF_FIRST_LOAD}' found female1's sensor moving "
+        "without it: the same for the other ten, `RP2`-`RP11`, which "
+        "carry female2, female3 and the males' four sensors each.\n\n"
+        f"{POWER_OFF}\n\n"
+        "One at a time, as for `RP1`: name printed **above** the part, "
+        "across it about 10 K before, lifted, the pads wicked flat, much "
+        "higher after. Top row left to right `RP2`-`RP6`, then the bottom "
+        "row `RP7`-`RP11`. The one that can be beeped to its line before "
+        f"the iron: {pairs}, lower pad.\n\n"
+        "When all eleven are off: no part left in either row, and every "
+        "pair of pads far above 10 K. Power up, `test teensy: read the light "
+        "sensors` with a hand over female2's sensor and without: it moves "
+        "now as female1's did. Write it in the note.",
+        tool="test teensy",
+        presses=("read the light sensors",),
     )
 
 
@@ -546,6 +653,8 @@ def _bench_steps():
         _harness_on_the_bench(first, first_j),
         _wider_pulse(first, first_j),
         _record_sensors(first, second),
+        _take_off_first_load(first, first_j),
+        _take_off_the_other_loads(),
         Step(
             BACK_IN_THE_RACK,
             BENCH,

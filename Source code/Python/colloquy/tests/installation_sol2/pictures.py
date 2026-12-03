@@ -484,6 +484,72 @@ def harness_chain():
     return _svg("".join(parts), "the harness on the bench")
 
 
+# --- the photosensor loads --------------------------------------------------
+#
+# 2026-12-03: the eleven 10 K loads come off, female1's RP1 first. They are
+# alike 0603s in two rows, each name printed above its own part (RP1's above
+# and to the right), so the printed `RP7` sits between RP1 and RP7.
+
+def photosensor_loads(take_off):
+    """The two rows as the front is seen, every name where the silkscreen
+    puts it; `take_off` in yellow, and - while it is RP1 alone - the two
+    parts it is mistaken for in red, with the beep from J5 pin 5."""
+    from . import steps
+
+    first = steps.ALL_LOADS[0]
+    alone = tuple(take_off) == (first,)
+    beside, below = steps.ALL_LOADS[1], steps.ALL_LOADS[len(steps.TOP_ROW)]
+    title = (
+        f"{first} is female1's: beep it to J5 pin {steps.DSUB_PHOTOSENSOR_PIN} first"
+        if alone else "RP2-RP11, one at a time, name above each"
+    )
+    parts = [_text(W / 2, 18, title, 12, weight="bold")]
+    x0, top, bottom, step = 128, 72, 132, 38
+    places = {}
+    for i, ref in enumerate(steps.ALL_LOADS):
+        row = 0 if ref in steps.TOP_ROW else 1
+        col = i if row == 0 else i - len(steps.TOP_ROW)
+        places[ref] = (x0 + col * step, top if row == 0 else bottom)
+    for ref, (x, y) in places.items():
+        if ref in take_off:
+            colour, width = YELLOW, 3
+            parts.append(f'<rect x="{x - 12}" y="{y - 17}" width="24" height="34" rx="6" fill="{YELLOW}" opacity=".3"/>')
+        elif alone and ref in (beside, below):
+            colour, width = RED, 2
+        elif not alone and ref == first:
+            colour, width = DARK, 1
+        else:
+            colour, width = MUTED, 1
+        gone = not alone and ref == first
+        # The part, standing: AGND pad on top, the sensor's line below.
+        if not gone:
+            parts.append(f'<rect x="{x - 4}" y="{y - 9}" width="8" height="18" fill="#3a3a3a" stroke="{colour}" stroke-width="{width}"/>')
+        parts.append(f'<rect x="{x - 5}" y="{y - 12}" width="10" height="5" fill="#c8a24a" stroke="{INK}" stroke-width=".6"/>')
+        parts.append(f'<rect x="{x - 5}" y="{y + 7}" width="10" height="5" fill="#c8a24a" stroke="{INK}" stroke-width=".6"/>')
+        # Its printed name: above it, RP1's above and to the right.
+        lx = x + 14 if ref == first else x
+        parts.append(_text(lx, y - 20, ref, 9, INK if not gone else MUTED, weight="bold" if ref in take_off else "normal"))
+        if alone and ref in (beside, below):
+            parts.append(f'<line x1="{x - 8}" y1="{y - 8}" x2="{x + 8}" y2="{y + 8}" stroke="{RED}" stroke-width="2.5"/>')
+    if alone:
+        fx, fy = places[first]
+        # J5 pin 5 on the left, the probe to RP1's lower pad.
+        parts.append(f'<rect x="12" y="{fy - 4}" width="62" height="30" rx="4" fill="#d9d9d4" stroke="{INK}"/>')
+        parts.append(_text(43, fy + 9, "J5", 10, weight="bold"))
+        parts.append(_text(43, fy + 21, f"pin {steps.DSUB_PHOTOSENSOR_PIN}", 9))
+        parts.append(
+            f'<path d="M74 {fy + 11} L{fx - 14} {fy + 11} L{fx - 5} {fy + 10}" fill="none" '
+            f'stroke="{RED}" stroke-width="2.5"/>'
+        )
+        parts.append(_text(98, fy + 6, "beeps", 10, GREEN, weight="bold"))
+        parts.append(_text(43, fy - 12, "female1", 10, weight="bold"))
+        parts.append(_text(W / 2, 170, f"{beside} and {below}: silent from J5 pin {steps.DSUB_PHOTOSENSOR_PIN} - not hers", 10, RED))
+        parts.append(_text(W / 2, 184, f"the {below} printed under {first} names the part below it", 10, MUTED))
+    else:
+        parts.append(_text(W / 2, 172, "RP1 already off; each name is printed above its part", 10, MUTED))
+    return _svg("".join(parts), title)
+
+
 PICTURES = {
     "bench: the NeoPixel outputs": lambda: dsub_to_strip("J5"),
     "bench: a strip on the connector": lambda: dsub_to_strip("J5") + what_the_strip_shows(),
@@ -505,6 +571,10 @@ PICTURES = {
     "mount and plug in male2": lambda: plug_in("B-J4"),
     "mount the microphones": lambda: shunts() + mic_direct_pins(),
     "fit the voice cards": voice_card,
+    "take off female1's photosensor load RP1": lambda: photosensor_loads(("RP1",)),
+    "take off the other photosensor loads RP2-RP11": lambda: photosensor_loads(
+        tuple(f"RP{n}" for n in range(2, 12))
+    ),
 }
 
 
@@ -673,6 +743,60 @@ def j6_holes():
 
 
 BOARD_VIEWS["solder the screw terminal at J6"] = j6_holes
+
+# The two rows of photosensor loads, and J5 for the beep.
+LOADS_CORNER = (128, 163, 196, 183)
+
+
+def loads_on_board(take_off, avoid=()):
+    """The loads on the real plot: `take_off` ringed yellow, `avoid` red,
+    and on the close-up each ringed part tied to the name the silkscreen
+    prints for it, with its sensor pad dotted."""
+    from . import steps
+
+    first = steps.PHOTOSENSOR_LOADS["female1"]
+    connector = steps.FEMALE_CONNECTORS[0][1]
+    marks = tuple((ref, "") for ref in take_off)
+    if tuple(take_off) == (first,):
+        marks += ((connector, connector),)
+    drawn = board(
+        "RP1 first" if tuple(take_off) == (first,) else "the other ten loads",
+        marks,
+        (LOADS_CORNER,),
+        tuple((ref, "") for ref in avoid),
+    )
+    overlay = []
+    for ref, colour, word in (
+        [(r, RING, "off") for r in take_off] + [(r, "#ff5a4f", "not this") for r in avoid]
+    ):
+        part = _plot()["parts"][ref]
+        lx, ly = part["label"]
+        (sx, sy, _), (ax, ay, _) = sorted(part["holes"], key=lambda h: -h[1])
+        # The printed name to the part it names.
+        overlay.append(
+            f'<line x1="{lx}" y1="{ly + 0.4}" x2="{(sx + ax) / 2}" y2="{ay - 0.6}" '
+            f'stroke="{colour}" stroke-width="0.25" stroke-dasharray="0.6 0.4"/>'
+            f'<circle cx="{sx}" cy="{sy}" r="0.45" fill="{colour}"/>'
+        )
+        # RP1 has nothing on its left; a red part's word goes on its right,
+        # short enough to stop before the next column (9 mm on).
+        if ref == first or word == "not this":
+            x, anchor, text = (
+                (sx - 1.6, "end", f"{ref}: {word}") if ref == first else (sx + 1.2, "start", "no")
+            )
+            overlay.append(
+                f'<text x="{x}" y="{sy + 0.5}" font-size="1.3" text-anchor="{anchor}" '
+                f'fill="{colour}" stroke="{PCB_GREEN}" stroke-width="0.3" paint-order="stroke" '
+                f'font-weight="bold">{text}</text>'
+            )
+    head, tail = drawn.rsplit("</svg>", 1)
+    return head + "".join(overlay) + "</svg>" + tail
+
+
+BOARD_VIEWS["take off female1's photosensor load RP1"] = lambda: loads_on_board(("RP1",), ("RP2", "RP7"))
+BOARD_VIEWS["take off the other photosensor loads RP2-RP11"] = lambda: loads_on_board(
+    tuple(f"RP{n}" for n in range(2, 12))
+)
 
 
 def picture(key):
