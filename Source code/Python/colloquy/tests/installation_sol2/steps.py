@@ -86,13 +86,45 @@ POWER_OFF = (
     "anything only with both off, and power both back up together."
 )
 
+# female3's cable does not come from the rack: `A-J3` goes up to `center`
+# on the bar, which hands her her own cable. `center`'s connectors as
+# (ref, label on the board), held to its copper by a test, which also checks
+# she needs nothing from `B-J4`.
+CENTER_FROM_A = ("J3", "to electronic box A")
+CENTER_TO_FEMALE3 = ("J1", "to female static")
+CENTER_LATER = (("J6", "to electronic box B"), ("J4", "to male 1"), ("J7", "to male 2"))
+CENTER_SERVO_TAP = ("J2", "dxl center")
+
+
+def _through_center(body, connector):
+    later = ", ".join(f"`{ref}` ({label})" for ref, label in CENTER_LATER)
+    return (
+        f"**{body}'s signals go through `center`**, the board on the bar "
+        "(`cad boards` has its picture). Three cables, all of them:\n\n"
+        f"1. the rack's `{connector}` to `center` `{CENTER_FROM_A[0]}` "
+        f"({CENTER_FROM_A[1]});\n"
+        f"2. `center` `{CENTER_TO_FEMALE3[0]}` ({CENTER_TO_FEMALE3[1]}) to "
+        f"{body}'s `female static` `J1`, at her joint;\n"
+        f"3. her `female static` `J3` down to her `female base`.\n\n"
+        f"Leave `center`'s {later} unplugged: {body} uses nothing on `B-J4`, and the "
+        "males come later. `center` also taps the bar's servo "
+        f"(`{CENTER_SERVO_TAP[0]}`, {CENTER_SERVO_TAP[1]}): from now on it "
+        "has 12 V and the bus whenever the servo supply is on, torque off "
+        "until something turns it on.\n\n"
+    )
+
+
 def _plug_in_female(body, connector):
+    via_center = connector == "A-J3"
     return Step(
         f"plug in {body}",
         "the bodies",
         f"{POWER_OFF}\n\n"
-        f"Plug {body}'s harness in (`{connector}` on the backplane). Its "
-        "body board is the female base v2: the GF1002 amplifier sits in "
+        + (
+            _through_center(body, connector) if via_center
+            else f"Plug {body}'s harness in (`{connector}` on the backplane). "
+        )
+        + "Her body board is the female base v2: the GF1002 amplifier sits in "
         "its socket on 5 V only, the servo on 12 V.\n\n"
         "Power up and, for the first minute:\n\n"
         "- `5V` test pin still 4.75-5.25 V (write it in the note: each body "
@@ -987,7 +1019,11 @@ STEPS = (
             "the bodies",
             f"{POWER_OFF}\n\n"
             f"Mount {body} (male static v2 board), then plug in its harness. "
-            f"{body}'s conductors arrive on {connectors}. Then, as for the "
+            f"{body}'s conductors arrive on {connectors}, both by way of "
+            f"`center` (plugged in with female3): the rack's `B-J4` into "
+            f"`center` `{CENTER_LATER[0][0]}` ({CENTER_LATER[0][1]}) if it "
+            f"is not in yet, and `center` `{center_ref}` ({center_label}) to "
+            f"{body}'s `male static` `J7`. Then, as for the "
             "females: `5V` in range (note it), nothing warm after a minute, "
             "its rings dark, its servo answering, its angle checked against "
             "the room before any move."
@@ -997,10 +1033,13 @@ STEPS = (
                 if body == DAMAGED_LINE[0] else {}
             ),
         )
-        for body, connectors in (
-            ("male1", "`A-J3` (power, shared with female3) and `B-J4`"),
-            ("male2", "`B-J4`, which carries no power: find on the `harness` "
-             "page where male2's 5 V and 12 V reach it, and write it in the note"),
+        for (body, connectors), (center_ref, center_label) in zip(
+            (
+                ("male1", "`A-J3` (power, shared with female3) and `B-J4`"),
+                ("male2", "`A-J3` (power, shared with female3 and male1) and "
+                 "`B-J4` (no power)"),
+            ),
+            CENTER_LATER[1:],
         )
     ),
     Step(

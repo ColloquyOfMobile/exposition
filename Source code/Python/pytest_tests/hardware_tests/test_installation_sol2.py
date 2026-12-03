@@ -817,6 +817,30 @@ def test_the_female_base_sockets_named_on_the_bench_are_its_copper():
         assert pins[str(steps.FEMALE_BASE_JST_PINS["signal"])] == signal
 
 
+def test_female3_is_plugged_in_through_center():
+    """2026-12-03: 'plug in female3' named only `A-J3`, but her signals
+    reach her through `center` on the bar, which has to be plugged in too."""
+    from colloquy.hardware.electronics import harness
+
+    center = {c.ref: c for c in harness.read("center")}
+    named = (steps.CENTER_FROM_A, steps.CENTER_TO_FEMALE3,
+             steps.CENTER_SERVO_TAP, *steps.CENTER_LATER)
+    for ref, label in named:
+        assert center[ref].label == label, ref
+
+    # Everything on her cable comes from A: B only shares a spare with her.
+    from_a = set(center[steps.CENTER_FROM_A[0]].pins.values())
+    for pin, net in center[steps.CENTER_TO_FEMALE3[0]].pins.items():
+        assert harness._is_spare(net) or net in from_a, (pin, net)
+
+    step = steps.STEPS[steps.KEYS.index("plug in female3")]
+    for ref, _ in (steps.CENTER_FROM_A, steps.CENTER_TO_FEMALE3):
+        assert f"`center` `{ref}`" in step.text
+    for body, ref in (("male1", "J4"), ("male2", "J7")):
+        step = steps.STEPS[steps.KEYS.index(f"mount and plug in {body}")]
+        assert f"`center` `{ref}`" in step.text
+
+
 def test_the_translator_pins_named_on_the_bench_are_the_adapters_copper():
     import json
     from pathlib import Path
