@@ -131,9 +131,9 @@
     },
     "take off the other photosensor loads RP2-RP11": {
       "done": true,
-      "done at": "2026-12-03T14:29:48",
-      "note": "",
-      "note at": ""
+      "done at": "2026-12-03T14:35:07",
+      "note": "2026-12-03: RP2-RP11 removed, all eleven loads off. Damaged while removing: a few mm of track/pad leading to RP4 - RP4 can never be refitted (DNP anyway, not blocking). That track is a 1.1 mm stub from RP4 pad 1 to the via where male1 sensor A (A-J3 pin 14 <-> computing slot A8) changes layers: if the via lifted, sensor A is cut - checked on 'mount and plug in male1'. Female2's sensor not read yet after the removal.",
+      "note at": "2026-12-03T14:35:07"
     },
     "take the backplane to the bench": {
       "done": true,
