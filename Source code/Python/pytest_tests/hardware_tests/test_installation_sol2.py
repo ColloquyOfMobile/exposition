@@ -673,6 +673,7 @@ def test_the_harness_comes_to_the_bench_after_the_backplane_is_cleared():
     assert keys[at + 1] == steps.WIDER_PULSE
     assert keys[at + 2] == steps.RECORD_SENSORS
     assert keys[at + 3] == steps.BACK_IN_THE_RACK
+    assert keys.index("bench: a strip on the connector") < at
 
 
 def test_the_light_sensor_recording_step_carries_the_recorder():
@@ -686,8 +687,8 @@ def test_the_light_sensor_recording_step_carries_the_recorder():
     assert "start recording the light sensors" in step.presses
     assert "stop recording the light sensors" in step.presses
     assert "**female1 first**, then female2" in step.text
-    assert "record the light sensors/recordings" in step.text
-    assert keys.index("bench: a strip on the connector") < at
+    assert steps.RECORDINGS in step.text
+    assert "record%20the%20light%20sensors/recordings" in steps.RECORDINGS
 
 
 def test_the_wider_pulse_step_asks_for_the_firmware_that_sends_it():
