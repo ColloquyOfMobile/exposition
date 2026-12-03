@@ -435,8 +435,37 @@ def _record_sensors(first, second):
 PHOTOSENSOR_LOADS = {"female1": "RP1", "female2": "RP2", "female3": "RP3"}
 ALL_LOADS = tuple(f"RP{n}" for n in range(1, 12))
 TOP_ROW = ALL_LOADS[:6]
+# 2026-12-03, taking them off: a few mm of RP4's pad and track were torn
+# away, so RP4 can never be fitted again on this board (it is DNP anyway).
+# On the copper that front track is a 1.1 mm stub from RP4's pad 1 to a via
+# at (170.2, 171.0) - and that via is where male1's sensor A line changes
+# layers: In1 to `A-J3` pin 14, In2 to the computing slot's A8. Pad and
+# stub alone cost nothing; a lifted via cuts sensor A from the Teensy. So
+# 'mount and plug in male1' checks the line before the sensor is trusted.
+DAMAGED_LOAD = "RP4"
+DAMAGED_LINE = ("male1", "A", "A-J3", 14)
+A_J3_5V_PIN = 9
+A_J3_GND_PIN = 0
 TAKE_OFF_FIRST_LOAD = "take off female1's photosensor load RP1"
 TAKE_OFF_THE_OTHER_LOADS = "take off the other photosensor loads RP2-RP11"
+
+
+def _damaged_line_check():
+    body, sensor, connector, pin = DAMAGED_LINE
+    return (
+        f"\n\n**Sensor {sensor} first, before the harness goes in** "
+        f"(2026-12-03: `{DAMAGED_LOAD}`'s pad and track were torn off "
+        f"taking it out; its via, 1 mm away, is where {body}'s sensor "
+        f"{sensor} line changes layers). Harness out, the rack on, a wire "
+        f"from `{connector}` pin {pin} to pin {A_J3_5V_PIN} (+5V): `test "
+        f"teensy: read the light sensors`, and `light sensor {body} "
+        f"{sensor}` reads near the top of its range; the wire to pin "
+        f"{A_J3_GND_PIN} (GND) instead: near 0. Both: the line is whole. "
+        f"Stuck at 0 either way: the via is open - a fine wire from "
+        f"`{connector}` pin {pin}'s solder joint (back of the board) to "
+        f"the computing slot's `A8` restores it; write which in the note. "
+        f"`{DAMAGED_LOAD}` itself stays empty for good."
+    )
 
 
 def _take_off_first_load(body, connector):
@@ -961,7 +990,12 @@ STEPS = (
             f"{body}'s conductors arrive on {connectors}. Then, as for the "
             "females: `5V` in range (note it), nothing warm after a minute, "
             "its rings dark, its servo answering, its angle checked against "
-            "the room before any move.",
+            "the room before any move."
+            + (_damaged_line_check() if body == DAMAGED_LINE[0] else ""),
+            **(
+                {"tool": "test teensy", "presses": ("read the light sensors",)}
+                if body == DAMAGED_LINE[0] else {}
+            ),
         )
         for body, connectors in (
             ("male1", "`A-J3` (power, shared with female3) and `B-J4`"),

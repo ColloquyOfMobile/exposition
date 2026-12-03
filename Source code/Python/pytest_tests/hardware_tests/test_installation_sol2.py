@@ -723,6 +723,47 @@ def test_the_photosensor_loads_named_are_the_copper_s():
     assert places[first][3] < plot[below]["label"][1] < places[below][1]
 
 
+def test_the_torn_rp4_pad_is_checked_where_its_line_matters():
+    """2026-12-03: RP4's pad and track were torn off taking it out. Its
+    front track is a stub to the via where male1's sensor A changes layers,
+    so male1's step checks that line, on the pins the copper gives it."""
+    import json
+    import re
+    from pathlib import Path
+
+    root = Path(steps.__file__).resolve().parents[5]
+    backplane = root / "CAD/KiCad/proposed-solutions/shields/backplane"
+    copper = {
+        c["ref"]: c
+        for c in json.loads((backplane / "circuit.json").read_text(encoding="utf-8"))["components"]
+    }
+    body, sensor, connector, pin = steps.DAMAGED_LINE
+    line = f"{body}/photosensor/{sensor}"
+    assert copper[steps.DAMAGED_LOAD]["pins"]["1"] == line
+    assert copper[steps.DAMAGED_LOAD]["assembly"] == "dnp"
+    pins = copper[connector]["pins"]
+    assert pins[str(pin)] == line
+    assert pins[str(steps.A_J3_5V_PIN)] == "+5V"
+    assert pins[str(steps.A_J3_GND_PIN)] == "GND"
+    assert copper["A1"]["pins"]["A8"] == line
+
+    # The only front copper on the line is RP4's stub to the junction via.
+    pcb = (backplane / "backplane.kicad_pcb").read_text(encoding="utf-8")
+    net = re.search(rf'\n\t\(net (\d+) "{body}{{slash}}photosensor{{slash}}{sensor}"\)', pcb).group(1)
+    front = re.findall(
+        r'\(segment\s*\(start [-\d.]+ [-\d.]+\)\s*\(end [-\d.]+ [-\d.]+\)\s*\(width [\d.]+\)\s*'
+        rf'\(layer "F\.Cu"\)\s*\(net {net}\)',
+        pcb,
+    )
+    assert len(front) == 1
+
+    step = steps.STEPS[steps.KEYS.index(f"mount and plug in {body}")]
+    assert f"`{connector}` pin {pin}" in step.text and f"light sensor {body} {sensor}" in step.text
+    assert step.tool == "test teensy" and step.presses == ("read the light sensors",)
+    other = steps.STEPS[steps.KEYS.index("mount and plug in male2")]
+    assert steps.DAMAGED_LOAD not in other.text and not other.tool
+
+
 def test_the_first_load_step_rings_rp1_and_marks_its_neighbours():
     from colloquy.tests.installation_sol2 import TOOL_PRESSES, pictures
 
