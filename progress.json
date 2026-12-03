@@ -1,6 +1,12 @@
 {
   "format": 1,
   "steps": {
+    "back in the rack": {
+      "done": true,
+      "done at": "2026-12-03T14:43:00",
+      "note": "",
+      "note at": ""
+    },
     "bench: a female's harness and base board": {
       "done": false,
       "done at": "2026-12-01T16:23:59",
