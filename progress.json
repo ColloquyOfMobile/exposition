@@ -99,6 +99,12 @@
       "note": "",
       "note at": ""
     },
+    "record the light sensors while flashing a light": {
+      "done": true,
+      "done at": "2026-12-03T12:41:56",
+      "note": "Done 2026-12-03, female1: through the backplane's 10 K loads (RP1-RP11, 10 K from each photosensor line to AGND) the Teensy read her at 4 counts at rest and 50 at most, where the old Mega read about 300 and 430: the loads hold the sensors' output down. Female2 not recorded here. Next: take off female1's RP1 alone and read her again, then RP2-RP11.",
+      "note at": "2026-12-03T12:41:56"
+    },
     "refit the adapter": {
       "done": true,
       "done at": "2026-11-27T10:38:10",
