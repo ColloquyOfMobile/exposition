@@ -861,8 +861,34 @@ def test_the_rack_cables_swap_sides_between_the_backplane_and_center():
     assert kinds[steps.CENTER_FROM_A[0]] == kinds[steps.CENTER_LATER[0][0]] == "DSUB-15 female"
     assert any(words == "Center" for words, _, _ in harness.silkscreen("center"))
 
-    svg = pictures.PICTURES["plug in female3"]()
-    assert "<animateMotion" in svg and "<script" not in svg
+    for key in ("plug in female3", "mount and plug in male1", "mount and plug in male2"):
+        svg = pictures.PICTURES[key]()
+        assert "<script" not in svg, key
+        assert "swap sides" in steps.STEPS[steps.KEYS.index(key)].text, key
+    # The new rack cable rides a dot; male2 plugs no rack cable.
+    for key in ("plug in female3", "mount and plug in male1"):
+        assert "<animateMotion" in pictures.PICTURES[key](), key
+
+
+def test_each_center_picture_marks_only_its_own_steps_plugs_as_new():
+    """female3: A-J3, J3, J1. male1: B-J4, J6, J4. male2: J7. Earlier
+    ones are in already, later ones not yet - the steps' own order."""
+    from colloquy.tests.installation_sol2 import pictures
+
+    a, out_f3 = steps.CENTER_FROM_A[0], steps.CENTER_TO_FEMALE3[0]
+    (b, _), (out_m1, _), (out_m2, _) = steps.CENTER_LATER
+    order = ("female3", "male1", "male2")
+    new = {"female3": {"A-J3", a, out_f3}, "male1": {"B-J4", b, out_m1}, "male2": {out_m2}}
+    keys = [steps.KEYS.index(k) for k in
+            ("plug in female3", "mount and plug in male1", "mount and plug in male2")]
+    assert keys == sorted(keys)
+    for body in order:
+        plan = pictures._center_plan(body)
+        assert {k for k, v in plan.items() if v == "now"} == new[body], body
+        for other in order:
+            want = "now" if other == body else (
+                "in" if order.index(other) < order.index(body) else "later")
+            assert all(plan[k] == want for k in new[other]), (body, other)
 
 
 def test_the_translator_pins_named_on_the_bench_are_the_adapters_copper():
