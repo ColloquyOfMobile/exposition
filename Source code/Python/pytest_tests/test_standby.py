@@ -113,6 +113,7 @@ BORROWED = (
     "_download_board",
     "_download_kicad",
     "_download_test_result",
+    "_download_local_file",
     "_download_unavailable",
     "_commit",
     "_attachment",

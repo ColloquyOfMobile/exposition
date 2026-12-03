@@ -18,6 +18,7 @@ from .startup import Startup
 from .ui import tree
 from .virtual_drivers import VirtualDrivers
 from .logs import Logs
+from .local_files import LocalFiles
 
 # How long /shutdown waits for a command already in flight before homing
 # the piece anyway. See Colloquy.hold_commands.
@@ -63,6 +64,7 @@ class Colloquy(BaseThread):
         self._tests = Tests(owner=self)
         self._exposition = Exposition(owner=self)
         self._logs = Logs(owner=self)
+        self._local_files = LocalFiles(owner=self)
         self._hardware = Hardware(owner=self)
         self._code_documentation = CodeDocumentation(owner=self)
         self._repository = Repository(owner=self)
@@ -71,6 +73,7 @@ class Colloquy(BaseThread):
         self["drivers"] = self._drivers
         self["params"] = self._params_view
         self["logs"] = self._logs
+        self[self._local_files.name] = self._local_files
         self["hardware"] = self._hardware
         self["repository"] = self._repository
         self[self._startup.name] = self._startup
@@ -208,6 +211,9 @@ class Colloquy(BaseThread):
             "tests": self._tests,
             "params": self._params_view,
             "logs": self._logs,
+            # This machine's local/ (test results, logs, videos), to
+            # download: the laptop's copy reaches nowhere else.
+            self._local_files.name: self._local_files,
             # The physical installation, as opposed to the layer that
             # drives it - see colloquy/hardware/. Not gated by
             # is_simulated: the machine with the boards actually in it is
