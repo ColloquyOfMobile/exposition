@@ -30,6 +30,7 @@ takes the single +5 V conductor on `A-J3` pin 9 and fans it out to three
 cables - female static, male 1 and male 2 - so male2 does have a supply
 from the box, just not on `B-J4`. See NEXT_PCB.md section 5.
 """
+import math
 from functools import lru_cache
 from pathlib import Path
 
@@ -223,8 +224,57 @@ def _is_spare(net):
 
 def outline(folder):
     """The board's size in mm, off Edge.Cuts."""
+    box = edges(folder)
+    if box is None:
+        return None
+    x0, y0, x1, y1 = box
+    return round(x1 - x0, 1), round(y1 - y0, 1)
+
+
+@lru_cache(maxsize=None)
+def _tree(folder):
     board = BOARDS_BY_FOLDER[folder]
-    tree = parse(board.path.read_text(encoding="utf-8", errors="ignore"))
+    return parse(board.path.read_text(encoding="utf-8", errors="ignore"))
+
+
+def _at(node):
+    at = children(node, "at")[0]
+    angle = float(at[3]) if len(at) > 3 else 0.0
+    return float(at[1]), float(at[2]), angle
+
+
+def pad_boxes(folder):
+    """ref -> (x0, y0, x1, y1): where each footprint's pads are, in board
+    mm (y down, as KiCad and SVG both have it), shell holes included - so
+    which connector sits on which edge, read off the copper."""
+    boxes = {}
+    for footprint in children(_tree(folder), "footprint"):
+        x, y, angle = _at(footprint)
+        r = math.radians(angle)
+        xs, ys = [], []
+        for pad in children(footprint, "pad"):
+            px, py, _ = _at(pad)
+            xs.append(x + px * math.cos(r) + py * math.sin(r))
+            ys.append(y - px * math.sin(r) + py * math.cos(r))
+        if xs:
+            boxes[_property(footprint, "Reference", "?")] = (min(xs), min(ys), max(xs), max(ys))
+    return boxes
+
+
+def silkscreen(folder, layer="F.SilkS"):
+    """Every free text on one silkscreen, as (text, x, y)."""
+    found = []
+    for item in children(_tree(folder), "gr_text"):
+        on = children(item, "layer")
+        if on and on[0][1] == layer:
+            x, y, _ = _at(item)
+            found.append((item[1], x, y))
+    return found
+
+
+def edges(folder):
+    """(x0, y0, x1, y1) of the board's Edge.Cuts, in board mm."""
+    tree = _tree(folder)
     xs, ys = [], []
     for kind in ("gr_line", "gr_rect", "gr_arc", "gr_circle", "gr_poly"):
         for item in children(tree, kind):
@@ -237,7 +287,7 @@ def outline(folder):
                     ys.append(float(point[2]))
     if not xs:
         return None
-    return round(max(xs) - min(xs), 1), round(max(ys) - min(ys), 1)
+    return min(xs), min(ys), max(xs), max(ys)
 
 
 # --- the document ---------------------------------------------------------

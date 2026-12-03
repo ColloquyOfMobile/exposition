@@ -841,6 +841,30 @@ def test_female3_is_plugged_in_through_center():
         assert f"`center` `{ref}`" in step.text
 
 
+def test_the_rack_cables_swap_sides_between_the_backplane_and_center():
+    """What 'plug in female3' and its picture warn about, on both boards'
+    copper: A left of B at the rack, right of B on center, both on a
+    bottom edge, and both of center's the same kind of socket."""
+    from colloquy.hardware.electronics import harness
+    from colloquy.tests.installation_sol2 import pictures
+
+    rack = pictures._plot()["parts"]
+    assert rack["A-J3"]["box"][0] < rack["B-J4"]["box"][0]
+    assert rack["A-J3"]["box"][1] == rack["B-J4"]["box"][1]
+
+    boxes = harness.pad_boxes("center")
+    a, b = boxes[steps.CENTER_FROM_A[0]], boxes[steps.CENTER_LATER[0][0]]
+    _, _, _, bottom = harness.edges("center")
+    assert a[0] > b[0]
+    assert bottom - a[3] < 20 and bottom - b[3] < 20
+    kinds = {c.ref: c.kind for c in harness.read("center")}
+    assert kinds[steps.CENTER_FROM_A[0]] == kinds[steps.CENTER_LATER[0][0]] == "DSUB-15 female"
+    assert any(words == "Center" for words, _, _ in harness.silkscreen("center"))
+
+    svg = pictures.PICTURES["plug in female3"]()
+    assert "<animateMotion" in svg and "<script" not in svg
+
+
 def test_the_translator_pins_named_on_the_bench_are_the_adapters_copper():
     import json
     from pathlib import Path

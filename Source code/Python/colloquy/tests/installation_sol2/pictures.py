@@ -29,13 +29,13 @@ RED = "#b8322a"
 W, H = 360, 190
 
 
-def _svg(body, title):
+def _svg(body, title, height=H):
     return (
-        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" '
-        f'width="{W}" height="{H}" role="img" aria-label="{title}" '
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {height}" '
+        f'width="{W}" height="{height}" role="img" aria-label="{title}" '
         f'style="max-width:100%;height:auto;font-family:Arial,sans-serif">'
         f"<title>{title}</title>"
-        f'<rect width="{W}" height="{H}" rx="8" fill="{PAPER}"/>'
+        f'<rect width="{W}" height="{height}" rx="8" fill="{PAPER}"/>'
         f"{body}</svg>"
     )
 
@@ -322,6 +322,112 @@ def plug_in(connector):
     return _svg("".join(parts), f"plugging into {connector}")
 
 
+CABLE_A = "#e0a800"
+
+
+def through_center():
+    """female3's cables: the rack's A-J3 to center's J3, and center's J1 up
+    to her. Both ends drawn where their copper puts them - the backplane's
+    plot for the rack, center's own .kicad_pcb for the bar - because that
+    is the trap: A is the left of the pair at the rack and the right one on
+    center, and both sockets take either cable."""
+    from colloquy.hardware.electronics import harness
+    from . import steps
+
+    height = 310
+    parts = [_text(W / 2, 20, "A-J3: left at the rack, right on center", 12, weight="bold")]
+
+    # The rack end: the bottom of the backplane's front, to scale.
+    plot = _plot()
+    bx0 = -plot["offset mm"][0]
+    by1 = -plot["offset mm"][1] + plot["size mm"][1]
+    s = 140 / plot["size mm"][0]
+    left, bottom = 14, 168
+
+    def bp(x, y):
+        return left + (x - bx0) * s, bottom - (by1 - y) * s
+
+    parts.append(
+        f'<path d="M{left} 50 L{left} {bottom} L{left + 140} {bottom} L{left + 140} 50" '
+        f'fill="{BOARD}" fill-opacity=".12" stroke="{BOARD}"/>'
+        f'<line x1="{left}" y1="50" x2="{left + 140}" y2="50" stroke="{BOARD}" stroke-dasharray="3 3"/>'
+    )
+    parts.append(_text(left + 70, 66, "backplane, front", 10, MUTED))
+    ends = {}
+    for ref, colour, label in (("A-J3", CABLE_A, "A-J3"), ("B-J4", DARK, "B-J4")):
+        x0, _, x1, _ = plot["parts"][ref]["box"]
+        (sx0, _), (sx1, _) = bp(x0, by1), bp(x1, by1)
+        parts.append(f'<rect x="{sx0}" y="{bottom}" width="{sx1 - sx0}" height="8" fill="{colour}" stroke="{INK}"/>')
+        parts.append(_text((sx0 + sx1) / 2, bottom - 6, label, 11, weight="bold"))
+        ends[ref] = ((sx0 + sx1) / 2, bottom + 8)
+    for body, ref in steps.FEMALE_CONNECTORS[:2]:
+        x0, y0, x1, y1 = plot["parts"][ref]["box"]
+        (sx0, sy0), (sx1, sy1) = bp(x0, y0), bp(x1, y1)
+        parts.append(f'<rect x="{sx0 - 2}" y="{sy0}" width="{sx1 - sx0 + 4}" height="{sy1 - sy0}" fill="{DARK}" stroke="{MUTED}"/>')
+        inward = 8 if sx0 < left + 70 else -8
+        parts.append(_text((sx0 + sx1) / 2 + inward, sy0 - 4, f"{ref} {body}", 8, MUTED,
+                           anchor="start" if inward > 0 else "end"))
+
+    # The bar end: center, from its component side, to scale.
+    ex0, ey0, ex1, ey1 = harness.edges("center")
+    c = 125 / (ex1 - ex0)
+    cl, ct = 222, 50
+
+    def cp(x, y):
+        return cl + (x - ex0) * c, ct + (y - ey0) * c
+
+    cw, ch = (ex1 - ex0) * c, (ey1 - ey0) * c
+    parts.append(f'<rect x="{cl}" y="{ct}" width="{cw}" height="{ch}" fill="{BOARD}" fill-opacity=".12" stroke="{BOARD}"/>')
+    for words, x, y in harness.silkscreen("center"):
+        if words == "Center":
+            parts.append(_text(*cp(x, y + 1.5), words, 9, BOARD, weight="bold"))
+    boxes = harness.pad_boxes("center")
+    used = {steps.CENTER_FROM_A[0]: CABLE_A, steps.CENTER_TO_FEMALE3[0]: CABLE_A}
+    later = {ref for ref, _ in steps.CENTER_LATER}
+    for ref, (x0, y0, x1, y1) in boxes.items():
+        # A DSUB's body reaches from its pads to the edge it sits on.
+        if ref == steps.CENTER_SERVO_TAP[0]:
+            x0, y0, x1, y1 = x0 - 1, y0 - 2, x1 + 1, y1 + 2
+        elif y0 > (ey0 + ey1) / 2 and x1 - x0 > y1 - y0:
+            y1 = ey1 + 2
+        elif x1 - x0 > y1 - y0:
+            y0 = ey0 - 2
+        elif x0 < (ex0 + ex1) / 2:
+            x0 = ex0 - 2
+        else:
+            x1 = ex1 + 2
+        (sx0, sy0), (sx1, sy1) = cp(x0, y0), cp(x1, y1)
+        fill = used.get(ref, DARK)
+        parts.append(f'<rect x="{sx0}" y="{sy0}" width="{sx1 - sx0}" height="{sy1 - sy0}" fill="{fill}" stroke="{INK if ref in used else MUTED}"/>')
+        ends[ref] = ((sx0 + sx1) / 2, sy0, sy1)
+    j3, j1, j6 = steps.CENTER_FROM_A[0], steps.CENTER_TO_FEMALE3[0], steps.CENTER_LATER[0][0]
+    tap = steps.CENTER_SERVO_TAP[0]
+    parts.append(_text(ends[j3][0], ends[j3][1] - 5, f"{j3} = A", 11, weight="bold"))
+    parts.append(_text(ends[j6][0], ends[j6][1] - 5, f"{j6} = B", 11, MUTED, weight="bold"))
+    parts.append(_text(ends[tap][0], ends[tap][1] - 4, f"{tap} bar servo", 8, MUTED))
+    for ref, words in steps.CENTER_LATER[1:]:
+        x, y0, y1 = ends[ref]
+        parts.append(_text(x + (-6 if x > cl + cw / 2 else 6), (y0 + y1) / 2, f"{ref}", 9, MUTED,
+                           anchor="end" if x > cl + cw / 2 else "start"))
+    parts.append(_text(ends[j1][0], ends[j1][1] - 5, f"{j1} up to her female static J1", 10, weight="bold"))
+    parts.append(_text(cl + cw / 2, ct + ch / 2 + 8, "J4, J6, J7: later (males)", 8, MUTED))
+
+    # The cables: A to J3 (a dot rides along it), B left for the males.
+    (ax, ay), (bx, by) = ends["A-J3"], ends["B-J4"]
+    a_path = f"M{ax} {ay} L{ax} 282 L{ends[j3][0]} 282 L{ends[j3][0]} {ends[j3][2]}"
+    b_path = f"M{bx} {by} L{bx} 254 L{ends[j6][0]} 254 L{ends[j6][0]} {ends[j6][2]}"
+    parts.append(f'<path d="{b_path}" fill="none" stroke="{DARK}" stroke-width="5" stroke-dasharray="7 5"/>')
+    parts.append(_text((bx + ends[j6][0]) / 2, 248, "B-J4 cable: not now", 9, MUTED))
+    parts.append(f'<path d="{a_path}" fill="none" stroke="{INK}" stroke-width="7"/>')
+    parts.append(f'<path d="{a_path}" fill="none" stroke="{CABLE_A}" stroke-width="4"/>')
+    parts.append(
+        f'<circle r="5" fill="{PAPER}" stroke="{INK}" stroke-width="2">'
+        f'<animateMotion dur="4s" repeatCount="indefinite" path="{a_path}"/></circle>'
+    )
+    parts.append(_text((ax + ends[j3][0]) / 2, 298, "A-J3 cable: both sockets take either - follow it by hand", 9, RED))
+    return _svg("".join(parts), "female3 through center", height)
+
+
 def voice_card():
     parts = [
         _text(W / 2, 22, "card N into JVN: the key stops it reversed", 12, weight="bold"),
@@ -566,7 +672,7 @@ PICTURES = {
     "repair the broken cable": three_wire_cable,
     "plug in female1": lambda: plug_in("J5"),
     "plug in female2": lambda: plug_in("J1"),
-    "plug in female3": lambda: plug_in("A-J3"),
+    "plug in female3": through_center,
     "mount and plug in male1": lambda: plug_in("A-J3 and B-J4"),
     "mount and plug in male2": lambda: plug_in("B-J4"),
     "mount the microphones": lambda: shunts() + mic_direct_pins(),
