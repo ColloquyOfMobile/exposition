@@ -8,7 +8,7 @@ from colloquy.ui.console_tree import ConsoleTree
 from colloquy.base import Base
 from colloquy.drivers.arduino.errors import ArduinoError
 from colloquy.hardware.pcb_files import catalog, gerbers, kicad_projects, orders
-from colloquy.server2 import standby, updates
+from colloquy.server2 import standby, test_results, updates
 from colloquy.server2.remedies import remedy_html
 from colloquy.ui.tree import CommandFailed
 from wsgiref.simple_server import WSGIRequestHandler
@@ -658,6 +658,8 @@ class WSGI2(ConsoleTree, Base):
                 return self._download_board(parts[1])
             if parts == ("kicad",):
                 return self._download_kicad()
+            if parts[:1] == ("test-results",):
+                return self._download_test_result(parts[1:])
         except gerbers.PackageError as error:
             return self._download_unavailable("404 Not Found", str(error))
         except Exception as error:  # noqa: BLE001 - see the docstring
@@ -700,6 +702,16 @@ class WSGI2(ConsoleTree, Base):
         name = f"colloquy-kicad-{commit}.zip" if commit else path.name
         headers = self._attachment(name, path.stat().st_size)
         return "200 OK", headers, kicad_projects.chunks(path)
+
+    def _download_test_result(self, parts):
+        path = test_results.find(parts)
+        if path is None:
+            return self._download_unavailable(
+                "404 Not Found",
+                f"there is no test result called {'/'.join(parts)!r}",
+            )
+        content = path.read_bytes()
+        return "200 OK", test_results.headers(path, len(content)), content
 
     def _download_unavailable(self, status, sentence):
         doc, tag, text = Doc().tagtext()

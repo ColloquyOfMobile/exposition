@@ -57,6 +57,7 @@ from colloquy.ui import leaves
 
 from ..bench_com_port import BenchComPort
 from . import checks, first_run, sketch
+from .sensor_recording import SensorRecording
 
 # USB serial ignores the rate, but pyserial wants one.
 BAUDRATE = 115200
@@ -185,6 +186,8 @@ class TestTeensy(BaseThread):
         self[self._com_port.name] = self._com_port
         self._flasher = TeensyFlasher(owner=self)
         self[self._flasher.name] = self._flasher
+        self._recorder = SensorRecording(owner=self)
+        self[self._recorder.name] = self._recorder
 
         self._commands = {
             "ask the board": self.ask_the_board,
@@ -352,6 +355,17 @@ class TestTeensy(BaseThread):
     # --- presses ----------------------------------------------------------
 
     def _refusal(self):
+        if self._recorder.is_started:
+            return (
+                "the light sensors are being recorded - wait, or press "
+                f"'stop' under '{self._recorder.name}'"
+            )
+        return self.recording_refusal()
+
+    def recording_refusal(self):
+        """Why the recorder may not have the lead, or None. Everything
+        `_refusal` asks but the recorder itself, which is running when it
+        asks."""
         if self.is_started:
             return "the check is running - wait for it"
         if self._flasher.is_started:
@@ -803,6 +817,7 @@ class TestTeensy(BaseThread):
         for body in BODIES:
             children[next_pixel_link(body)] = self._commands[next_pixel_link(body)]
         children[READ_SENSORS] = self._commands[READ_SENSORS]
+        children[self._recorder.name] = self._recorder
         # A step not yet done offers its `done`; one just pressed is still
         # drawn (so the press visibly took) but has nothing left to press.
         steps = first_run.visible(self._first_run_done, time())
@@ -866,6 +881,8 @@ class TestTeensy(BaseThread):
             found.append(("last press", self._last_press_reading()))
         if self.is_started:
             found.append(("running", "checking - refresh in a moment"))
+        if self._recorder.is_started:
+            found.append(("recording", "the light sensors - see 'record the light sensors'"))
         if self._ran_at is not None:
             found.append(("last run", self._ran_at.strftime("%Y-%m-%d %H:%M:%S")))
         for check in self._checks:

@@ -29,7 +29,7 @@ import pytest
 
 from colloquy.hardware.pcb_files import gerbers, kicad_projects
 from colloquy.repository import Notice
-from colloquy.server2 import Server2, standby, updates
+from colloquy.server2 import Server2, standby, test_results, updates
 from colloquy.server2.wsgi2 import WSGI2
 
 
@@ -112,6 +112,7 @@ BORROWED = (
     "_download_gerbers",
     "_download_board",
     "_download_kicad",
+    "_download_test_result",
     "_download_unavailable",
     "_commit",
     "_attachment",
@@ -464,6 +465,25 @@ def test_the_kicad_projects_are_handed_out_in_pieces(tmp_path, monkeypatch):
     assert header(headers, "Content-Disposition") == (
         'attachment; filename="colloquy-kicad-abc1234.zip"'
     )
+
+
+def test_a_recorded_test_result_is_handed_out_as_an_attachment(tmp_path, monkeypatch):
+    """`/download/test-results/...`: what the light sensor recording links."""
+    folder = tmp_path / "light sensor recording"
+    folder.mkdir()
+    (folder / "run.csv").write_bytes(b"seconds,female1\n0.0,16\n")
+    monkeypatch.setattr(test_results, "ROOT", tmp_path)
+
+    status, headers, body = FakeWSGI().get(
+        "/download/test-results/light%20sensor%20recording/run.csv"
+    )
+    assert status.startswith("200")
+    assert body == b"seconds,female1\n0.0,16\n"
+    assert header(headers, "Content-Disposition") == 'attachment; filename="run.csv"'
+
+    for wrong in ("../params.csv", "light sensor recording/missing.csv"):
+        status, _, _ = FakeWSGI().get(f"/download/test-results/{wrong}")
+        assert status.startswith("404"), wrong
 
 
 def test_a_response_in_pieces_is_sent_in_pieces():

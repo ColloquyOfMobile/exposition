@@ -1,0 +1,11 @@
+# Light sensor recording
+# A manual test, and the instrument is your hand with a light in it. Nothing on the installation moves,
+# lights or sounds: the Teensy is asked for its eleven light sensors about ninety times a second, for
+# three minutes, and every answer is written down.
+# Sketch: Source code/Arduino/teensy_check/ (3 or later). Pick the Teensy under 'com port' first.
+
+0 Nothing on the piece moves, lights or sounds. No servo is commanded, no NeoPixel changes, no body sings.
+0 The chosen lead is opened and the board is asked what it is. Anything but teensy_check 3 or later stops the run there.
+0 The recording starts. **Stand at the body and flash a light at its sensor** now and then - a torch or a phone - held a few seconds each time, with dark between.
+0 The page shows each sensor's count now and the lowest and highest so far.
+180 The recording stops by itself and the file is listed under 'recordings', with its download link, each sensor summed up and a graph each. A sensor whose count never moved says so.
