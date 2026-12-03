@@ -63,6 +63,12 @@
       "note": "Cable broken is between the microphone an the female1 base.\nThe U2D2 is not plugged.",
       "note at": "2026-11-24T13:52:24"
     },
+    "compare female1 and female2": {
+      "done": true,
+      "done at": "2026-12-03T14:56:31",
+      "note": "",
+      "note at": ""
+    },
     "meter the bare backplane unpowered": {
       "done": true,
       "done at": "2026-11-24T15:01:44",
