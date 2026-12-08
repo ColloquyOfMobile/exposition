@@ -48,6 +48,8 @@ HISTORY = 40
 
 
 class TestReinforcement(NeedsColloquyFirmware, BaseThread):
+    uses_the_servo_bus = True  # holds the bus for its run (BaseThread.run)
+
     # What the room does while this runs.
     scenario_names = ("reinforcement-test",)
 

@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 # colloquy/base_thread/__init__.py
 import traceback
+from contextlib import ExitStack
 from time import time, sleep
 
 from colloquy.base import Base
@@ -140,11 +141,26 @@ class BaseThread(Base):
         for thread in self.all_threads:
             thread.join()
 
+    # A test that moves servos holds the servo bus for its whole run: it
+    # opens it on the remembered lead if it is closed, and closes it at
+    # the end only if it opened it (U2D2.__enter__). Set on the class.
+    uses_the_servo_bus = False
+
     def run(self, run_with=None):
         self.log(f"Executing {self}.run().")
-        if run_with is None:
-            return self._run_in_context()
-        with run_with:
+        with ExitStack() as held:
+            if run_with is not None:
+                held.enter_context(run_with)
+            if self.uses_the_servo_bus:
+                try:
+                    held.enter_context(self.colloquy.drivers.u2d2)
+                except Exception as error:
+                    # The bus would not open: the run never starts, and
+                    # says why on its page (a Refused with its steps when
+                    # the lead is missing or unnamed).
+                    self.log("".join(traceback.format_exception(error)))
+                    self.thread_errors.append(error)
+                    return
             self._run_in_context()
 
     def loop(self):

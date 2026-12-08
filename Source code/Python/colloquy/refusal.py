@@ -226,13 +226,18 @@ def servo_bus_reason(
     found_devices: Sequence[str],
     found_labels: Sequence[str],
     stand_in: Optional[str],
-) -> Reason:
+    opens_itself: bool = False,
+) -> Optional[Reason]:
     """Why the servos cannot be commanded, most basic fact first.
 
     Asked only once something already said they cannot be (`Colloquy.
     servos_can_be_commanded`): this says which of the reasons it is.
     `port` is the named lead, or the remembered one. `stand_in` is the
     simulated port where the piece is simulated, else None.
+
+    `opens_itself`: the press asking opens the bus for itself (`with
+    u2d2:`), so a bus that is merely closed, on a lead that is here, is
+    no reason - None. Whether it then opens is the open's to say.
     """
     if not pcb_mounted:
         return main_pcb_out()
@@ -253,6 +258,8 @@ def servo_bus_reason(
             port_steps(port, found_labels, "the U2D2 (an FTDI device)", U2D2_PICKER,
                        "drivers > u2d2 > com port"),
         )
+    if opens_itself:
+        return None
     return Reason(
         f"the servo bus is not open (the U2D2 is on {port})",
         (
@@ -269,9 +276,10 @@ def _attribute(read, default):
         return default
 
 
-def servo_bus_refusal(colloquy, detect=None) -> Optional[Reason]:
+def servo_bus_refusal(colloquy, detect=None, opens_itself=False) -> Optional[Reason]:
     """`servo_bus_reason` with the facts read off the tree; None when the
-    servos can be commanded. Never raises."""
+    servos can be commanded (or, `opens_itself`, when the bus could be
+    opened by the press asking). Never raises."""
     if _attribute(lambda: colloquy.servos_can_be_commanded, False):
         return None
     if detect is None:
@@ -297,6 +305,7 @@ def servo_bus_refusal(colloquy, detect=None) -> Optional[Reason]:
         found_devices=[board.device for board in found],
         found_labels=[board.label for board in found],
         stand_in=stand_in,
+        opens_itself=opens_itself,
     )
 
 

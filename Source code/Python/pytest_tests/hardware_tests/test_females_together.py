@@ -54,7 +54,35 @@ class FakeAxis:
         self.goal = 0
 
 
-def fake(bus_open=True):
+class FakeBus:
+    """`with u2d2:` as U2D2 does it: opened if closed, closed after only
+    if this opened it. `refuses`: what opening raises."""
+
+    def __init__(self, is_open, port_name=None, remembered_port=None, refuses=None):
+        self.is_open = is_open
+        self.port_name = port_name
+        self.remembered_port = remembered_port
+        self.refuses = refuses
+        self.events = []
+        self._opened_here = []
+
+    def __enter__(self):
+        if self.is_open:
+            self._opened_here.append(False)
+            return
+        if self.refuses is not None:
+            raise self.refuses
+        self.is_open = True
+        self._opened_here.append(True)
+        self.events.append("open")
+
+    def __exit__(self, *args):
+        if self._opened_here.pop():
+            self.is_open = False
+            self.events.append("close")
+
+
+def fake(bus_open=True, bus=None, simulated=False):
     log = []
     females = [FakeAxis(f"female{n}", 100 * n, 58.594, log) for n in (1, 2, 3)]
     mirrors = [FakeAxis(f"mirror{n}", 10 * n, 81.211, log) for n in (1, 2, 3)]
@@ -71,9 +99,9 @@ def fake(bus_open=True):
                 ),
             ),
             drivers=SimpleNamespace(
-                u2d2=SimpleNamespace(port_name=None, remembered_port=None)
+                u2d2=bus if bus is not None else FakeBus(is_open=bus_open)
             ),
-            is_simulated=False,
+            is_simulated=simulated,
         ),
         drivers=SimpleNamespace(is_started=False, females=[]),
         _teensy=teensy,
@@ -81,6 +109,7 @@ def fake(bus_open=True):
         _origins_said=None,
         _set_origins=lambda: Together._set_origins(node),
         _servo_refusal=lambda: Together._servo_refusal(node),
+        _the_bus=lambda press: Together._the_bus(node, press),
         _refuse=lambda press, reason: Together._refuse(node, press, reason),
         _stop_first=lambda: Together._stop_first(node),
         _none_answered=Together._none_answered,
@@ -300,3 +329,80 @@ def test_six_silent_servos_refuse_the_origins_but_keep_what_was_found():
     assert node._origins_said.startswith("refused: not one of the six")
     assert any("FAILED" in line for line in node.lines)
     assert [axis.origin for axis in axes] == [None] * 6
+
+
+# --- 2026-12-08, 10:28: the laptop's own restart left the bus closed, and
+# the press refused instead of opening it on the lead it remembers.
+
+
+def closed_bus(**facts):
+    from colloquy.drivers.com_port import SIMULATED_U2D2_PORT
+
+    facts.setdefault("remembered_port", SIMULATED_U2D2_PORT)
+    return FakeBus(is_open=False, **facts)
+
+
+def test_a_closed_bus_on_a_remembered_lead_is_opened_for_the_press_then_closed():
+    bus = closed_bus()
+    node, axes, _, _ = fake(bus_open=False, bus=bus, simulated=True)
+
+    said = Together.set_the_origins_here(node)
+
+    assert said.startswith("origins kept")
+    assert [a.origin for a in axes] == [100, 200, 300, 10, 20, 30]
+    assert bus.events == ["open", "close"]
+
+
+def test_a_bus_already_open_is_left_open():
+    bus = FakeBus(is_open=True)
+    node, _, _, _ = fake(bus=bus)
+
+    Together.set_the_origins_here(node)
+
+    assert bus.events == [] and bus.is_open
+
+
+def test_the_start_asks_the_six_on_a_bus_it_opens():
+    from threading import Event
+
+    bus = closed_bus()
+    node, _, _, _ = fake(bus_open=False, bus=bus, simulated=True)
+    started = []
+    node._shutdown = Event()
+    node.thread_errors = SimpleNamespace(errors=[], clear=lambda: None)
+    node.start = lambda started_by=None: started.append(True)
+
+    assert Together._start(node) == "started"
+    assert started == [True]
+    assert bus.events == ["open", "close"]  # the sway holds its own
+
+
+def test_a_bus_that_will_not_open_is_refused_and_logged_with_its_steps():
+    from colloquy.drivers.u2d2 import ServoPortAbsent
+    from colloquy.refusal import Step
+
+    bus = closed_bus(refuses=ServoPortAbsent("COM4 is not here", (Step("Plug it in."),)))
+    node, axes, _, _ = fake(bus_open=False, bus=bus, simulated=True)
+
+    with pytest.raises(Refused) as raised:
+        Together.set_the_origins_here(node)
+
+    assert "COM4 is not here" in str(raised.value)
+    assert raised.value.steps[0].text == "Plug it in."
+    assert node.lines == [f"{SET_ORIGINS}: refused: COM4 is not here"]
+    assert [a.origin for a in axes] == [None] * 6
+
+
+def test_a_closed_bus_is_not_opened_to_draw_the_page():
+    bus = closed_bus()
+    node, _, _, _ = fake(bus_open=False, bus=bus, simulated=True)
+    node.log_text = lambda: ""
+
+    found = dict(Together.readings(node))
+
+    assert "opens for a press" in found["servos"]
+    assert bus.events == []
+
+
+def test_the_sway_holds_the_bus_for_its_run():
+    assert Together.uses_the_servo_bus is True

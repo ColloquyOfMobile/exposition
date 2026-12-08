@@ -16,6 +16,8 @@ from colloquy.ui import leaves
 
 
 class TestSeeingMale1AsTheBarTurns(BaseThread):
+    uses_the_servo_bus = True  # holds the bus for its run (BaseThread.run)
+
     # Including what the second graph is for and why a simulated run
     # cannot answer the question it asks.
     scenario_names = ("seeing-male1-test",)

@@ -237,3 +237,69 @@ def test_snapshot_as_child_expands_only_when_opened():
     child.open()
     opened = child.snapshot_as_child(path=("root", "child"))
     assert opened["grandchild"]["name"] == "grandchild"
+
+
+# --- a test that moves servos holds the bus for its run (2026-12-08) ----
+
+
+def test_a_servo_test_runs_inside_the_bus_and_beside_its_file():
+    from types import SimpleNamespace
+
+    from colloquy.base_thread import BaseThread
+
+    order = []
+
+    class Held:
+        def __init__(self, name):
+            self.name = name
+
+        def __enter__(self):
+            order.append(f"enter {self.name}")
+
+        def __exit__(self, *args):
+            order.append(f"exit {self.name}")
+
+    node = SimpleNamespace(
+        uses_the_servo_bus=True,
+        colloquy=SimpleNamespace(drivers=SimpleNamespace(u2d2=Held("bus"))),
+        log=lambda text: None,
+        thread_errors=[],
+        _run_in_context=lambda: order.append("run"),
+    )
+
+    BaseThread.run(node, run_with=Held("file"))
+
+    assert order == ["enter file", "enter bus", "run", "exit bus", "exit file"]
+
+
+def test_a_bus_that_will_not_open_is_the_runs_error_and_nothing_runs():
+    from types import SimpleNamespace
+
+    from colloquy.base_thread import BaseThread
+
+    class Refusing:
+        def __enter__(self):
+            raise RuntimeError("COM4 is held by another process")
+
+        def __exit__(self, *args):
+            raise AssertionError("never entered")
+
+    ran = []
+    node = SimpleNamespace(
+        uses_the_servo_bus=True,
+        colloquy=SimpleNamespace(drivers=SimpleNamespace(u2d2=Refusing())),
+        log=lambda text: None,
+        thread_errors=[],
+        _run_in_context=lambda: ran.append(True),
+    )
+
+    BaseThread.run(node)
+
+    assert ran == []
+    assert "COM4" in str(node.thread_errors[0])
+
+
+def test_a_thread_that_moves_nothing_never_touches_the_bus():
+    from colloquy.base_thread import BaseThread
+
+    assert BaseThread.uses_the_servo_bus is False

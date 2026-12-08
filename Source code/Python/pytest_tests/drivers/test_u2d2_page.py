@@ -93,3 +93,72 @@ def test_the_failed_command_page_links_to_the_picker():
 
     html = remedies.remedy_html(NoServoPort("no lead"))
     assert 'href="/app/drivers/u2d2/com%20port"' in html
+
+
+# --- 2026-12-08: the laptop's own restart left the bus closed with COM4
+# remembered; a test opens it itself, and closes it only if it opened it.
+
+
+class FakeHandler:
+    def __init__(self, name):
+        self.name = name
+        self.is_open = True
+        self.closed = 0
+
+    def setBaudRate(self, rate):
+        return True
+
+    def closePort(self):
+        self.is_open = False
+        self.closed += 1
+
+
+def simulated_u2d2(stub_factory, port, monkeypatch, motors_plugged_in=True):
+    from types import SimpleNamespace
+
+    u2d2 = make_u2d2(stub_factory, port=port, motors_plugged_in=motors_plugged_in)
+    handlers = []
+
+    def handler(name):
+        handlers.append(FakeHandler(name))
+        return handlers[-1]
+
+    u2d2.colloquy.virtual_drivers = SimpleNamespace(u2d2_port_handler=handler)
+    monkeypatch.setattr(type(u2d2), "is_simulated", property(lambda self: True))
+    return u2d2, handlers
+
+
+def test_open_takes_the_remembered_lead_when_none_is_named(stub_factory, monkeypatch):
+    u2d2, handlers = simulated_u2d2(stub_factory, "COM4", monkeypatch)
+    assert u2d2.port_name is None  # startup named nothing
+
+    u2d2.open()
+
+    assert [h.name for h in handlers] == ["COM4"]
+    assert u2d2.port_name == "COM4" and u2d2.is_open and u2d2.ever_opened
+
+
+def test_open_does_not_take_it_while_the_motors_are_noted_unplugged(stub_factory, monkeypatch):
+    u2d2, handlers = simulated_u2d2(stub_factory, "COM4", monkeypatch, motors_plugged_in=False)
+
+    with pytest.raises(NoServoPort) as raised:
+        u2d2.open()
+
+    assert handlers == []
+    assert "the motors are back" in str(raised.value)
+
+
+def test_with_opens_a_closed_bus_and_closes_only_what_it_opened(stub_factory, monkeypatch):
+    u2d2, handlers = simulated_u2d2(stub_factory, "COM4", monkeypatch)
+
+    with u2d2:
+        with u2d2:  # a transaction inside a test's hold
+            assert u2d2.is_open
+        assert u2d2.is_open  # still held
+    assert not u2d2.is_open
+    assert len(handlers) == 1 and handlers[0].closed == 1
+
+    u2d2.open()  # open before: left open
+    with u2d2:
+        pass
+    assert u2d2.is_open

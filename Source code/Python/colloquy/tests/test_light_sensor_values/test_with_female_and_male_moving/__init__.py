@@ -22,6 +22,8 @@ after 30s stop
 
 
 class TestWithFemaleAndMaleMoving(BaseThread):
+    uses_the_servo_bus = True  # holds the bus for its run (BaseThread.run)
+
     scenario_names = ("female-and-male-moving-test",)
     def __init__(self, owner, result_folder, test_duration):
         super().__init__(owner=owner)

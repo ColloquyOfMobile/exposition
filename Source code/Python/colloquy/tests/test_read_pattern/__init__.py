@@ -25,6 +25,8 @@ READING_HISTORY = 60
 
 
 class TestReadPattern(NeedsColloquyFirmware, BaseThread):
+    uses_the_servo_bus = True  # holds the bus for its run (BaseThread.run)
+
     # What this test does to the room once it is started, so that what
     # the bodies are seen doing can be told from what has gone wrong.
     scenario_names = ("pattern-reading-test",)

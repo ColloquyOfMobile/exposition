@@ -77,6 +77,8 @@ EVENT_HISTORY = 80
 
 
 class TestSearch(NeedsColloquyFirmware, BaseThread):
+    uses_the_servo_bus = True  # holds the bus for its run (BaseThread.run)
+
     # What this does to the room for as long as it runs.
     scenario_names = ("search-reading-test",)
 

@@ -25,6 +25,8 @@ DRIVE_LABELS = {
 
 
 class TestFemaleSearch(NeedsColloquyFirmware, BaseThread):
+    uses_the_servo_bus = True  # holds the bus for its run (BaseThread.run)
+
     # The one test whose passing result can be nothing happening at
     # all, which is worth knowing before watching it.
     scenario_names = ("female-search-test",)

@@ -37,6 +37,7 @@ step, and `add the log to the note` puts it in the step's note - the one
 thing that travels from the laptop through git.
 """
 from collections import deque
+from contextlib import contextmanager
 from datetime import datetime
 from time import time
 
@@ -83,6 +84,8 @@ def sway_amplitude(motion_range):
 
 
 class TestFemalesTogether(BaseThread):
+    uses_the_servo_bus = True  # holds the bus for its run (BaseThread.run)
+
     scenario_names = ("females-together-test",)
 
     GUIDE_PRESSES = (SET_ORIGINS, "start", "stop", ADD_LOG)
@@ -137,7 +140,10 @@ class TestFemalesTogether(BaseThread):
 
     def _servo_refusal(self):
         """Why the six may not be commanded now, as a `Reason`, or None."""
-        bus = refusal.servo_bus_refusal(self.colloquy)
+        # A press opens the bus for itself (`_the_bus`), and the sway holds
+        # it for its run (`uses_the_servo_bus`): only what would stop the
+        # bus opening is a refusal, not its being closed.
+        bus = refusal.servo_bus_refusal(self.colloquy, opens_itself=True)
         if bus is not None:
             return bus
         if self.drivers.is_started:
@@ -152,6 +158,24 @@ class TestFemalesTogether(BaseThread):
                     (refusal.press(female, "stop", f"Stop {female.name}:"),),
                 )
         return None
+
+    @contextmanager
+    def _the_bus(self, press):
+        """The servo bus open for one press: opened if it was closed (on
+        the remembered lead), closed after only if this opened it. A bus
+        that will not open is logged, then raised."""
+        u2d2 = self.colloquy.drivers.u2d2
+        try:
+            u2d2.__enter__()
+        except Refused as refused:
+            self._refuse(press, Reason(str(refused), refused.steps))
+        except Exception as error:
+            self._note(f"{press}: the servo bus would not open: {error!r}")
+            raise
+        try:
+            yield
+        finally:
+            u2d2.__exit__(None, None, None)
 
     def _refuse(self, press, reason):
         """Log it, keep it, and raise it for the failed-command page."""
@@ -172,7 +196,8 @@ class TestFemalesTogether(BaseThread):
         reason = self._servo_refusal()
         if reason is not None:
             self._refuse(SET_ORIGINS, reason)
-        said, silent = self._set_origins()
+        with self._the_bus(SET_ORIGINS):
+            said, silent = self._set_origins()
         self._origins_said = said
         self._note(f"{SET_ORIGINS}: {said}")
         if silent and len(silent) == len(self._axes()):
@@ -246,10 +271,11 @@ class TestFemalesTogether(BaseThread):
                 "the installation was stopped (EMERGENCY STOP or shutdown) - restart it",
                 (Step("Restart the server; nothing homes on the way:", "/restart", "restart"),),
             ))
-        try:
-            self._ask_the_six()
-        except Refused as refused:
-            self._refuse("start", Reason(str(refused), refused.steps))
+        with self._the_bus("start"):
+            try:
+                self._ask_the_six()
+            except Refused as refused:
+                self._refuse("start", Reason(str(refused), refused.steps))
         # Pressing start again is the deliberate act that clears the last
         # run's errors; they stay in the log.
         for error in self.thread_errors.errors:
@@ -380,8 +406,14 @@ class TestFemalesTogether(BaseThread):
             found.append(("teensy", self._blink_said))
         found.append(("log", self.log_text()))
         try:
-            if not self.colloquy.servos_can_be_commanded:
-                found.append(("servos", "not read - " + self._servo_refusal()))
+            reason = self._servo_refusal()
+            if reason is not None:
+                found.append(("servos", "not read - " + reason))
+                return found
+            if not self.colloquy.drivers.u2d2.is_open:
+                # Not opened just to draw a page: the live stream redraws
+                # every few seconds, and each read would open the port.
+                found.append(("servos", "not read - the bus opens for a press, and for the sway"))
                 return found
             axes = self._axes()
         except Exception:  # noqa: BLE001 - a render must not raise

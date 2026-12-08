@@ -6,6 +6,8 @@ from colloquy.ui import leaves
 
 
 class TestMovements(BaseThread):
+    uses_the_servo_bus = True  # holds the bus for its run (BaseThread.run)
+
     # Twenty-seven steps in a fixed order, and which of them is the one
     # to stand in the room for (the six meeting points).
     scenario_names = ("movements-test",)

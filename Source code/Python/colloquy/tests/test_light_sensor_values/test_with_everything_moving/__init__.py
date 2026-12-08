@@ -14,6 +14,8 @@ from colloquy.ui import leaves
 
 
 class TestWithEveryThingMoving(BaseThread):
+    uses_the_servo_bus = True  # holds the bus for its run (BaseThread.run)
+
     # Same: everything in the room moves at once during this one, and
     # that is worth being able to read as intended rather than as fault.
     scenario_names = ("all-bodies-moving-test",)

@@ -158,6 +158,11 @@ class U2D2(Base):
         leaf("opened this run", "yes" if self._ever_opened else "no")
         return states
 
+    # `with u2d2:` holds the bus for as long as the block: opened on entry
+    # if it was closed, and closed on the way out only if this opened it.
+    # Every transaction does it (handle_error); a press or a test that
+    # makes many does it around all of them, so the port is not opened
+    # and closed once per servo (BaseThread.uses_the_servo_bus).
     def __enter__(self):
         with self.lock:
             if self._context_depth == 0:
@@ -432,7 +437,16 @@ class U2D2(Base):
         the bus while the motors are noted unplugged (and everything while
         the main PCB is out). `NoServoPort` says which, and where on the
         page the lead is picked - which opens the bus with no restart.
+
+        With no lead named, the remembered one is taken (unless the motors
+        are noted unplugged): a test or a press that needs the bus opens it
+        itself rather than refusing because startup did not (2026-12-08:
+        the laptop's own restart found COM4 still held by the process it
+        replaced, and every later press refused).
         """
+        if not self.port_name and self._motors_note() is None:
+            if self.remembered_port:
+                self.com_port.set(self.remembered_port)
         if not self.port_name:
             raise NoServoPort(self._why_no_port())
 
