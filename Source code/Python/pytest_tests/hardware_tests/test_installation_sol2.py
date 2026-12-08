@@ -812,6 +812,12 @@ def test_the_series_resistors_bridged_are_the_copper_s():
     step = steps.STEPS[bridge]
     assert "`J5` pin 13 (female1) to `RN1`'s **right** pad" in step.text
     assert "`J1` pin 13 (female2) to `RN2`'s **right** pad" in step.text
+    # The real board beside it: the seven ringed with whose each is, the
+    # pull-downs marked to keep.
+    drawn = pictures.picture(steps.BRIDGE_THE_SERIES_RESISTORS)
+    assert pictures.PLOT_URL in drawn
+    assert "RN1 female1" in drawn and "RN7 male2 bar" in drawn
+    assert "RND1-RND7, standing - keep" in drawn
 
 
 def test_the_first_load_step_rings_rp1_and_marks_its_neighbours():

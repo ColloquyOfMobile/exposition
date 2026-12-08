@@ -968,6 +968,53 @@ BOARD_VIEWS["take off the other photosensor loads RP2-RP11"] = lambda: loads_on_
 )
 
 
+# The NeoPixel series resistors, a column right of the computing slot, and
+# their pull-downs standing beside them, which stay.
+SERIES_CORNER = (190, 119, 220, 166)
+
+
+def series_resistors_on_board():
+    """RN1-RN7 on the real plot, ringed yellow with whose line each is and
+    its connector-side pad dotted; RND1-RND7 ringed red: not these. J5 and
+    J1, where the beeps start, ringed on the overview."""
+    from . import steps
+
+    resistors = tuple(steps.SERIES_RESISTORS)
+    marks = tuple((ref, "") for ref in resistors) + tuple(
+        (connector, connector) for _, connector in steps.FEMALE_CONNECTORS[:2]
+    )
+    drawn = board(
+        "RN1-RN7: bridge these, not the RND beside them",
+        marks,
+        (SERIES_CORNER,),
+        tuple((ref, "") for ref in steps.PULL_DOWNS),
+    )
+
+    def word(x, y, text, colour, anchor="end", size=1.3):
+        return (
+            f'<text x="{x}" y="{y}" font-size="{size}" text-anchor="{anchor}" '
+            f'fill="{colour}" stroke="{PCB_GREEN}" stroke-width="0.3" paint-order="stroke" '
+            f'font-weight="bold">{text}</text>'
+        )
+
+    overlay = []
+    for ref, body in steps.SERIES_RESISTORS.items():
+        part = _plot()["parts"][ref]
+        (lx, ly, _), (rx, ry, _) = sorted(part["holes"])
+        overlay.append(f'<circle cx="{rx}" cy="{ry}" r="0.4" fill="{RING}"/>')
+        overlay.append(word(lx - 2, ly + 0.45, f"{ref} {body.replace(chr(39) + 's bar ring', ' bar')}", RING))
+    x0, y0, x1, y1 = SERIES_CORNER
+    overlay.append(word(x0 + 1, y1 - 4.8, "yellow: RN1-RN7, flat - bridge", RING, "start"))
+    overlay.append(word(x0 + 1, y1 - 3.0, "dot: right pad, the connector's side", RING, "start"))
+    overlay.append(word(x0 + 1, y1 - 1.2, "red: RND1-RND7, standing - keep", "#ff5a4f", "start"))
+    # Only the close-up gets the words: the overview is the first <svg>.
+    head, tail = drawn.rsplit("</svg>", 1)
+    return head + "".join(overlay) + "</svg>" + tail
+
+
+BOARD_VIEWS["bridge the NeoPixel series resistors RN1-RN7"] = series_resistors_on_board
+
+
 def picture(key):
     """The drawings for a step - the schematic one, then the real board -
     or "" for a step with none. Never raises: it is drawn inside a render,
