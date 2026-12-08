@@ -6,6 +6,7 @@ is easy to get subtly wrong, and only git can say a commit is right. No
 port is opened and nothing is started.
 """
 import re
+import shutil
 import subprocess
 
 import pytest
@@ -116,17 +117,41 @@ def git(folder, *args):
     ).stdout.strip()
 
 
+@pytest.fixture(scope="session")
+def _checkouts_template(tmp_path_factory):
+    """Built once: seven git calls at ~65 ms each, which every test that
+    needs checkouts paid again (test review, 2026-12-08)."""
+    root = tmp_path_factory.mktemp("sol2 checkouts")
+    origin = root / "origin.git"
+    git(root, "init", "--bare", "--quiet", str(origin))
+    for name in ("laptop", "bench"):
+        folder = root / name
+        git(root, "clone", "--quiet", str(origin), str(folder))
+        git(folder, "config", "user.name", "test")
+        git(folder, "config", "user.email", "test@example.invalid")
+    return root
+
+
 @pytest.fixture
-def checkouts(tmp_path):
+def checkouts(tmp_path, _checkouts_template):
     """A bare origin and two clones: the laptop and the bench."""
     origin = tmp_path / "origin.git"
-    git(tmp_path, "init", "--bare", "--quiet", str(origin))
+    shutil.copytree(_checkouts_template / "origin.git", origin)
     folders = []
     for name in ("laptop", "bench"):
         folder = tmp_path / name
-        git(tmp_path, "clone", "--quiet", str(origin), str(folder))
-        git(folder, "config", "user.name", "test")
-        git(folder, "config", "user.email", "test@example.invalid")
+        shutil.copytree(_checkouts_template / name, folder)
+        # Point the copy at its own origin, not the template's. The config
+        # file writes a backslash doubled.
+        config = folder / ".git" / "config"
+        def quoted(path):
+            return str(path).replace("\\", "\\\\")
+        text = config.read_text(encoding="utf-8")
+        assert quoted(_checkouts_template / "origin.git") in text
+        config.write_text(
+            text.replace(quoted(_checkouts_template / "origin.git"), quoted(origin)),
+            encoding="utf-8",
+        )
         folders.append(folder)
     return origin, folders[0], folders[1]
 
