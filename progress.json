@@ -44,6 +44,12 @@
       "note": "Works on the installation, 2026-12-01, with teensy_check 6 (350 ns for a 0, 700 ns for a 1): the strips light. The short 250 ns 0 of Adafruit_NeoPixel on a Teensy 4 was the fault. Still to carry over: the installation's firmware 5 must send the same pulses. Still possible, not done: bridge or shrink the backplane's 330 R RN1-RN7 (about 47 R) for more margin - see docs/errors/2026-12-01-01.txt.",
       "note at": "2026-12-01T17:08:51"
     },
+    "blink the females and turn them to origin": {
+      "done": false,
+      "done at": "",
+      "note": "Not working. I flashed the firmware put nothing happens when I press start.",
+      "note at": "2026-12-08T09:51:23"
+    },
     "check female1": {
       "done": true,
       "done at": "2026-12-03T14:57:54",
