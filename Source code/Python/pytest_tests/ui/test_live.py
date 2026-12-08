@@ -66,7 +66,11 @@ def test_the_stream_sends_the_tree_the_page_would_draw():
     assert first_line in body
 
 
-def test_a_page_that_is_current_is_sent_nothing_and_a_reconnect_says_what_it_holds():
+def test_a_page_that_is_current_is_sent_nothing_and_a_reconnect_says_what_it_holds(monkeypatch):
+    # Nothing but heartbeats follows the commands event here, so on the real
+    # 5 s beat this test took 40 s (2026-12-08 test review).
+    monkeypatch.setattr(live, "HEARTBEAT", 0.01)
+    monkeypatch.setattr(live, "TICK", 0.005)
     app = MockApp()
     revision = _revision_of(request("/app/documents", app=app)[1])
     for kwargs in ({"query": f"revision={revision}"}, {"last_event_id": revision}):
