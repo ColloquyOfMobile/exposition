@@ -40,15 +40,17 @@ SVG = OUT / "backplane-front.svg"
 JSON = OUT / "backplane-front.json"
 
 # The parts the guide points at. A pattern per family.
-WANTED = re.compile(r"^(TP\w*|JP1|DP5|DP12|DPUSB|DT\d|J1|J2|J5|J6|J7|A-J3|B-J4|JV\d|JA1|A1|RP\d+)$")
+WANTED = re.compile(r"^(TP\w*|JP1|DP5|DP12|DPUSB|DT\d|J1|J2|J5|J6|J7|A-J3|B-J4|JV\d|JA1|A1|RP\d+|RND?\d)$")
 # Parts whose holes (or pads) the guide labels one by one, with each one's
 # net: J6, the screw terminal's landing, has no silkscreen at all; RP1-RP11,
 # the photosensor loads, are eleven alike 0603s, and the guide says which
-# pad is the sensor's line.
-HOLES_OF = re.compile(r"^(J6|RP\d+)$")
+# pad is the sensor's line; RN1-RN7, the NeoPixel series resistors, sit in
+# a column beside their seven 100 K pull-downs RND1-RND7, and the guide
+# says which pad is the connector's side.
+HOLES_OF = re.compile(r"^(J6|RP\d+|RND?\d)$")
 # Parts whose printed reference the guide draws where it really is: each
 # RP's sits 3 mm right and 2 mm up of its own pads, beside its neighbour.
-LABEL_OF = re.compile(r"^RP\d+$")
+LABEL_OF = re.compile(r"^(RP\d+|RND?\d)$")
 
 
 def digest(path):

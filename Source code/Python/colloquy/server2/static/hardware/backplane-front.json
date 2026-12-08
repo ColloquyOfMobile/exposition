@@ -266,6 +266,370 @@
    "pads": 5,
    "pin": false
   },
+  "RN1": {
+   "box": [
+    203.175,
+    125.0,
+    204.825,
+    125.0
+   ],
+   "holes": [
+    [
+     203.175,
+     125.0,
+     "female1{slash}neopixel{slash}driven"
+    ],
+    [
+     204.825,
+     125.0,
+     "female1{slash}neopixel"
+    ]
+   ],
+   "label": [
+    207.5,
+    125.0
+   ],
+   "pads": 2,
+   "pin": false
+  },
+  "RN2": {
+   "box": [
+    203.175,
+    130.0,
+    204.825,
+    130.0
+   ],
+   "holes": [
+    [
+     203.175,
+     130.0,
+     "female2{slash}neopixel{slash}driven"
+    ],
+    [
+     204.825,
+     130.0,
+     "female2{slash}neopixel"
+    ]
+   ],
+   "label": [
+    207.5,
+    130.0
+   ],
+   "pads": 2,
+   "pin": false
+  },
+  "RN3": {
+   "box": [
+    203.175,
+    135.0,
+    204.825,
+    135.0
+   ],
+   "holes": [
+    [
+     203.175,
+     135.0,
+     "female3{slash}neopixel{slash}driven"
+    ],
+    [
+     204.825,
+     135.0,
+     "female3{slash}neopixel"
+    ]
+   ],
+   "label": [
+    207.5,
+    135.0
+   ],
+   "pads": 2,
+   "pin": false
+  },
+  "RN4": {
+   "box": [
+    203.175,
+    140.0,
+    204.825,
+    140.0
+   ],
+   "holes": [
+    [
+     203.175,
+     140.0,
+     "male1{slash}neopixel{slash}driven"
+    ],
+    [
+     204.825,
+     140.0,
+     "male1{slash}neopixel"
+    ]
+   ],
+   "label": [
+    207.5,
+    140.0
+   ],
+   "pads": 2,
+   "pin": false
+  },
+  "RN5": {
+   "box": [
+    203.175,
+    145.0,
+    204.825,
+    145.0
+   ],
+   "holes": [
+    [
+     203.175,
+     145.0,
+     "male2{slash}neopixel{slash}driven"
+    ],
+    [
+     204.825,
+     145.0,
+     "male2{slash}neopixel"
+    ]
+   ],
+   "label": [
+    207.5,
+    145.0
+   ],
+   "pads": 2,
+   "pin": false
+  },
+  "RN6": {
+   "box": [
+    203.175,
+    150.0,
+    204.825,
+    150.0
+   ],
+   "holes": [
+    [
+     203.175,
+     150.0,
+     "male1{slash}bar neopixel{slash}driven"
+    ],
+    [
+     204.825,
+     150.0,
+     "male1{slash}bar neopixel"
+    ]
+   ],
+   "label": [
+    207.5,
+    150.0
+   ],
+   "pads": 2,
+   "pin": false
+  },
+  "RN7": {
+   "box": [
+    203.175,
+    155.0,
+    204.825,
+    155.0
+   ],
+   "holes": [
+    [
+     203.175,
+     155.0,
+     "male2{slash}bar neopixel{slash}driven"
+    ],
+    [
+     204.825,
+     155.0,
+     "male2{slash}bar neopixel"
+    ]
+   ],
+   "label": [
+    207.5,
+    155.0
+   ],
+   "pads": 2,
+   "pin": false
+  },
+  "RND1": {
+   "box": [
+    211.0,
+    124.175,
+    211.0,
+    125.825
+   ],
+   "holes": [
+    [
+     211.0,
+     125.825,
+     "female1{slash}neopixel{slash}driven"
+    ],
+    [
+     211.0,
+     124.175,
+     "GND"
+    ]
+   ],
+   "label": [
+    211.0,
+    121.5
+   ],
+   "pads": 2,
+   "pin": false
+  },
+  "RND2": {
+   "box": [
+    211.0,
+    129.175,
+    211.0,
+    130.825
+   ],
+   "holes": [
+    [
+     211.0,
+     130.825,
+     "female2{slash}neopixel{slash}driven"
+    ],
+    [
+     211.0,
+     129.175,
+     "GND"
+    ]
+   ],
+   "label": [
+    214.0,
+    128.0
+   ],
+   "pads": 2,
+   "pin": false
+  },
+  "RND3": {
+   "box": [
+    211.0,
+    134.175,
+    211.0,
+    135.825
+   ],
+   "holes": [
+    [
+     211.0,
+     135.825,
+     "female3{slash}neopixel{slash}driven"
+    ],
+    [
+     211.0,
+     134.175,
+     "GND"
+    ]
+   ],
+   "label": [
+    214.0,
+    133.0
+   ],
+   "pads": 2,
+   "pin": false
+  },
+  "RND4": {
+   "box": [
+    211.0,
+    139.175,
+    211.0,
+    140.825
+   ],
+   "holes": [
+    [
+     211.0,
+     140.825,
+     "male1{slash}neopixel{slash}driven"
+    ],
+    [
+     211.0,
+     139.175,
+     "GND"
+    ]
+   ],
+   "label": [
+    214.0,
+    138.0
+   ],
+   "pads": 2,
+   "pin": false
+  },
+  "RND5": {
+   "box": [
+    211.0,
+    144.175,
+    211.0,
+    145.825
+   ],
+   "holes": [
+    [
+     211.0,
+     145.825,
+     "male2{slash}neopixel{slash}driven"
+    ],
+    [
+     211.0,
+     144.175,
+     "GND"
+    ]
+   ],
+   "label": [
+    214.0,
+    143.0
+   ],
+   "pads": 2,
+   "pin": false
+  },
+  "RND6": {
+   "box": [
+    211.0,
+    149.175,
+    211.0,
+    150.825
+   ],
+   "holes": [
+    [
+     211.0,
+     150.825,
+     "male1{slash}bar neopixel{slash}driven"
+    ],
+    [
+     211.0,
+     149.175,
+     "GND"
+    ]
+   ],
+   "label": [
+    214.0,
+    148.0
+   ],
+   "pads": 2,
+   "pin": false
+  },
+  "RND7": {
+   "box": [
+    211.0,
+    154.175,
+    211.0,
+    155.825
+   ],
+   "holes": [
+    [
+     211.0,
+     155.825,
+     "male2{slash}bar neopixel{slash}driven"
+    ],
+    [
+     211.0,
+     154.175,
+     "GND"
+    ]
+   ],
+   "label": [
+    214.0,
+    153.0
+   ],
+   "pads": 2,
+   "pin": false
+  },
   "RP1": {
    "box": [
     144.0,

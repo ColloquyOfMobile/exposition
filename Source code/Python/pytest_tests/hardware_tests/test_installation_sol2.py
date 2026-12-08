@@ -764,6 +764,56 @@ def test_the_torn_rp4_pad_is_checked_where_its_line_matters():
     assert steps.DAMAGED_LOAD not in other.text and not other.tool
 
 
+def test_the_series_resistors_bridged_are_the_copper_s():
+    """2026-12-08: stray pixels with the three females blinking; the 330 R
+    in series with every NeoPixel line comes off, bridged. The step's
+    column, order, pad sides, printed names and the pull-downs it says to
+    leave are the copper's, and it comes before the males are plugged."""
+    import json
+    from pathlib import Path
+
+    from colloquy.tests.installation_sol2 import pictures
+
+    circuit = Path(steps.__file__).resolve().parents[5] / (
+        "CAD/KiCad/proposed-solutions/shields/backplane/circuit.json"
+    )
+    copper = {c["ref"]: c for c in json.loads(circuit.read_text(encoding="utf-8"))["components"]}
+    plot = pictures._plot()["parts"]
+    lines = {
+        "female1": "female1/neopixel", "female2": "female2/neopixel",
+        "female3": "female3/neopixel", "male1": "male1/neopixel",
+        "male2": "male2/neopixel", "male1's bar ring": "male1/bar neopixel",
+        "male2's bar ring": "male2/bar neopixel",
+    }
+    for (ref, body), pull_down in zip(steps.SERIES_RESISTORS.items(), steps.PULL_DOWNS):
+        line = lines[body]
+        assert copper[ref]["pins"] == {"1": f"{line}/driven", "2": line}
+        assert copper[ref]["value"] == "330R"
+        assert copper[pull_down]["pins"] == {"1": f"{line}/driven", "2": "GND"}
+        left, right = sorted(plot[ref]["holes"])
+        assert right[2] == line.replace("/", "{slash}"), f"{ref}'s right pad is the connector's"
+        box = plot[ref]["box"]
+        assert box[1] == box[3], f"{ref} lies flat"
+        assert plot[pull_down]["box"][0] == plot[pull_down]["box"][2], f"{pull_down} stands"
+        assert plot[pull_down]["box"][0] > box[2], f"{pull_down} is right of {ref}"
+        assert plot[ref]["label"][0] > box[2] and plot[ref]["label"][1] == box[1]
+    rows = [plot[ref]["box"] for ref in steps.SERIES_RESISTORS]
+    assert len({box[0] for box in rows}) == 1, "one column"
+    assert [box[1] for box in rows] == sorted(box[1] for box in rows), "RN1 at the top"
+    assert {rows[i + 1][1] - rows[i][1] for i in range(len(rows) - 1)} == {5.0}
+    assert rows[0][0] > plot["A1"]["box"][2], "right of the computing slot"
+    for body, connector in steps.FEMALE_CONNECTORS[:2]:
+        assert copper[connector]["pins"][str(steps.DSUB_NEOPIXEL_PIN)] == lines[body]
+
+    keys = steps.KEYS
+    bridge = keys.index(steps.BRIDGE_THE_SERIES_RESISTORS)
+    assert keys[bridge - 1] == "blink the females and turn them to origin"
+    assert bridge < keys.index("mount and plug in male1")
+    step = steps.STEPS[bridge]
+    assert "`J5` pin 13 (female1) to `RN1`'s **right** pad" in step.text
+    assert "`J1` pin 13 (female2) to `RN2`'s **right** pad" in step.text
+
+
 def test_the_first_load_step_rings_rp1_and_marks_its_neighbours():
     from colloquy.tests.installation_sol2 import TOOL_PRESSES, pictures
 

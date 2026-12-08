@@ -830,6 +830,90 @@ def _females_together():
     )
 
 
+# The NeoPixel series resistors, one per line, in the order the copper
+# stacks them: a column of 0603s lying flat right of the computing slot,
+# RN1 at the top, 5 mm apart, each printed name to its right; beside them,
+# standing, the 100 K pull-downs RND1-RND7 on the Teensy's side of each.
+# Pad 1 (left) is the Teensy's side, pad 2 (right) the connector's. Held
+# to the copper and to the plot by a test.
+SERIES_RESISTORS = {
+    "RN1": "female1",
+    "RN2": "female2",
+    "RN3": "female3",
+    "RN4": "male1",
+    "RN5": "male2",
+    "RN6": "male1's bar ring",
+    "RN7": "male2's bar ring",
+}
+PULL_DOWNS = tuple(ref.replace("RN", "RND") for ref in SERIES_RESISTORS)
+BRIDGE_THE_SERIES_RESISTORS = "bridge the NeoPixel series resistors RN1-RN7"
+
+
+def _bridge_the_series_resistors():
+    """2026-12-08: the three females blink together, but not reliably - a
+    stray red or green pixel. The wider pulse (teensy_check 6) was half of
+    the 2026-12-01 fix; the 330 R in series with every line, which the old
+    box never had, is the other half (docs/errors/2026-12-01-01.txt). They
+    come off before the males, whose lines run longest, through `center`."""
+    tool = "test females together"
+    refs = tuple(SERIES_RESISTORS)
+    order = ", ".join(f"`{ref}` {body}" for ref, body in SERIES_RESISTORS.items())
+    beeps = "; ".join(
+        f"`{connector}` pin {DSUB_NEOPIXEL_PIN} ({body}) to `{ref}`'s "
+        "**right** pad: it beeps"
+        for (body, connector), ref in zip(FEMALE_CONNECTORS[:2], refs)
+    )
+    first_connector = FEMALE_CONNECTORS[0][1]
+    return Step(
+        BRIDGE_THE_SERIES_RESISTORS,
+        "the bodies",
+        "'blink the females and turn them to origin' (2026-12-08): the "
+        "strips blink, but not reliably - one female now and then shows "
+        "a stray red or green pixel. The backplane puts **330 R in series "
+        f"with every NeoPixel line** (`{refs[0]}`-`{refs[-1]}`), and with "
+        "the cable's capacitance it rounds the edges a pixel reads its "
+        "bits from ('bench: a female's harness and base board'). The old "
+        "box drove the same cables with nothing in series. `teensy_check` "
+        "6 widened the pulse; this takes the resistor away too. All seven "
+        "now, before the males: their lines run longest, through "
+        "`center`.\n\n"
+        f"{POWER_OFF}\n\n"
+        "**1. Find them.** Right of the computing slot, below the power "
+        "LEDs: a column of seven small resistors (0603) **lying flat**, "
+        f"5 mm apart, `{refs[0]}` at the top, `{refs[-1]}` at the bottom, "
+        f"each name printed just to its right. In order: {order}. One "
+        f"more column further right, **standing**: `{PULL_DOWNS[0]}`-"
+        f"`{PULL_DOWNS[-1]}`, 100 K from each line to GND - **those stay**. "
+        "If the adapter hides the column, take it off as in 'unplug and "
+        "take the adapter off'.\n\n"
+        f"**2. Beep before the iron.** Meter on continuity: {beeps}. The "
+        "left pads are the Teensy's side. If they do not beep, stop: the "
+        "column is not the one this says.\n\n"
+        "**3. Off, and bridged, one at a time.** Both pads hot, lift it, "
+        "and in its place a **0 R 0603** if one is to hand, or else a "
+        "short bare wire (a resistor leg's offcut) soldered across both "
+        "pads. **Never only taken off**: two empty pads cut the line and "
+        "that strip goes dark. Not a blob of solder alone either: 1.6 mm "
+        "is too far for one to hold.\n\n"
+        "**4. Meter.** Across each bridge: it beeps. Each bridge's right "
+        "pad to the next one down: **silent** (no bridge touches its "
+        f"neighbour). `{first_connector}` pin {DSUB_NEOPIXEL_PIN} to pin "
+        f"{DSUB_GND_PIN} (GND): **no beep** - about 100 K or more, through "
+        f"`{PULL_DOWNS[0]}`.\n\n"
+        "**5. The strips.** Everything back, power up as in 'power up "
+        f"the mounted rack'. Press `{tool}: start` and watch all three "
+        "strips blink for a few minutes: every pixel lit together, **no "
+        f"stray red or green**; then `{tool}: stop`. `{tool}: add the log "
+        "to the note` if anything was refused.\n\n"
+        "Write in the note what each bridge is (0 R or wire), the step-4 "
+        "readings, and whether the stray pixels are gone. The design "
+        f"still keeps 330 R there ({SHIELDS}, the 'kept' row): what this "
+        "finds decides the next backplane's value.",
+        tool=tool,
+        presses=("start", "stop", "add the log to the note"),
+    )
+
+
 STEPS = (
     # --- where things stand -------------------------------------------
     Step(
@@ -1068,6 +1152,7 @@ STEPS = (
         for step in (_plug_in_female(body, connector), _check_female(body, connector))
     ),
     _females_together(),
+    _bridge_the_series_resistors(),
     *(
         Step(
             f"mount and plug in {body}",
