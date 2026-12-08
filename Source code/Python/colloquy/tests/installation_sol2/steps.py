@@ -914,6 +914,71 @@ def _bridge_the_series_resistors():
     )
 
 
+MALES = ("male1", "male2")
+# A male's four light sensors, as `test teensy` names them.
+MALE_SENSORS = ("A", "B", "C", "D")
+
+
+def _check_male(body):
+    """2026-12-08: both males mounted and plugged in (servo and NeoPixels)
+    together. Each is checked on his own, as the females were: servo and
+    origin, his NeoPixel line, his four light sensors."""
+    u2d2 = page(f"drivers/u2d2/{body}", f"drivers > u2d2 > {body}")
+    own = page(f"drivers/{body}", f"drivers > {body}")
+    other = MALES[1 - MALES.index(body)]
+    sensors = ", ".join(f"`light sensor {body} {s}`" for s in MALE_SENSORS)
+    damaged_body, damaged_sensor, connector, pin = DAMAGED_LINE
+    damaged = (
+        f"\n\n**Sensor {damaged_sensor} still while B-D move**: that is the "
+        f"line past `{DAMAGED_LOAD}`'s torn pad, whose via may have lifted. "
+        f"Do the wire check in 'mount and plug in {body}' (harness out, "
+        f"`{connector}` pin {pin} to pin {A_J3_5V_PIN}, then to pin "
+        f"{A_J3_GND_PIN}) if it was not done there, and write which it was."
+        if body == damaged_body else ""
+    )
+    return Step(
+        f"check {body}",
+        "the bodies",
+        f"Everything {body} does, on {body} alone; the power stays on. "
+        f"{other} is plugged in too, so watch that only {body} answers each "
+        "press.\n\n"
+        f"**His servo, and his origin.** His `dxl origin` has never been "
+        f"measured (it reads 0 until it is). On {u2d2}: `init hardware` "
+        "answers without an error, and `temperature` and `position` each "
+        "read a number. If the bus is not open: pick the U2D2's lead under "
+        f"`com port` on {page('drivers/u2d2', 'drivers > u2d2')}, or `the "
+        f"motors are back` on {MOTORS}. Then: `torque enabled` to 0 on "
+        f"{u2d2}, turn him by hand to where he should call zero in the "
+        f"room, press `set current position as dxl origin` on {own}, then "
+        f"`init hardware` again (torque on, he holds there). Only then a "
+        f"small move: `angle` to 10 on {own}, he turns 10 degrees and "
+        "stops; back to 0. Write his origin's reading in the note.\n\n"
+        f"**His NeoPixels**, his ring among them on one line. Press `test "
+        f"teensy: light {body}'s NeoPixels` below: every pixel on the line "
+        "dim white (`test teensy: last press` says how many), then dark. Then `test teensy: the NeoPixels lit` or `test teensy: "
+        "the NeoPixels stayed dark`, which says where to look; `hold "
+        f"{body}'s data line high` and `light the next pixel of {body} "
+        "alone` find a break as they did for the females. A stray red or "
+        f"green pixel: write it down - '{BRIDGE_THE_SERIES_RESISTORS}' "
+        "took the 330 R off his line for exactly that. His up-ring on the "
+        "bar is a second line that `teensy_check` does not drive: it stays "
+        "dark here.\n\n"
+        f"**His four light sensors.** Press `test teensy: read the light "
+        "sensors` with the room as it is, then light his sensors with a "
+        "torch (or cover them) and press it again: "
+        f"{sensors} each change clearly, and no female's sensor and none of "
+        f"{other}'s moves more than between two reads with nothing changed. "
+        "One that stays `- unchanged`: write which."
+        + damaged
+        + "\n\nWrite in the note his origin, whether every pixel lit, and "
+        "each sensor's reading at rest and lit. The presses need "
+        "`teensy_check` 6 or later; if `test teensy: firmware` says "
+        f"otherwise, `flash firmware` on {TEST_TEENSY}.",
+        tool="test teensy",
+        presses=_body_presses(body),
+    )
+
+
 STEPS = (
     # --- where things stand -------------------------------------------
     Step(
@@ -1186,6 +1251,7 @@ STEPS = (
             CENTER_LATER[1:],
         )
     ),
+    *(_check_male(body) for body in MALES),
     Step(
         "the bar",
         "the bodies",

@@ -507,6 +507,31 @@ def test_each_female_is_checked_right_after_she_is_plugged_in():
         )
 
 
+def test_both_males_are_checked_once_both_are_plugged_in():
+    """2026-12-08: male1 and male2 mounted and plugged in together, so the
+    next step is checking them, each on his own, before the bar."""
+    last_mounted = steps.KEYS.index("mount and plug in male2")
+    assert steps.KEYS[last_mounted + 1 : last_mounted + 4] == (
+        "check male1", "check male2", "the bar",
+    )
+    for body in steps.MALES:
+        step = steps.STEPS[steps.KEYS.index(f"check {body}")]
+        assert step.tool == "test teensy"
+        assert f"(/app/drivers/u2d2/{body})" in step.text
+        assert "set current position as dxl origin" in step.text
+        assert f"light {body}'s NeoPixels" in step.presses
+        assert "read the light sensors" in step.presses
+        for sensor in steps.MALE_SENSORS:
+            assert f"light sensor {body} {sensor}" in step.text
+        assert not any(
+            body not in press
+            for press in step.presses
+            if press.startswith(("light ", "hold "))
+        )
+    damaged = steps.STEPS[steps.KEYS.index(f"check {steps.DAMAGED_LINE[0]}")]
+    assert steps.DAMAGED_LOAD in damaged.text
+
+
 def test_a_check_step_carries_only_its_own_presses():
     from types import SimpleNamespace
 
