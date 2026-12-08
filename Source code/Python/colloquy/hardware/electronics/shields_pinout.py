@@ -19,7 +19,7 @@ COLOURS = {'mic': '#b34478', 'photo': '#976410', 'tone': '#2864a2',
 
 
 def board_pins(name):
-    board = harness.parse((ROOT / name / (name + '.kicad_pcb')).read_text(encoding='utf-8'))
+    board = harness.parse_file(ROOT / name / (name + '.kicad_pcb'))
     result = {}
     for fp in harness.children(board, 'footprint'):
         ref = harness._property(fp, 'Reference')

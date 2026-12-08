@@ -151,7 +151,7 @@ class Board:
     """The pads, nets and outline this drawing needs, out of one file."""
 
     def __init__(self, path=BOARD):
-        tree = harness.parse(Path(path).read_text(encoding="utf-8"))
+        tree = harness.parse_file(path)
         self.footprints = {}
         self.pads = {}  # ref -> [Pad]
         self.printed = {}  # ref -> bool

@@ -40,7 +40,7 @@ from pathlib import Path
 from xml.sax.saxutils import escape
 
 from colloquy.drivers.audio import BODIES
-from colloquy.hardware.electronics.harness import KICAD, _property, children, parse
+from colloquy.hardware.electronics.harness import KICAD, _property, children, parse_file
 from colloquy.hardware.main_pcb.configuration.table import (
     ANALYSER_SLOT,
     COMPUTING_SLOT,
@@ -171,7 +171,7 @@ def _outline(tree):
 
 
 def _read(path):
-    return parse(Path(path).read_text(encoding="utf-8"))
+    return parse_file(path)
 
 
 class Geometry:

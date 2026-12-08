@@ -31,6 +31,7 @@ cables - female static, male 1 and male 2 - so male2 does have a supply
 from the box, just not on `B-J4`. See NEXT_PCB.md section 5.
 """
 import math
+import re
 from functools import lru_cache
 from pathlib import Path
 
@@ -100,50 +101,47 @@ def parse(text):
     inside a footprint and the file is tab-indented with CRLF line
     endings - both of which a pattern gets wrong quietly.
     """
-    tokens = []
-    index, end = 0, len(text)
-    while index < end:
-        character = text[index]
-        if character in "()":
-            tokens.append(character)
-            index += 1
-        elif character == '"':
-            cursor = index + 1
-            piece = []
-            while cursor < end and text[cursor] != '"':
-                if text[cursor] == "\\":
-                    piece.append(text[cursor + 1])
-                    cursor += 2
-                else:
-                    piece.append(text[cursor])
-                    cursor += 1
-            tokens.append(("".join(piece),))
-            index = cursor + 1
-        elif character.isspace():
-            index += 1
+    # One regex pass and a stack: the character-by-character reader this
+    # replaces took 0.3 s a board, read 8 times a suite run (2026-12-08).
+    top = []
+    stack = [top]
+    for bracket, quoted, atom in _TOKEN.findall(text):
+        if bracket == "(":
+            child = []
+            stack[-1].append(child)
+            stack.append(child)
+        elif bracket == ")":
+            if len(stack) == 1:
+                break
+            stack.pop()
+        elif atom:
+            stack[-1].append(atom)
         else:
-            cursor = index
-            while cursor < end and not text[cursor].isspace() and text[cursor] not in '()"':
-                cursor += 1
-            tokens.append((text[index:cursor],))
-            index = cursor
+            stack[-1].append(_ESCAPE.sub(r"\1", quoted) if "\\" in quoted else quoted)
+    return top[0] if top else []
 
-    def build(position):
-        out = []
-        while position < len(tokens):
-            token = tokens[position]
-            if token == "(":
-                child, position = build(position + 1)
-                out.append(child)
-            elif token == ")":
-                return out, position + 1
-            else:
-                out.append(token[0])
-                position += 1
-        return out, position
 
-    tree, _ = build(0)
-    return tree[0] if tree else []
+# A bracket, a quoted string (a backslash keeps the next character), or a
+# bare atom. An empty string "" is the one token with all three empty.
+_TOKEN = re.compile(r'([()])|"((?:[^"\\]|\\.)*)"|([^\s()"]+)', re.S)
+_ESCAPE = re.compile(r"\\(.)", re.S)
+
+
+def parse_file(path):
+    """`parse` of a board file, read once while it is unchanged.
+
+    The pinout, the shields diagram and the Teensy checks each read the
+    same boards (8 parses a suite run, 2026-12-08). The tree is shared:
+    read it, never change it.
+    """
+    path = Path(path)
+    stat = path.stat()
+    return _parse_file(str(path.resolve()), stat.st_mtime_ns, stat.st_size)
+
+
+@lru_cache(maxsize=8)
+def _parse_file(path, mtime_ns, size):
+    return parse(Path(path).read_text(encoding="utf-8", errors="ignore"))
 
 
 def children(node, name):
