@@ -16,6 +16,7 @@ import pytest
 
 from colloquy.drivers.arduino.boards import Board
 from colloquy.drivers.arduino.flasher import Flasher
+from colloquy.refusal import Refused
 
 MEGA = Board("COM7", "Arduino Mega 2560 (R3)", True, 0x2341, 0x0042, None)
 U2D2 = Board("COM4", "FTDI FT232R - the U2D2 is an FTDI device", False, 0x0403, 0x6001, None)
@@ -220,7 +221,10 @@ def test_a_refused_flash_never_starts_the_thread(flasher):
     flasher.colloquy.hardware.main_pcb.is_mounted = False
     flasher._begin = lambda job: pytest.fail("should not have begun")
 
-    answer = Flasher.flash(flasher)
+    with pytest.raises(Refused) as raised:
+        Flasher.flash(flasher)
 
-    assert answer.startswith("refused:")
-    assert flasher._outcome == answer
+    # Raised, so the press lands on the failed-command page with its
+    # steps; kept as the outcome too, for the node drawn after `back`.
+    assert flasher._outcome == f"refused: {raised.value}"
+    assert [step.label for step in raised.value.steps if step.href] == ["the new PCB is mounted"]

@@ -58,6 +58,8 @@ from datetime import datetime
 from functools import partial
 from time import time
 
+from colloquy.refusal import Refused
+from colloquy import refusal
 from colloquy.base_thread import BaseThread
 from colloquy.ui import leaves
 
@@ -244,10 +246,10 @@ class TestAudioAt12V(BenchBoardLink, BaseThread):
         """
         was_open = self._port_handler is not None and self.port_handler.is_open
         if not was_open:
-            refusal = self._why_not_open()
-            if refusal is not None:
-                self._manual_reply = f"refused: {refusal}"
-                return self._manual_reply
+            reason = self._why_not_open()
+            if reason is not None:
+                self._manual_reply = f"refused: {reason}"
+                raise Refused(reason)
             self.port_handler.open()
             self._read_until(protocol.PROMPT, timeout=8.0)
         self._settle(self.PROMPT_SETTLE)
@@ -306,11 +308,11 @@ class TestAudioAt12V(BenchBoardLink, BaseThread):
         if self.is_started:
             self._outcome = "a pass is already running - let it finish or stop it"
             return self._outcome
-        refusal = self._why_not_measure(supply)
-        if refusal is not None:
-            self._outcome = f"refused: {refusal}"
+        reason = self._why_not_measure(supply)
+        if reason is not None:
+            self._outcome = f"refused: {reason}"
             self.log(self._outcome)
-            return self._outcome
+            raise Refused(reason)
         self._supply = supply
         self.start(started_by=None)
         return f"measuring at {supply}"
@@ -394,16 +396,11 @@ class TestAudioAt12V(BenchBoardLink, BaseThread):
         the installation over.
         """
         chosen = self.params["audio subsystem"]["communication port"]
-        if chosen is None:
-            return "no port chosen - pick Thomas's board under 'com port'"
-
-        available = self.com_port.ports
-        if chosen not in available:
-            return (
-                f"{chosen!r} is not a port on this machine - available: "
-                f"{', '.join(available) or 'none, is the board plugged in?'}"
-                " - pick one under 'com port'"
-            )
+        reason = refusal.bench_port_reason(
+            chosen, self.com_port.ports, "Thomas's board", self.com_port
+        )
+        if reason is not None:
+            return reason
         return None
 
     def _refuse(self, reason):

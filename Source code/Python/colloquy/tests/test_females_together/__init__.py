@@ -27,16 +27,23 @@ named, not allowed to stop the other five.
 **Nothing it does is silent.** A tree command's answer is thrown away
 (`ui/tree.update`) and a thread's errors are drawn only on its own page,
 so a refused or failed start looked like nothing at all from the step
-(2026-12-08). Every press, every servo left out, every change in what the
-Teensy says and every error goes into `log`, drawn on the step, and
-`add the log to the note` puts it in the step's note - the one thing that
-travels from the laptop through git.
+(2026-12-08). A refusal is now raised (`colloquy/refusal.py`), so the
+press lands on a page saying what went wrong and the steps that fix it -
+the bus not open, the motors noted out, the piece running, or not one of
+the six answering (`start` asks them before it starts: that was the
+servo supply on J7). Every press, every servo left out, every change in
+what the Teensy says and every error also goes into `log`, drawn on the
+step, and `add the log to the note` puts it in the step's note - the one
+thing that travels from the laptop through git.
 """
 from collections import deque
 from datetime import datetime
 from time import time
 
+from colloquy import refusal
 from colloquy.base_thread import BaseThread
+from colloquy.drivers.u2d2 import NoServoReply
+from colloquy.refusal import Reason, Refused, Step
 from colloquy.ui import leaves
 
 SET_ORIGINS = "set the six origins here"
@@ -129,31 +136,53 @@ class TestFemalesTogether(BaseThread):
         return females + [female.mirror for female in females]
 
     def _servo_refusal(self):
-        if not self.colloquy.servos_can_be_commanded:
-            return (
-                "the servo bus is not open - pick the U2D2 under 'drivers > "
-                "u2d2 > com port', or 'the motors are back' on 'hardware > "
-                "motors'"
-            )
+        """Why the six may not be commanded now, as a `Reason`, or None."""
+        bus = refusal.servo_bus_refusal(self.colloquy)
+        if bus is not None:
+            return bus
         if self.drivers.is_started:
-            return "the piece is running - stop 'drivers' first"
+            return Reason(
+                "the piece is running - stop 'drivers' first",
+                (refusal.press(self.drivers, "stop", "Stop the piece:"),),
+            )
         for female in self.drivers.females:
             if female.is_started or female.turn_back_and_forth.is_started:
-                return f"{female.name} is being driven - stop her first"
+                return Reason(
+                    f"{female.name} is being driven - stop her first",
+                    (refusal.press(female, "stop", f"Stop {female.name}:"),),
+                )
         return None
+
+    def _refuse(self, press, reason):
+        """Log it, keep it, and raise it for the failed-command page."""
+        self._note(f"{press}: refused: {reason}")
+        if press == SET_ORIGINS:
+            self._origins_said = f"refused: {reason}"
+        raise Refused(reason)
+
+    def _stop_first(self):
+        return Reason(
+            "the sway is running - press 'stop' first",
+            (refusal.press(self, "stop", "Stop the sway:"),),
+        )
 
     def set_the_origins_here(self, request=None):
         if self.is_started:
-            said = "refused: the sway is running - press 'stop' first"
-        else:
-            said = self._servo_refusal()
-            said = f"refused: {said}" if said else self._set_origins()
+            self._refuse(SET_ORIGINS, self._stop_first())
+        reason = self._servo_refusal()
+        if reason is not None:
+            self._refuse(SET_ORIGINS, reason)
+        said, silent = self._set_origins()
         self._origins_said = said
         self._note(f"{SET_ORIGINS}: {said}")
+        if silent and len(silent) == len(self._axes()):
+            self._refuse(SET_ORIGINS, self._none_answered(silent))
         return said
 
     def _set_origins(self):
+        """(what the page says, the axes that did not answer at all)."""
         found = []
+        silent = []
         for axis in self._axes():
             try:
                 axis.dxl.init_hardware()
@@ -162,7 +191,42 @@ class TestFemalesTogether(BaseThread):
                 found.append(f"{axis.name} {position}")
             except Exception as error:  # noqa: BLE001 - one servo must not stop the rest
                 found.append(f"{axis.name} FAILED ({failure(error)})")
-        return "origins kept: " + ", ".join(found)
+                if isinstance(error, NoServoReply):
+                    silent.append(axis)
+        return "origins kept: " + ", ".join(found), silent
+
+    @staticmethod
+    def _none_answered(silent):
+        names = [axis.name for axis in silent]
+        ids = [getattr(axis.dxl, "_id", "?") for axis in silent]
+        return Reason(
+            "not one of the six servos answered (no status packet) - the bus "
+            "is open, so it is their supply, their chain or their ids",
+            refusal.no_servo_reply_steps(names, ids),
+        )
+
+    def _ask_the_six(self):
+        """Raise when not one of the six answers, before anything starts.
+
+        One that answers is enough to go on: the sway leaves the silent
+        ones out and names them in the log. Six silent at once was the
+        servo supply on J7 (2026-12-08), and that started a sway of
+        nothing that looked like a press that did nothing.
+        """
+        silent = []
+        for axis in self._axes():
+            try:
+                axis.dxl.position.read()
+            except NoServoReply:
+                silent.append(axis)
+                continue
+            except Refused:
+                raise
+            except Exception:  # noqa: BLE001 - not silence: setup names it
+                return
+            return
+        if silent:
+            raise Refused(self._none_answered(silent))
 
     # --- start / stop -------------------------------------------------
 
@@ -174,11 +238,18 @@ class TestFemalesTogether(BaseThread):
     def _start(self):
         if self.is_started:
             return "already running"
-        refusal = self._servo_refusal()
-        if refusal is not None:
-            return f"refused: {refusal}"
+        reason = self._servo_refusal()
+        if reason is not None:
+            self._refuse("start", reason)
         if self._shutdown.is_set():
-            return "refused: the installation was stopped (EMERGENCY STOP or shutdown) - restart it"
+            self._refuse("start", Reason(
+                "the installation was stopped (EMERGENCY STOP or shutdown) - restart it",
+                (Step("Restart the server; nothing homes on the way:", "/restart", "restart"),),
+            ))
+        try:
+            self._ask_the_six()
+        except Refused as refused:
+            self._refuse("start", Reason(str(refused), refused.steps))
         # Pressing start again is the deliberate act that clears the last
         # run's errors; they stay in the log.
         for error in self.thread_errors.errors:

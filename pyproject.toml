@@ -38,6 +38,9 @@ files = [
     "Source code/Python/colloquy/drivers/angle",
     "Source code/Python/colloquy/repository",
     "Source code/Python/colloquy/drivers/arduino/boards.py",
+    # A refusal and its steps: sentences and hrefs, where a step's link
+    # text and its address are two strings that read alike.
+    "Source code/Python/colloquy/refusal.py",
     "Source code/Python/colloquy/scenario_browser/rendering.py",
     # The audio table: body names in, pitches and band indices out, and
     # every one of its confusions is a real one - a pitch is not a band

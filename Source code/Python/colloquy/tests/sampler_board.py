@@ -36,6 +36,8 @@ from time import time
 
 import serial
 
+from colloquy.refusal import Reason, Refused
+from colloquy import refusal
 from colloquy.drivers.arduino.flasher.base import SketchFlasher
 
 from . import sampler_sketch
@@ -158,13 +160,19 @@ class SamplerBoard:
                 f"{self.name} is running and holding the lead - "
                 + self.board_verdict
             )
-        refusal = self._why_not_open()
-        if refusal is not None:
-            return f"refused: {refusal}"
+        reason = self._why_not_open()
+        if reason is not None:
+            raise Refused(reason)
         try:
             return self.handshake()
         except serial.SerialException as error:
-            return f"could not open the lead - {error}"
+            raise Refused(Reason(
+                f"could not open the lead - {error}",
+                refusal.held_port_steps(
+                    getattr(getattr(self, "com_port", None), "chosen", None) or "the lead",
+                    refusal.href_of(getattr(self, "com_port", None)),
+                ),
+            )) from error
 
     # --- the page ---------------------------------------------------------
 

@@ -9,6 +9,7 @@ from colloquy.base import Base
 from colloquy.drivers.arduino.errors import ArduinoError
 from colloquy.hardware.pcb_files import catalog, gerbers, kicad_projects, orders
 from colloquy.server2 import local_files, standby, test_results, updates
+from colloquy.refusal import Refused
 from colloquy.server2.remedies import remedy_html
 from colloquy.ui.tree import CommandFailed
 from wsgiref.simple_server import WSGIRequestHandler
@@ -346,12 +347,17 @@ class WSGI2(ConsoleTree, Base):
         status = "200 OK"
         headers = [("Content-Type", "text/html; charset=utf-8")]
 
+        # A refusal is not a fault: the sentence is the news, and its
+        # class name would only be noise above it (colloquy/refusal.py).
+        refusal = isinstance(error, Refused)
+        failed = "was refused" if refusal else "failed"
+
         doc, tag, text = Doc().tagtext()
         with tag("div"):
             with tag("strong"):
-                text(f"{command} failed." if command else "That did not work.")
+                text(f"{command} {failed}." if command else "That did not work.")
         with tag("div"):
-            text(f"{type(error).__name__}: {error}")
+            text(str(error) if refusal else f"{type(error).__name__}: {error}")
         with tag("div"):
             text(
                 "The installation is still running and this page is still "

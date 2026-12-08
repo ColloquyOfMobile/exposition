@@ -6,6 +6,10 @@ called unbound on duck-typed doubles.
 """
 from types import SimpleNamespace
 
+import pytest
+
+from colloquy.refusal import Refused
+
 from colloquy.tests.installation_sol2 import TOOL_PRESSES, steps
 from colloquy.tests.test_females_together import (
     ADD_LOG,
@@ -58,13 +62,29 @@ def fake(bus_open=True):
     teensy.light_the_females = lambda lit: teensy.said.append(lit)
     node = SimpleNamespace(
         is_started=False,
-        colloquy=SimpleNamespace(servos_can_be_commanded=bus_open),
+        colloquy=SimpleNamespace(
+            servos_can_be_commanded=bus_open,
+            hardware=SimpleNamespace(
+                main_pcb=SimpleNamespace(is_mounted=True),
+                motors=SimpleNamespace(
+                    is_plugged_in=True, were_unplugged_this_run=False, unplugged_at=""
+                ),
+            ),
+            drivers=SimpleNamespace(
+                u2d2=SimpleNamespace(port_name=None, remembered_port=None)
+            ),
+            is_simulated=False,
+        ),
         drivers=SimpleNamespace(is_started=False, females=[]),
         _teensy=teensy,
         _axes=lambda: females + mirrors,
         _origins_said=None,
         _set_origins=lambda: Together._set_origins(node),
         _servo_refusal=lambda: Together._servo_refusal(node),
+        _refuse=lambda press, reason: Together._refuse(node, press, reason),
+        _stop_first=lambda: Together._stop_first(node),
+        _none_answered=Together._none_answered,
+        _ask_the_six=lambda: Together._ask_the_six(node),
         _turn_to_ends=lambda: Together._turn_to_ends(node),
         _arrived=lambda: Together._arrived(node),
         _blink=lambda lit: Together._blink(node, lit),
@@ -101,9 +121,12 @@ def test_each_of_the_six_is_initialised_before_its_origin_is_read():
 def test_no_origin_is_set_without_the_bus():
     node, axes, log, _ = fake(bus_open=False)
 
-    said = Together.set_the_origins_here(node)
+    with pytest.raises(Refused) as raised:
+        Together.set_the_origins_here(node)
 
-    assert said.startswith("refused")
+    assert "servo bus is not open" in str(raised.value)
+    assert raised.value.steps
+    assert node._origins_said.startswith("refused")
     assert log == []
 
 
@@ -160,10 +183,10 @@ def test_a_refused_start_is_written_in_the_log():
     node.thread_errors = SimpleNamespace(errors=[], clear=lambda: None)
     node._start = lambda: Together._start(node)
 
-    said = Together.start_command(node)
+    with pytest.raises(Refused) as raised:
+        Together.start_command(node)
 
-    assert said.startswith("refused")
-    assert node.lines == [f"start: {said}"]
+    assert node.lines == [f"start: refused: {raised.value}"]
 
 
 def test_the_log_press_appends_the_log_to_the_steps_note():
@@ -213,3 +236,67 @@ def test_the_first_teensy_answer_is_logged_even_when_it_took():
     Together.loop(node)
 
     assert [line for line in node.lines if line.startswith("teensy")] == ["teensy: took it"]
+
+
+# --- 2026-12-08, 10:06: the servo supply on J7 off, so all six silent ----
+
+
+def silence(axes):
+    from colloquy.drivers.u2d2 import NoServoReply
+
+    def mute(name):
+        def read():
+            raise NoServoReply(f"{name} did not answer - There is no status packet")
+        return read
+
+    for axis in axes:
+        axis.dxl.position = SimpleNamespace(read=mute(axis.name))
+        axis.dxl.init_hardware = mute(axis.name)
+
+
+def test_six_silent_servos_refuse_the_start_with_the_supply_first():
+    from threading import Event
+
+    node, axes, _, _ = fake()
+    silence(axes)
+    started = []
+    node._shutdown = Event()
+    node.thread_errors = SimpleNamespace(errors=[], clear=lambda: None)
+    node.start = lambda started_by=None: started.append(True)
+    node._start = lambda: Together._start(node)
+
+    with pytest.raises(Refused) as raised:
+        Together.start_command(node)
+
+    assert started == []  # refused before any thread, not a sway of nothing
+    assert "not one of the six" in str(raised.value)
+    assert "J7" in raised.value.steps[0].text
+    assert "mirror3" in raised.value.steps[1].text
+    assert node.lines[-1].startswith("start: refused: not one of the six")
+
+
+def test_one_servo_answering_is_enough_to_start():
+    from threading import Event
+
+    node, axes, _, _ = fake()
+    silence(axes[1:])
+    started = []
+    node._shutdown = Event()
+    node.thread_errors = SimpleNamespace(errors=[], clear=lambda: None)
+    node.start = lambda started_by=None: started.append(True)
+
+    assert Together._start(node) == "started"
+    assert started == [True]
+
+
+def test_six_silent_servos_refuse_the_origins_but_keep_what_was_found():
+    node, axes, _, _ = fake()
+    silence(axes)
+
+    with pytest.raises(Refused) as raised:
+        Together.set_the_origins_here(node)
+
+    assert "J7" in raised.value.steps[0].text
+    assert node._origins_said.startswith("refused: not one of the six")
+    assert any("FAILED" in line for line in node.lines)
+    assert [axis.origin for axis in axes] == [None] * 6

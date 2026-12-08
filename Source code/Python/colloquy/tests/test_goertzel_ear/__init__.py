@@ -93,6 +93,8 @@ from time import time
 
 import serial
 
+from colloquy.refusal import Refused
+from colloquy import refusal
 from colloquy.base_thread import BaseThread
 from colloquy.ui import leaves
 from colloquy.ui.graph_view import GraphView
@@ -251,6 +253,14 @@ class TestGoertzelEar(SamplerBoard, BaseThread):
 
     # --- the line ---------------------------------------------------------
 
+    def start_command(self, request=None):
+        """Refused on the page, before the thread: `setup` only ever kept
+        a lead's refusal as an outcome (colloquy/refusal.py)."""
+        reason = self._why_not_open()
+        if reason is not None:
+            raise Refused(reason)
+        return super().start_command()
+
     def _why_not_open(self):
         """Why talking to the board would fail, or None.
 
@@ -260,16 +270,11 @@ class TestGoertzelEar(SamplerBoard, BaseThread):
         port nobody recognises.
         """
         chosen = self.params[EarComPort.params_section]["communication port"]
-        if chosen is None:
-            return "no port chosen - pick the sampler board under 'com port'"
-
-        available = self.com_port.ports
-        if chosen not in available:
-            return (
-                f"{chosen!r} is not a port on this machine - available: "
-                f"{', '.join(available) or 'none, is the board plugged in?'}"
-                " - pick one under 'com port'"
-            )
+        reason = refusal.bench_port_reason(
+            chosen, self.com_port.ports, "the sampler board", self.com_port
+        )
+        if reason is not None:
+            return reason
         return None
 
     def _why_no_sound(self):

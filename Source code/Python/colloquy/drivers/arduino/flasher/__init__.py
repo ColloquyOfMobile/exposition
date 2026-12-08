@@ -38,6 +38,7 @@ stays here is what is true of *this* board and no other:
   board is caught there and nowhere else.
 """
 
+from colloquy import refusal
 from colloquy.ui import leaves
 
 from .. import firmware
@@ -98,10 +99,7 @@ class Flasher(SketchFlasher):
         of anything makes every question about ports moot.
         """
         if not self.colloquy.hardware.main_pcb.is_mounted:
-            return (
-                "the main PCB is noted as unmounted, so the board is not on "
-                "the end of anything - put it back first"
-            )
+            return refusal.main_pcb_out()
         return None
 
     # --- the link, which is what makes the check possible -----------------

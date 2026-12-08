@@ -17,6 +17,8 @@ from types import SimpleNamespace
 
 import pytest
 
+from colloquy.refusal import Refused
+
 from colloquy.tests.test_audio_at_12v import (
     SUPPLIES,
     _decibels,
@@ -357,10 +359,10 @@ def test_the_refusal_stops_the_pass_rather_than_only_reporting_it():
         double, supply
     )
 
-    outcome = SupplyTest._measure(double, "12 V")
+    with pytest.raises(Refused) as raised:
+        SupplyTest._measure(double, "12 V")
 
-    assert outcome.startswith("refused: ")
-    assert double._outcome == outcome
+    assert double._outcome == f"refused: {raised.value}"
     assert double._supply is None
 
 

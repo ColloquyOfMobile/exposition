@@ -33,6 +33,7 @@ import serial
 
 from colloquy.base import Base
 from colloquy.base_thread import BaseThread
+from colloquy.refusal import Refused
 from colloquy.ui import leaves
 from colloquy.ui.graph_view import Columns, GraphView
 
@@ -151,6 +152,14 @@ class SensorRecording(BaseThread):
     """`start`: record the eleven light sensors for DURATION seconds."""
 
     scenario_names = ("light-sensor-recording",)
+
+    def start_command(self, request=None):
+        """Refused on the page, before the thread: `setup` only ever kept
+        its refusal as an outcome (colloquy/refusal.py)."""
+        reason = self.teensy.recording_refusal()
+        if reason is not None:
+            raise Refused(reason)
+        return super().start_command()
 
     def __init__(self, owner):
         super().__init__(owner=owner)

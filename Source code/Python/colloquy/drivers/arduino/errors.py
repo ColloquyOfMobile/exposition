@@ -17,10 +17,16 @@ nobody expected, is fixed by standing up - and telling the two apart by
 matching on the prose of the message would break the first time somebody
 reworded it.
 """
+from colloquy.refusal import Refused
 
 
 class ArduinoError(RuntimeError):
     """The link is not usable, and nothing that follows will work."""
+
+
+class ArduinoPortRefused(ArduinoError, Refused):
+    """No lead named, or the named one is not on this machine: carries
+    the steps to the picker (colloquy/refusal.py)."""
 
 
 class FirmwareTooOld(ArduinoError):

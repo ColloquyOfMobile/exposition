@@ -35,7 +35,9 @@ and may provide `_extra_refusals()`, `_release_the_link()`,
 
 from time import time
 
+from colloquy import refusal
 from colloquy.base_thread import BaseThread
+from colloquy.refusal import Reason, Refused
 from colloquy.ui import leaves
 
 from .. import boards
@@ -165,25 +167,41 @@ class SketchFlasher(BaseThread):
             return extra
 
         port = self.port
-        if not port:
-            return "no port chosen - pick the board under 'com port' first"
-
         found = {board.device: board for board in boards.detect()}
+        labels = [board.label for board in found.values()]
+        picker = refusal.href_of(getattr(getattr(self, "owner", None), "com_port", None))
+        if not port:
+            return Reason(
+                "no port chosen - pick the board under 'com port' first",
+                refusal.port_steps(None, labels, "the board", picker),
+            )
+
         if port not in found:
             available = ", ".join(sorted(found)) or "none, is the USB lead in?"
-            return f"{port!r} is not a port on this machine - available: {available}"
+            return Reason(
+                f"{port!r} is not a port on this machine - available: {available}",
+                refusal.port_steps(port, labels, "the board", picker),
+            )
 
         wrong_kind = self._wrong_kind_of_board(found[port])
         if wrong_kind is not None:
-            return wrong_kind
+            return Reason(
+                wrong_kind,
+                refusal.wrong_board_steps(port, found[port].name, "the board", picker),
+            )
 
         busy = self._threads_in_the_way()
         if busy:
             names = ", ".join(sorted(thread.name for thread in busy))
-            return (
+            return Reason(
                 f"{names} still running - the board spends twenty seconds "
                 "in its bootloader and answers nothing while it does. Stop "
-                "it first."
+                "it first.",
+                tuple(
+                    refusal.press(thread, "stop", f"Stop {thread.name}:")
+                    for thread in sorted(busy, key=lambda thread: thread.name)
+                )
+                + (refusal.Step("Then press 'flash the board' again."),),
             )
 
         return None
@@ -224,11 +242,13 @@ class SketchFlasher(BaseThread):
 
     def flash(self, request=None):
         """Build the sketch and put it on the board."""
-        refusal = self._why_not_flash()
-        if refusal is not None:
-            self._outcome = f"refused: {refusal}"
+        reason = self._why_not_flash()
+        if reason is not None:
+            # Kept as the outcome as well: the page it raises to is left
+            # with `back`, and this is what stays drawn after.
+            self._outcome = f"refused: {reason}"
             self._detail = None
-            return self._outcome
+            raise Refused(reason)
         return self._begin(("flash", self.port))
 
     def _begin(self, job):
@@ -243,7 +263,7 @@ class SketchFlasher(BaseThread):
         except ToolchainError as error:
             self._outcome = f"refused: {error}"
             self._detail = None
-            return self._outcome
+            raise Refused(error) from error
 
         self._job = job
         self._outcome = None
@@ -384,8 +404,8 @@ class SketchFlasher(BaseThread):
 
         self._extra_readings(leaf)
 
-        refusal = self._why_not_flash()
-        leaf("can flash", "yes" if refusal is None else f"no - {refusal}")
+        reason = self._why_not_flash()
+        leaf("can flash", "yes" if reason is None else f"no - {reason}")
 
         if self.is_started:
             leaf("running", f"for {time() - (self._started or time()):.0f}s")

@@ -8,6 +8,10 @@ from threading import Event
 from time import monotonic
 from types import SimpleNamespace
 
+import pytest
+
+from colloquy.refusal import Refused
+
 from colloquy.drivers.arduino import boards
 from colloquy.tests.test_teensy import TeensyFlasher, checks, sketch
 from colloquy.tests.test_teensy import TestTeensy as TeensyTest
@@ -288,8 +292,11 @@ def test_the_page_renders_with_nothing_plugged_in(monkeypatch):
     assert "MEGA 5V lit" in states["backplane power leds"]["value"]
     assert "the LED blinked" not in node.snapshot_children
     assert "hold TONE 1" not in node.snapshot_children
-    assert node.ask_the_board().startswith("refused")
-    assert node.light_the_tone_leds().startswith("refused")
+    with pytest.raises(Refused, match="no port chosen") as raised:
+        node.ask_the_board()
+    assert [step.label for step in raised.value.steps if step.href] == ["com port"]
+    with pytest.raises(Refused, match="refused: no port chosen"):
+        node.light_the_tone_leds()
 
 
 def test_after_the_chase_the_person_answers_and_can_hold_a_slot(monkeypatch):
@@ -424,8 +431,12 @@ def test_an_older_sketch_is_told_to_be_flashed(monkeypatch):
     port.write = lambda data: port.replies.append("error commands: ? | e <text> | b | l [0-5]")
     node = talking_node(monkeypatch, port)
 
-    assert "flash firmware" in node["read the light sensors"]()
-    assert "flash firmware" in node["light female2's NeoPixels"]()
+    with pytest.raises(Refused, match="flash firmware"):
+        node["read the light sensors"]()
+    with pytest.raises(Refused, match="flash firmware") as raised:
+        node["light female2's NeoPixels"]()
+    linked = [step.label for step in raised.value.steps if step.href]
+    assert linked[0] == "flash the board on tests > manual tests > test teensy > flash firmware"
 
 
 def test_a_refused_press_is_shown_on_the_page(monkeypatch):
@@ -436,7 +447,8 @@ def test_a_refused_press_is_shown_on_the_page(monkeypatch):
     port.write = lambda data: port.replies.append("error commands: ? | e <text> | b | l [0-5]")
     node = talking_node(monkeypatch, port)
 
-    node["light female1's NeoPixels"]()
+    with pytest.raises(Refused):
+        node["light female1's NeoPixels"]()
 
     shown = node._snapshot_if_opened(())["last press"]["value"]
     assert shown.startswith("light female1's NeoPixels (")

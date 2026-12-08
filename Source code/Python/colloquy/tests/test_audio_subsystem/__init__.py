@@ -5,6 +5,8 @@ from datetime import datetime
 from functools import partial
 from time import time
 
+from colloquy.refusal import Refused
+from colloquy import refusal
 from colloquy.base_thread import BaseThread
 from colloquy.ui import leaves
 
@@ -216,10 +218,10 @@ class TestAudioSubsystem(BenchBoardLink, BaseThread):
             # `SerialException: could not open port 'COM5'` out of a
             # request, which the server read as a crash worth stopping
             # the installation over.
-            refusal = self._why_not_open()
-            if refusal is not None:
-                self._manual_reply = f"refused: {refusal}"
-                return self._manual_reply
+            reason = self._why_not_open()
+            if reason is not None:
+                self._manual_reply = f"refused: {reason}"
+                raise Refused(reason)
             self.port_handler.open()
             self._read_until(protocol.PROMPT, timeout=8.0)
         self._settle(self.PROMPT_SETTLE)
@@ -309,16 +311,11 @@ class TestAudioSubsystem(BenchBoardLink, BaseThread):
         so say what is stored and what is actually on the machine instead.
         """
         chosen = self.params["audio subsystem"]["communication port"]
-        if chosen is None:
-            return "no port chosen - pick Thomas's board under 'com port'"
-
-        available = self.com_port.ports
-        if chosen not in available:
-            return (
-                f"{chosen!r} is not a port on this machine - available: "
-                f"{', '.join(available) or 'none, is the board plugged in?'}"
-                " - pick one under 'com port'"
-            )
+        reason = refusal.bench_port_reason(
+            chosen, self.com_port.ports, "Thomas's board", self.com_port
+        )
+        if reason is not None:
+            return reason
         return None
 
     def _refuse(self, reason):

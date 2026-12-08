@@ -19,6 +19,8 @@ from types import SimpleNamespace
 
 import pytest
 
+from colloquy.refusal import Refused
+
 from colloquy.tests import sampler_sketch
 from colloquy.tests.sampler_board import SamplerBoard, SamplerFlasher
 
@@ -233,10 +235,10 @@ def test_a_running_test_is_told_what_is_already_known():
 def test_the_press_refuses_for_the_same_reasons_a_run_does():
     host = Host(FakePort(), refusal="no port chosen - pick one under 'com port'")
 
-    said = host.ask_the_board()
+    with pytest.raises(Refused) as raised:
+        host.ask_the_board()
 
-    assert said.startswith("refused:")
-    assert "com port" in said
+    assert "com port" in str(raised.value)
 
 
 def test_a_port_that_will_not_open_is_a_sentence_not_a_traceback():
@@ -246,10 +248,13 @@ def test_a_port_that_will_not_open_is_a_sentence_not_a_traceback():
         def open(self):
             raise serial.SerialException("could not open port 'COM9'")
 
-    said = Host(Broken()).ask_the_board()
+    with pytest.raises(Refused) as raised:
+        Host(Broken()).ask_the_board()
 
+    said = str(raised.value)
     assert "could not open the lead" in said
     assert "COM9" in said
+    assert "Serial Monitor" in raised.value.steps[0].text
 
 
 # --- the readings --------------------------------------------------------

@@ -37,6 +37,7 @@ import serial
 from colloquy.drivers.arduino import boards
 from colloquy.drivers.arduino.errors import FirmwareTooOld, flash_firmware_offer_html
 from colloquy.drivers.u2d2 import NoServoPort
+from colloquy.refusal import Refused
 
 # pyserial names the port when an *open* fails ("could not open port
 # 'COM5': ..."). It does not when a read or a write fails on a handle it
@@ -49,7 +50,13 @@ def remedy_html(error):
 
     None is the ordinary answer and not a failure: most commands that
     raise have said everything there is to say in the message.
+
+    A `Refused` carries its own steps, worked out where the facts were
+    (colloquy/refusal.py), so it comes first and is drawn as it is.
     """
+    if isinstance(error, Refused) and error.steps:
+        return error.steps_html()
+
     if isinstance(error, FirmwareTooOld):
         return flash_firmware_offer_html()
 

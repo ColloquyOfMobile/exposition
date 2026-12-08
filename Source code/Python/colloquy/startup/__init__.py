@@ -28,6 +28,7 @@ a sentence for a fault that needs hands (a lead that is out, a servo that
 is not answering). The second kind says which one and what to do, and
 that is as far as software can take it.
 """
+from colloquy.refusal import Refused
 from colloquy.base import Base
 from colloquy.drivers.arduino.errors import flash_firmware_offer_html
 from colloquy.ui import leaves
@@ -116,6 +117,7 @@ class Startup(Base):
                 "Check the USB lead and which COM port the board is on "
                 "(drivers > arduino > com port), then restart."
             ),
+            remedy_html=_steps_of(error),
         )
 
     def servo_bus_failed(self, error):
@@ -128,6 +130,7 @@ class Startup(Base):
                 "Check the U2D2's USB lead and its COM port, then restart. "
                 "Nothing was left with torque enabled."
             ),
+            remedy_html=_steps_of(error),
         )
 
     def servo_failed(self, body_name, dxl, error):
@@ -147,6 +150,7 @@ class Startup(Base):
                 f"Check {body_name}'s daisy-chain lead and its power, and "
                 "that its id is the one it should be. Then restart."
             ),
+            remedy_html=_steps_of(error),
         )
 
     # --- the page ----------------------------------------------------------
@@ -186,3 +190,11 @@ class Startup(Base):
                     path, f"{problem.key}: what to do", problem.remedy_html
                 )
         return states
+
+
+def _steps_of(error):
+    """A `Refused`'s steps as the page draws them, or None: the same way
+    out the failed-command page offers (colloquy/refusal.py)."""
+    if isinstance(error, Refused) and error.steps:
+        return error.steps_html()
+    return None

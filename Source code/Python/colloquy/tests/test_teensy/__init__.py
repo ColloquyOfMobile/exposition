@@ -49,10 +49,12 @@ from time import monotonic, sleep, time
 
 import serial
 
+from colloquy import refusal
 from colloquy.base_thread import BaseThread
 from colloquy.drivers.arduino import boards
 from colloquy.drivers.audio import BODIES
 from colloquy.drivers.arduino.flasher.base import SketchFlasher
+from colloquy.refusal import Reason, Refused
 from colloquy.ui import leaves
 
 from ..bench_com_port import BenchComPort
@@ -273,21 +275,57 @@ class TestTeensy(BaseThread):
     # --- the lead ---------------------------------------------------------
 
     def _why_not_open(self):
-        """Why talking to the Teensy would fail, or None."""
+        """Why talking to the Teensy would fail, as a `Reason` carrying
+        the steps out of it, or None."""
         chosen = self.com_port.chosen
-        if chosen is None:
-            return "no port chosen - pick the Teensy under 'com port'"
         found = {board.device: board for board in boards.detect()}
+        labels = [board.label for board in found.values()]
+        picker = refusal.href_of(self.com_port)
+        if chosen is None:
+            return Reason(
+                "no port chosen - pick the Teensy under 'com port'",
+                refusal.port_steps(None, labels, "the Teensy", picker),
+            )
         if chosen not in found:
             available = ", ".join(sorted(found)) or "none, is the Teensy plugged in?"
-            return (
+            return Reason(
                 f"{chosen!r} is not a port on this machine - available: "
                 f"{available}. A Teensy with no COM port is running a sketch "
-                "without USB serial: see this test's description"
+                "without USB serial: see this test's description",
+                refusal.port_steps(chosen, labels, "the Teensy", picker)
+                + (
+                    refusal.Step(
+                        "No Teensy listed at all, with its lead in: it runs a "
+                        "sketch without USB serial. Press its white button once "
+                        "and flash teensy_check from the Arduino IDE (Tools > "
+                        "Port, the 'teensy' ports)."
+                    ),
+                ),
             )
         if not found[chosen].is_teensy:
-            return f"{chosen} is {found[chosen].name}, not a Teensy"
+            return Reason(
+                f"{chosen} is {found[chosen].name}, not a Teensy",
+                refusal.wrong_board_steps(
+                    chosen, found[chosen].name, "the Teensy", picker
+                ),
+            )
         return None
+
+    def _lead_failed(self, error):
+        """A lead that would not open, as a `Reason` with its steps."""
+        chosen = self.com_port.chosen
+        return Reason(
+            f"could not open the lead - {error}",
+            refusal.held_port_steps(chosen, refusal.href_of(self.com_port)),
+        )
+
+    def start_command(self, request=None):
+        """Refused up front, on the page: a refusal found by `setup` was
+        only ever an outcome nobody had asked to see."""
+        reason = self._refusal()
+        if reason is not None:
+            raise Refused(reason)
+        return super().start_command()
 
     def _open(self):
         handler = serial.Serial(
@@ -361,9 +399,10 @@ class TestTeensy(BaseThread):
 
     def _refusal(self):
         if self._recorder.is_started:
-            return (
+            return Reason(
                 "the light sensors are being recorded - wait, or press "
-                f"'stop' under '{self._recorder.name}'"
+                f"'stop' under '{self._recorder.name}'",
+                (refusal.press(self._recorder, "stop", "Stop the recording:"),),
             )
         return self.recording_refusal()
 
@@ -372,24 +411,33 @@ class TestTeensy(BaseThread):
         `_refusal` asks but the recorder itself, which is running when it
         asks."""
         if self.is_started:
-            return "the check is running - wait for it"
+            return Reason(
+                "the check is running - wait for it",
+                (refusal.Step("It takes a few seconds; then press again."),),
+            )
         if self._flasher.is_started:
-            return "the flasher is running - wait for it"
+            return Reason(
+                "the flasher is running - wait for it",
+                (refusal.Step(
+                    "Wait for its outcome, then press again:",
+                    refusal.href_of(self._flasher), "flash firmware",
+                ),),
+            )
         return self._why_not_open()
 
     def ask_the_board(self, request=None):
-        refusal = self._refusal()
-        if refusal is not None:
-            return f"refused: {refusal}"
+        reason = self._refusal()
+        if reason is not None:
+            raise Refused(reason)
         try:
             return self.handshake()
         except serial.SerialException as error:
-            return f"could not open the lead - {error}"
+            raise Refused(self._lead_failed(error)) from error
 
     def blink_the_led(self, request=None):
-        refusal = self._refusal()
-        if refusal is not None:
-            return f"refused: {refusal}"
+        reason = self._refusal()
+        if reason is not None:
+            raise Refused(reason)
         try:
             handler = self._open()
             try:
@@ -397,9 +445,9 @@ class TestTeensy(BaseThread):
             finally:
                 handler.close()
         except serial.SerialException as error:
-            return f"could not open the lead - {error}"
+            raise Refused(self._lead_failed(error)) from error
         if said != "blink fast":
-            return f"the board did not take the command - it said {said!r}"
+            raise Refused(self._not_taken(said, "b"))
         self._blinked_at = time()
         self._led_seen = None
         return self._led_instruction()
@@ -407,9 +455,9 @@ class TestTeensy(BaseThread):
     def _exchange(self, command):
         """One command to the board: (what it said, None), or (None, the
         page's line saying why nothing was said)."""
-        refusal = self._refusal()
-        if refusal is not None:
-            return None, f"refused: {refusal}"
+        reason = self._refusal()
+        if reason is not None:
+            return None, Reason(f"refused: {reason}", getattr(reason, "steps", ()))
         try:
             handler = self._open()
             try:
@@ -417,7 +465,7 @@ class TestTeensy(BaseThread):
             finally:
                 handler.close()
         except serial.SerialException as error:
-            return None, f"could not open the lead - {error}"
+            return None, self._lead_failed(error)
 
     def _send(self, command, expected):
         """One command to the board; None if it took, else the page's line."""
@@ -428,17 +476,25 @@ class TestTeensy(BaseThread):
             return self._not_taken(said, command)
         return None
 
-    @staticmethod
-    def _not_taken(said, command):
-        return (
+    def _not_taken(self, said, command):
+        """An answer that is not the one this command gets: an older
+        teensy_check, which this page can replace."""
+        return Reason(
             f"the board did not take the command - it said {said!r}. If "
             f"that lists no '{command.split()[0]}', it runs an older "
-            "teensy_check: press 'flash firmware'"
+            "teensy_check: press 'flash firmware'",
+            refusal.teensy_old_firmware_steps(self._flasher, self, "the same press"),
         )
 
     def _recorded(self, key, command):
         def press(request=None):
-            said = command()
+            try:
+                said = command()
+            except Refused as refused:
+                # Kept as well as raised: the page it raises to is left
+                # with `back`, and this is what stays drawn after.
+                self._last_press = (key, f"refused: {refused}", time())
+                raise
             self._last_press = (key, said, time())
             return said
 
@@ -455,7 +511,7 @@ class TestTeensy(BaseThread):
         def hold(request=None):
             failed = self._send(f"d {number}", f"data {number} high")
             if failed is not None:
-                return failed
+                raise Refused(failed)
             self._data_held = (body, time())
             self._ring = None
             return self._data_reading()
@@ -468,7 +524,7 @@ class TestTeensy(BaseThread):
             k = self._pixel_cursor.get(body, 0) % count + 1
             failed = self._send(f"p {number} {k}", f"pixel {number} {k}")
             if failed is not None:
-                return failed
+                raise Refused(failed)
             self._pixel_cursor[body] = k
             self._pixel_alone = (body, k, time())
             self._ring = None
@@ -519,7 +575,7 @@ class TestTeensy(BaseThread):
         def light(request=None):
             failed = self._send(f"p {number}", f"pixels {number}")
             if failed is not None:
-                return failed
+                raise Refused(failed)
             self._ring = (body, time())
             self._ring_seen = None
             return self._ring_instruction()
@@ -538,7 +594,7 @@ class TestTeensy(BaseThread):
     def rings_off(self, request=None):
         failed = self._send("p 0", "pixels off")
         if failed is not None:
-            return failed
+            raise Refused(failed)
         self._data_held = None
         self._pixel_cursor = {}
         self._pixel_alone = None
@@ -556,10 +612,10 @@ class TestTeensy(BaseThread):
     def read_the_light_sensors(self, request=None):
         said, failed = self._exchange("s")
         if failed is not None:
-            return failed
+            raise Refused(failed)
         counts = sketch.parse_sensors(said)
         if counts is None:
-            return self._not_taken(said, "s")
+            raise Refused(self._not_taken(said, "s"))
         self._sensor_reads = (self._sensor_reads + [(time(), counts)])[-2:]
         return "read - see 'light sensor' below; read again after changing its light"
 
@@ -620,7 +676,7 @@ class TestTeensy(BaseThread):
     def light_the_tone_leds(self, request=None):
         failed = self._send("l", "tone leds")
         if failed is not None:
-            return failed
+            raise Refused(failed)
         self._tones_at = time()
         self._tones_seen = None
         self._held = None
@@ -642,7 +698,7 @@ class TestTeensy(BaseThread):
         def hold(request=None):
             failed = self._send(f"l {slot}", f"tone led {slot}")
             if failed is not None:
-                return failed
+                raise Refused(failed)
             self._held = (slot, time())
             return self._held_reading()
 
@@ -732,9 +788,9 @@ class TestTeensy(BaseThread):
         self._tones_at = None
         self._held = None
 
-        refusal = self._why_not_open()
-        if refusal is not None:
-            self._outcome = f"refused: {refusal}"
+        reason = self._why_not_open()
+        if reason is not None:
+            self._outcome = f"refused: {reason}"
             return
         if self._flasher.is_started:
             self._outcome = "refused: the flasher is running - wait for it"
@@ -906,8 +962,8 @@ class TestTeensy(BaseThread):
         """The check's state and its last run, as (label, text): drawn on
         this page and on a guide's step."""
         found = []
-        refusal = self._why_not_open()
-        found.append(("can talk", "yes" if refusal is None else f"no - {refusal}"))
+        reason = self._why_not_open()
+        found.append(("can talk", "yes" if reason is None else f"no - {reason}"))
         found.append(("firmware", self.board_verdict))
         if self._last_press is not None:
             found.append(("last press", self._last_press_reading()))

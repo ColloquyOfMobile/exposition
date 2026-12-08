@@ -12,6 +12,7 @@ from colloquy.logs import monitor
 from colloquy.ui.console_tree import ConsoleTree
 from colloquy.base import Base
 from colloquy.hardware.pcb_files import catalog
+from colloquy.refusal import Refused
 from colloquy.ui.tree import CommandFailed
 from wsgiref.simple_server import WSGIRequestHandler
 
@@ -264,12 +265,18 @@ class MockWSGI(ConsoleTree, Base):
 
         doc, tag, text = Doc().tagtext()
         with tag("div", name="command failed"):
+            # A refusal's steps were worked out where its facts were, so
+            # they are not the fiction the docstring above warns of.
+            refusal = isinstance(error, Refused)
             with tag("div", name="title"):
-                text(f"{command} failed." if command else "That did not work.")
+                failed = "was refused" if refusal else "failed"
+                text(f"{command} {failed}." if command else "That did not work.")
             with tag("div", name="error"):
-                text(f"{type(error).__name__}: {error}")
+                text(str(error) if refusal else f"{type(error).__name__}: {error}")
             with tag("div", name="reassurance"):
                 text("The server is still running and this page is still here.")
+            if refusal:
+                doc.asis(error.steps_html())
             with tag("div"):
                 with tag("a", href="/" + "/".join((self._root.name,) + node)):
                     text("back")

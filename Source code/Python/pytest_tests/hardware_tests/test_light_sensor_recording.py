@@ -6,6 +6,10 @@ setup/loop/setdown are called by hand against a fake lead.
 """
 from types import SimpleNamespace
 
+import pytest
+
+from colloquy.refusal import Refused
+
 from colloquy.server2 import test_results
 from colloquy.tests.test_teensy import sensor_recording as recording
 from colloquy.tests.test_teensy import sketch
@@ -181,7 +185,8 @@ def test_the_teensys_other_presses_wait_while_it_records(monkeypatch):
     recorder = node["record the light sensors"]
     recorder._thread = SimpleNamespace(is_alive=lambda: True)
 
-    assert "being recorded" in node.ask_the_board()
+    with pytest.raises(Refused, match="being recorded"):
+        node.ask_the_board()
     assert "record the light sensors" in node.snapshot_children
     # A guide is offered only the way out.
     assert node.offered_presses() == ("stop recording the light sensors",)

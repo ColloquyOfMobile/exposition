@@ -4,6 +4,7 @@ import serial.tools.list_ports
 import json
 from time import time
 from threading import Lock
+from colloquy import refusal
 from colloquy.base import Base
 from colloquy.ui import leaves
 from . import boards
@@ -12,7 +13,7 @@ from colloquy.drivers.com_port import SIMULATED_ARDUINO_PORT
 
 from .boards import Boards
 from .com_port import ComPort
-from .errors import ArduinoError, FirmwareTooOld
+from .errors import ArduinoError, ArduinoPortRefused, FirmwareTooOld
 from .flasher import Flasher
 
 from .neopixel_command import NeopixelCommand
@@ -304,8 +305,42 @@ class Arduino(Base):
         # The handler was built with whatever params said at the time, and
         # params can be edited from the page between two opens.
         self.port_handler.baudrate = self.baudrate
-        self.port_handler.open()
+        try:
+            self.port_handler.open()
+        except serial.SerialException as error:
+            # Diagnosed only after the failure: the USB bus is listed
+            # once, here, not around every open that works.
+            absent = self._lead_refusal(error)
+            if absent is not None:
+                raise absent from error
+            raise
         self.wait_for_reboot()
+
+    def _lead_refusal(self, error):
+        """No lead named, or a lead not on this machine, with the steps to
+        the picker; None when the lead is here (the error stands, and
+        `server2/remedies.py` says what holds it)."""
+        if self.is_using_the_stand_in:
+            return None
+        port = self.port_name
+        try:
+            found = boards.detect()
+        except Exception:  # noqa: BLE001 - only ever used to word a refusal
+            return None
+        if port and port in {board.device for board in found}:
+            return None
+        labels = [board.label for board in found]
+        what = (
+            f"the Arduino's lead {port} is not on this computer"
+            if port else "no lead is named for the Arduino"
+        )
+        return ArduinoPortRefused(
+            f"{what} ({error})",
+            refusal.port_steps(
+                port, labels, "the Arduino Mega", refusal.href_of(self.com_port),
+                "drivers > arduino > com port",
+            ),
+        )
 
     def wait_for_reboot(self):
         """Wait for the board to say who it is, and check the answer.

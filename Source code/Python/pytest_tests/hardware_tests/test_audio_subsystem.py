@@ -16,6 +16,8 @@ from types import SimpleNamespace
 
 import pytest
 
+from colloquy.refusal import Refused
+
 from colloquy.tests.bench_board import BenchBoardLink
 from colloquy.tests.test_audio_subsystem import AudioComPort, protocol
 # Aliased: pytest tries to collect any imported name starting "Test".
@@ -639,9 +641,12 @@ def test_a_manual_command_refuses_the_same_stale_port(monkeypatch):
     )
     double._why_not_open = lambda: AudioSubsystemTest._why_not_open(double)
 
-    reply = AudioSubsystemTest._send_manual(double, "e a")
+    with pytest.raises(Refused) as raised:
+        AudioSubsystemTest._send_manual(double, "e a")
 
-    assert reply.startswith("refused: ")
+    reply = double._manual_reply
+    assert reply == f"refused: {raised.value}"
     assert "COM5" in reply
     assert "COM6" in reply
-    assert reply == double._manual_reply
+    # The way out, in order: the lead, then the picker.
+    assert [step.label for step in raised.value.steps] == [None, "com port"]
