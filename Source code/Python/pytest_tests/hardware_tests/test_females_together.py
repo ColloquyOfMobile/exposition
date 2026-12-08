@@ -8,6 +8,7 @@ from types import SimpleNamespace
 
 from colloquy.tests.installation_sol2 import TOOL_PRESSES, steps
 from colloquy.tests.test_females_together import (
+    ADD_LOG,
     SET_ORIGINS,
     TestFemalesTogether as Together,
     sway_amplitude,
@@ -21,6 +22,8 @@ class FakeDXL:
         self.name = None
 
     def init_hardware(self):
+        if self.name == "mirror2" and self._log and self._log[0] == "mirror2 is mute":
+            raise RuntimeError("no status packet")
         self._log.append(("init", self.name))
 
 
@@ -63,6 +66,12 @@ def fake(bus_open=True):
         _set_origins=lambda: Together._set_origins(node),
         _servo_refusal=lambda: Together._servo_refusal(node),
         _turn_to_ends=lambda: Together._turn_to_ends(node),
+        _arrived=lambda: Together._arrived(node),
+        _blink=lambda lit: Together._blink(node, lit),
+        _note=lambda text: node.lines.append(text),
+        lines=[],
+        _moving=females + mirrors,
+        _blink_said=None,
         _sign=1,
         _sways=0,
         _lit=False,
@@ -117,7 +126,6 @@ def test_all_six_turn_back_only_once_all_six_arrived():
 
 def test_stopping_darkens_the_strips_and_sends_the_six_home():
     node, axes, _, teensy = fake()
-    node._blink_said = None
     Together._turn_to_ends(node)
 
     Together.setdown(node)
@@ -130,5 +138,47 @@ def test_the_step_carries_the_test():
     step = steps.STEPS[steps.KEYS.index("blink the females and turn them to origin")]
 
     assert step.tool == "test females together"
-    assert set(TOOL_PRESSES[step.tool]) == {SET_ORIGINS, "start", "stop"}
+    assert set(TOOL_PRESSES[step.tool]) == {SET_ORIGINS, "start", "stop", ADD_LOG}
     assert steps.KEYS.index(step.key) == steps.KEYS.index("check female3") + 1
+
+
+def test_a_mute_servo_is_left_out_and_named_not_fatal():
+    node, axes, log, _ = fake()
+    log.append("mirror2 is mute")
+
+    Together.setup(node)
+
+    assert [a.name for a in node._moving] == [
+        "female1", "female2", "female3", "mirror1", "mirror3"
+    ]
+    assert any("mirror2 left out" in line for line in node.lines)
+    assert axes[4].goal is None  # mirror2 never commanded
+
+
+def test_a_refused_start_is_written_in_the_log():
+    node, _, _, _ = fake(bus_open=False)
+    node.thread_errors = SimpleNamespace(errors=[], clear=lambda: None)
+    node._start = lambda: Together._start(node)
+
+    said = Together.start_command(node)
+
+    assert said.startswith("refused")
+    assert node.lines == [f"start: {said}"]
+
+
+def test_the_log_press_appends_the_log_to_the_steps_note():
+    from colloquy.tests.installation_sol2 import StepNode
+
+    saved = []
+    step = steps.STEPS[steps.KEYS.index("blink the females and turn them to origin")]
+    node = SimpleNamespace(
+        _step=step,
+        _entry=lambda: SimpleNamespace(note="Not working."),
+        save=saved.append,
+    )
+    tool = SimpleNamespace(log_text=lambda: "09:50:01 start: refused: nope")
+
+    StepNode.add_the_log(node, tool)
+
+    assert saved[0].startswith("Not working.\n\ntest females together log, ")
+    assert saved[0].endswith("09:50:01 start: refused: nope")

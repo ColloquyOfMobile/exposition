@@ -21,14 +21,29 @@ Two things, both pressed from the sol2 step that carries it:
 
 The NeoPixels go through `test teensy`'s lead (one board, one lead), the
 servos through the U2D2: a blink the Teensy refuses is shown and the sway
-goes on.
+goes on, and a servo that does not answer is left out of the sway and
+named, not allowed to stop the other five.
+
+**Nothing it does is silent.** A tree command's answer is thrown away
+(`ui/tree.update`) and a thread's errors are drawn only on its own page,
+so a refused or failed start looked like nothing at all from the step
+(2026-12-08). Every press, every servo left out, every change in what the
+Teensy says and every error goes into `log`, drawn on the step, and
+`add the log to the note` puts it in the step's note - the one thing that
+travels from the laptop through git.
 """
+from collections import deque
+from datetime import datetime
 from time import time
 
 from colloquy.base_thread import BaseThread
 from colloquy.ui import leaves
 
 SET_ORIGINS = "set the six origins here"
+# Handled by the guide's step, which owns the note: see installation_sol2.
+ADD_LOG = "add the log to the note"
+# Lines kept, newest last.
+LOG_LINES = 60
 
 # Half a second lit, half dark.
 BLINK_SECONDS = 0.5
@@ -48,15 +63,17 @@ def sway_amplitude(motion_range):
 class TestFemalesTogether(BaseThread):
     scenario_names = ("females-together-test",)
 
-    GUIDE_PRESSES = (SET_ORIGINS, "start", "stop")
+    GUIDE_PRESSES = (SET_ORIGINS, "start", "stop", ADD_LOG)
 
     def __init__(self, owner, teensy):
         super().__init__(owner=owner)
         self._teensy = teensy
         self[SET_ORIGINS] = self.set_the_origins_here
 
+        self._lines = deque(maxlen=LOG_LINES)
         self._origins_said = None  # what the last origin press found
         self._blink_said = None    # the Teensy's last refusal, or None
+        self._moving = []          # the axes that answered at start
         self._lit = False
         self._blinked_at = 0.0
         self._sign = 1
@@ -67,6 +84,27 @@ class TestFemalesTogether(BaseThread):
     @property
     def name(self):
         return "test females together"
+
+    # --- the log ------------------------------------------------------
+
+    def _note(self, text):
+        """One line in the log drawn on the step, and in the thread log."""
+        stamp = datetime.now().strftime("%H:%M:%S")
+        self._lines.append(f"{stamp} {text}")
+        try:
+            self.log(text)
+        except Exception:  # noqa: BLE001 - the page's log is the one that matters
+            pass
+
+    def log_text(self):
+        """The log as the note gets it, errors included. Never raises."""
+        lines = list(self._lines)
+        try:
+            for error in self.thread_errors.errors:
+                lines.append(f"error: {getattr(error, 'error', error)!r}")
+        except Exception:  # noqa: BLE001
+            pass
+        return "\n".join(lines) if lines else "(nothing logged yet)"
 
     # --- the six ------------------------------------------------------
 
@@ -96,6 +134,7 @@ class TestFemalesTogether(BaseThread):
             said = self._servo_refusal()
             said = f"refused: {said}" if said else self._set_origins()
         self._origins_said = said
+        self._note(f"{SET_ORIGINS}: {said}")
         return said
 
     def _set_origins(self):
@@ -107,17 +146,31 @@ class TestFemalesTogether(BaseThread):
                 axis.dxl_origin.set(position)
                 found.append(f"{axis.name} {position}")
             except Exception as error:  # noqa: BLE001 - one servo must not stop the rest
-                found.append(f"{axis.name} FAILED ({error})")
+                found.append(f"{axis.name} FAILED ({error!r})")
         return "origins kept: " + ", ".join(found)
 
     # --- start / stop -------------------------------------------------
 
     def start_command(self, request=None):
+        said = self._start()
+        self._note(f"start: {said}")
+        return said
+
+    def _start(self):
+        if self.is_started:
+            return "already running"
         refusal = self._servo_refusal()
         if refusal is not None:
             return f"refused: {refusal}"
+        if self._shutdown.is_set():
+            return "refused: the installation was stopped (EMERGENCY STOP or shutdown) - restart it"
+        # Pressing start again is the deliberate act that clears the last
+        # run's errors; they stay in the log.
+        for error in self.thread_errors.errors:
+            self._note(f"error of the last run: {getattr(error, 'error', error)!r}")
+        self.thread_errors.clear()
         self.start(started_by=None)
-        return "swaying and blinking - press 'stop' to end"
+        return "started"
 
     def setup(self):
         self._sways = 0
@@ -126,27 +179,58 @@ class TestFemalesTogether(BaseThread):
         self._blink_said = None
         # A mirror is not initialised at startup, and after a restart
         # nothing has asked for its torque since the origins were set.
+        # One that does not answer is left out, not allowed to stop the rest.
+        self._moving = []
         for axis in self._axes():
-            axis.dxl.init_hardware()
+            try:
+                axis.dxl.init_hardware()
+            except Exception as error:  # noqa: BLE001
+                self._note(f"{axis.name} left out: {error!r}")
+                continue
+            self._moving.append(axis)
+        names = ", ".join(axis.name for axis in self._moving) or "none"
+        self._note(f"swaying: {names}")
         self._sign = 1
         self._turn_to_ends()
 
     def _turn_to_ends(self):
-        for axis in self._axes():
-            axis.turn_to(self._sign * sway_amplitude(axis.sweep))
+        for axis in list(self._moving):
+            try:
+                axis.turn_to(self._sign * sway_amplitude(axis.sweep))
+            except Exception as error:  # noqa: BLE001
+                self._note(f"{axis.name} left out: {error!r}")
+                self._moving.remove(axis)
         self._end_since = time()
+
+    def _blink(self, lit):
+        said = self._teensy.light_the_females(lit)
+        if said != self._blink_said:
+            self._note(f"teensy: {said or 'took it'}")
+        self._blink_said = said
+
+    def _arrived(self):
+        for axis in list(self._moving):
+            try:
+                if axis.is_moving:
+                    return False
+            except Exception as error:  # noqa: BLE001
+                self._note(f"{axis.name} left out: {error!r}")
+                self._moving.remove(axis)
+        return True
 
     def loop(self):
         now = time()
         if now - self._blinked_at >= BLINK_SECONDS:
             self._blinked_at = now
             self._lit = not self._lit
-            self._blink_said = self._teensy.light_the_females(self._lit)
+            self._blink(self._lit)
         if now - self._checked_at < MOTION_CHECK_SECONDS:
             return
         self._checked_at = now
-        arrived = not any(axis.is_moving for axis in self._axes())
-        if arrived or now - self._end_since > END_TIMEOUT:
+        timed_out = now - self._end_since > END_TIMEOUT
+        if self._arrived() or timed_out:
+            if timed_out:
+                self._note("an end not reached in time - turning back anyway")
             self._sign = -self._sign
             self._sways += 1
             self._turn_to_ends()
@@ -154,26 +238,35 @@ class TestFemalesTogether(BaseThread):
     def setdown(self):
         self._lit = False
         try:
-            self._blink_said = self._teensy.light_the_females(False)
+            self._blink(False)
         except Exception as error:  # noqa: BLE001 - the servos still go home
-            self._blink_said = f"could not darken the strips - {error}"
-        for axis in self._axes():
-            axis.turn_to_origin()
+            self._note(f"could not darken the strips: {error!r}")
+        for axis in self._moving:
+            try:
+                axis.turn_to_origin()
+            except Exception as error:  # noqa: BLE001
+                self._note(f"{axis.name} not sent home: {error!r}")
+        self._note(f"stopped after {self._sways} sways; sent to origin")
+
+    def stop_command(self, request=None):
+        self._note("stop pressed")
+        super().stop_command()
 
     # --- for a guide's step -------------------------------------------
 
     def offered_presses(self):
         if self.is_started:
-            return ("stop",)
-        return (SET_ORIGINS, "start")
+            return ("stop", ADD_LOG)
+        return (SET_ORIGINS, "start", ADD_LOG)
 
     def press(self, name):
-        if name not in self.GUIDE_PRESSES:
+        if name not in self.GUIDE_PRESSES or name == ADD_LOG:
             return f"refused: {name!r} is not offered to a guide"
         if name == "start":
             return self.start_command()
         if name == "stop":
             # Not stop_command: that joins, and setdown homes six servos.
+            self._note("stop pressed")
             self.stop()
             return "stopping: the strips go dark and the six turn to origin"
         return self[name]()
@@ -184,10 +277,13 @@ class TestFemalesTogether(BaseThread):
         if self._origins_said:
             found.append(("origins", self._origins_said))
         if self.is_started:
+            moving = ", ".join(axis.name for axis in self._moving) or "none"
+            found.append(("swaying", moving))
             found.append(("sways", str(self._sways)))
             found.append(("strips", "lit" if self._lit else "dark"))
         if self._blink_said:
             found.append(("teensy", self._blink_said))
+        found.append(("log", self.log_text()))
         try:
             if not self.colloquy.servos_can_be_commanded:
                 found.append(("servos", "not read - " + self._servo_refusal()))
@@ -205,7 +301,7 @@ class TestFemalesTogether(BaseThread):
             amplitude = sway_amplitude(axis.sweep)
             return (
                 f"origin {axis.dxl_origin.get()}, angle {axis.angle.get():.1f}"
-                f"\N{DEGREE SIGN}, sways ±{amplitude:.1f}\N{DEGREE SIGN}"
+                f"\N{DEGREE SIGN}, sways \u00b1{amplitude:.1f}\N{DEGREE SIGN}"
             )
         except Exception as error:  # noqa: BLE001 - a render must not raise
             return f"not read - {error}"
@@ -221,5 +317,8 @@ class TestFemalesTogether(BaseThread):
             states[SET_ORIGINS] = self.set_the_origins_here
         leaf = leaves.into(states, path)
         for label, text in self.readings():
-            leaf(label, text)
+            if label == "log":
+                states["log"] = leaves.pre(path, "log", text)
+            else:
+                leaf(label, text)
         return states

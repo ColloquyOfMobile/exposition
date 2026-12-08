@@ -818,7 +818,12 @@ def _females_together():
         "their origins.\n\n"
         "A strip that stays dark while the others blink: that female's "
         "`check` step says where to look. A Teensy refusal shows as "
-        f"`{tool}: teensy`; the sway goes on without it.\n\n"
+        f"`{tool}: teensy`; the sway goes on without it. A servo that "
+        "does not answer is left out and named in the log.\n\n"
+        f"**Nothing happening?** `{tool}: log` lists every press, what it "
+        "answered, each servo left out, the Teensy's replies and any error. "
+        f"Press `{tool}: add the log to the note` and it goes into this "
+        "step's note, pushed with the record.\n\n"
         "Write in the note the six origins and anything that did not move "
         "or light.",
         tool=tool,

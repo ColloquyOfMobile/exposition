@@ -35,7 +35,7 @@ from colloquy.base import Base
 from colloquy.markdown_document import render_markdown
 from colloquy.ui import leaves
 
-from ..test_females_together import TestFemalesTogether
+from ..test_females_together import ADD_LOG, TestFemalesTogether
 from ..test_teensy import TestTeensy
 from . import pictures, progress, steps
 from .shared import SharedRecord, now
@@ -129,9 +129,23 @@ class StepNode(Base):
             tool = self._tool()
             if tool is None:
                 return f"refused: {self._step.tool} is not beside this guide"
+            if press == ADD_LOG:
+                return self.add_the_log(tool)
             return tool.press(press)
 
         return command
+
+    def add_the_log(self, tool):
+        """The tool's log appended to this step's note: the note is what
+        travels from the laptop through git, so a run nobody else saw can
+        be read where the step is being fixed."""
+        try:
+            log = tool.log_text()
+        except Exception as error:  # noqa: BLE001
+            log = f"(the log could not be read: {error!r})"
+        note = self._entry().note
+        added = f"{self._step.tool} log, {now().replace('T', ' ')}:\n{log}"
+        return self.save(f"{note}\n\n{added}" if note else added)
 
     def tool_children(self):
         """The tool's presses that make sense now, under this step's names."""
