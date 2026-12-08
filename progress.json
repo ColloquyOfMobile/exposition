@@ -47,8 +47,8 @@
     "blink the females and turn them to origin": {
       "done": false,
       "done at": "",
-      "note": "Not working. I flashed the firmware put nothing happens when I press start.",
-      "note at": "2026-12-08T10:05:40"
+      "note": "Not working. I flashed the firmware put nothing happens when I press start.\n\ntest females together log, 2026-12-08 10:06:01:\n10:05:55 set the six origins here: refused: the servo bus is not open - pick the U2D2 under 'drivers > u2d2 > com port', or 'the motors are back' on 'hardware > motors'\n10:05:57 start: refused: the servo bus is not open - pick the U2D2 under 'drivers > u2d2 > com port', or 'the motors are back' on 'hardware > motors'",
+      "note at": "2026-12-08T10:06:01"
     },
     "check female1": {
       "done": true,
