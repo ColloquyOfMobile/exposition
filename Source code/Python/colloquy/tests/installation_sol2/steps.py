@@ -783,6 +783,46 @@ def _compare_females():
     )
 
 
+def _females_together():
+    """All three females plugged in and checked: each one's strip once
+    more, then every servo back to her origin, before the males come."""
+    females = [body for body, _ in FEMALE_CONNECTORS]
+    angles = ", ".join(
+        page(f"drivers/{body}/angle", f"drivers > {body} > angle")
+        for body in females
+    )
+    return Step(
+        "blink the females and turn them to origin",
+        "the bodies",
+        "The three females plugged in and checked, each on her own. Now "
+        "all three, before the males come.\n\n"
+        "**Their NeoPixels, one after another.** Press `test teensy: light "
+        "female1's NeoPixels` below: her whole strip dim white for 10 s, "
+        "then dark. Then `female2`, then `female3`. `teensy_check` lights "
+        "one body at a time (each press darkens the others), so this checks "
+        "each strip on its own connector with the other two harnesses in. "
+        "A strip that stayed dark, or lit only in part: `test teensy: the "
+        "NeoPixels stayed dark`, and the `check <body>` step of that female "
+        "says where to look. Write in the note which lit.\n\n"
+        f"**Their servos, to origin.** On each of {angles}: `angle` reads "
+        "near where she really stands (her calibration from her `check` "
+        "step), then press `turn to origin`. She turns to 0 and stops, "
+        "facing her origin in the room. Wait for her to stop before "
+        "pressing the next. A female that turns the wrong way or does not "
+        "stop where the room says 0 is: press nothing more, `torque "
+        "enabled` to 0 on her `drivers > u2d2 > <body>` page and "
+        "calibrate her again as in her `check` step.\n\n"
+        "Write in the note where each one stopped (`angle` after the move).",
+        tool="test teensy",
+        presses=(
+            *(f"light {body}'s NeoPixels" for body in females),
+            "NeoPixels off",
+            "the NeoPixels lit",
+            "the NeoPixels stayed dark",
+        ),
+    )
+
+
 STEPS = (
     # --- where things stand -------------------------------------------
     Step(
@@ -1020,6 +1060,7 @@ STEPS = (
         for body, connector in FEMALE_CONNECTORS[2:]
         for step in (_plug_in_female(body, connector), _check_female(body, connector))
     ),
+    _females_together(),
     *(
         Step(
             f"mount and plug in {body}",
