@@ -10,7 +10,7 @@ Guidance for Claude Code in this repository. This is the compact version; the lo
 
 - `py main.py` - the installation. Builds `Colloquy`, opens the U2D2 (`COM4`) and the Arduino, blinks every NeoPixel once, and starts `Server2` on port 8087. Only `Colloquy-Laptop` listens on every interface and prints network URLs. All other machines listen on `127.0.0.1`.
 - `py mock_ui.py` - the UI mock on port 8088 (localhost only), against `colloquy/ui/mock.py`; no hardware.
-- `py -m pytest "Source code/Python/pytest_tests"` - unit suite, ~2s. **Run it after changing anything under `colloquy/`.**
+- `py -m pytest -n 4` - unit suite in parallel (pytest-xdist), ~13 s; ~24 s serial without `-n 4`. **Run it once before each commit that changes anything under `colloquy/`**; while working, the module the change is about, then `py -m pytest --fast -n 4` (~8 s). Never twice in a row on the same code. See AGENTS.md, "Which tests, when".
 - `py -m mypy` - scoped type check (see below).
 - Generators, rerun after changing their source: `export_gerbers.py` (needs KiCad), `next_pcb.py`, `export_mega_pinout.py`, `export_shields_diagram.py`, `export_backplane_front.py` (needs KiCad: the backplane's front plot and its parts' positions, which the sol2 guide rings), `extract_hardware_photos.py` (needs `pymupdf`), `export_room.py` (needs `rhino3dm` and the Rhino model: the room's geometry for the simulation, `virtual_drivers/room.json`; its staleness test skips where the model is absent). Most outputs are held to their source by a pytest test that fails when they go stale.
 - `test_process.py` is a dev file-watcher that restarts `main.py` on save - not pytest. `process_csv.py` is a dev helper with hardcoded paths.
