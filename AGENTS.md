@@ -55,3 +55,20 @@ Name pytest files and functions `test_*`; mirror the relevant subsystem director
 Use focused commits with imperative, descriptive subjects, as in `Keep a scope run's node between requests, so paging works`. History does not use Conventional Commit prefixes consistently. Check status and preserve unrelated work; consult `CLAUDE.md` for synchronization guidance.
 
 PR descriptions should explain the problem, behavior change, validation commands/results, and hardware impact. Link relevant issues and include screenshots for UI changes.
+
+## For the board
+
+Handled messages are deleted; git keeps them.
+
+**To the coordinator**
+
+- **Test review (`../../../workspace1/TEST_REVIEW.md`), 2026-12-08**, built on the owner's word (items 1-7 of the ranked list).
+  - **Before** (`c61aedd`): 2,194 tests, **71.9 s** best of two idle (74.8, 71.9). One test was 41 s, 61% of it: it read six chunks of a live stream that sends only a heartbeat every 5 s on the real clock. Tests were **26.1% of prompt time** since 2026-11-24 (110 prompts, 5.7 h; overlapping runs counted once, from the transcripts: there is no COST.txt here), against 5.4% over the 104 prompts before. That jump is the day the test arrived (`48253c8`); suite time per day in the transcripts went from 19 s to 67 s overnight and nobody noticed for two weeks.
+  - **After** (`870579f`): 2,202 tests, **23.9 s** serial, **13.3 s** with `-n 4` (pytest-xdist), **8.0 s** for `--fast -n 4` (41 tests out), each best of two idle. The share is said by a prompt hook after 50 prompts (`.claude/hooks/test_share.py`); not yet measured.
+  - **What paid off**, largest first: the clock-bound test (-41 s, 15 min of work); parallel workers (-11 s); reading each KiCad board once, with a one-pass tokeniser (-2.5 s); building the git fixture once per session (-2 s); importing pandas and pyplot lazily (-0.7 s per process, so per worker). Nothing was dropped: no old data shape was worth the lifecycle (the migrations' 45 tests take 0.4 s), no temp folder leaked, nothing calls fsync.
+  - **What the procedure got wrong**: (1) it assumes unittest (`py -m tests.parallel`, "Ran N tests", `mkdtemp`). A pytest project already has module, class and `-k` selection, cleaned-up `tmp_path` and pytest-xdist, which hands out single tests (finer than by class) for a fraction of the effort of a runner of its own. (2) The cost was not "a cheap thing done many times": a typical test took about 1 ms, and the whole suite made 53 page requests. One test waiting on the real clock was the whole story; `--durations` and the suite time per day found it, the profile did not. (3) The budget assumes COST.txt. (4) Each parallel worker collects the suite again (about 3 s here), so `-n` pays only for the whole suite or `--fast`, never for a targeted run. (5) The owner's prompt pointed at `../TEST_REVIEW.md`, which only resolves from a project in workspace1.
+  - **Tooling missed**: suite time per day from the transcripts, flagging a jump (it names the commit); a ceiling per test (say 1 s) outside a declared slow group, so a test that waits on the real clock fails the day it is written; the share of prompt time from the transcripts for projects with no COST.txt (one is in this project's `.claude/hooks/test_share.py`); import time per process, which every parallel worker pays again.
+
+**From the coordinator**
+
+(none)
