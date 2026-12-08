@@ -236,17 +236,30 @@
     const openDetails = new Set(Array.from(controls.querySelectorAll("details[open] > summary"),
       summary => summary.textContent));
     const forms = Array.from(fresh.querySelectorAll("form"));
+    // A kept editor leaves the page for a moment, which blurs it and
+    // resets its scroll: what it was is put back once it is in again.
+    const keptAreas = [];
     for (const old of controls.querySelectorAll("form")) {
       const area = old.querySelector("textarea");
       if (!area || !keepEditor(old, area)) continue;
       const match = forms.find(form => form.getAttribute("action") === old.getAttribute("action"));
-      if (match) match.replaceWith(old);
+      if (!match) continue;
+      keptAreas.push({area, focused: area === active, top: area.scrollTop,
+        start: area.selectionStart, end: area.selectionEnd, direction: area.selectionDirection});
+      match.replaceWith(old);
     }
     const nextMonitor = fresh.querySelector(".monitor");
     if (monitor && nextMonitor) nextMonitor.replaceWith(monitor);
     if (monitor && !nextMonitor) { stopMonitor(); monitor = null; }
     controls.replaceChildren(...fresh.childNodes);
     if (revision) controls.dataset.revision = revision;
+    for (const {area, focused, top, start, end, direction} of keptAreas) {
+      if (focused) {
+        area.focus({preventScroll: true});
+        area.setSelectionRange(start, end, direction);
+      }
+      area.scrollTop = top;
+    }
     for (const picker of controls.querySelectorAll("[data-picker-path]")) {
       picker.scrollTop = pickerOffsets.get(picker.dataset.pickerPath) || 0;
     }
@@ -327,7 +340,9 @@
     const selection = getSelection();
     if (selection && !selection.isCollapsed && selection.rangeCount &&
         controls.contains(selection.getRangeAt(0).commonAncestorContainer)) return false;
-    if (controls.contains(document.activeElement) && document.activeElement.matches("select")) return false;
+    // A list held open, or an editor being typed in: a phone would not
+    // give its keyboard back to an editor refocused by script.
+    if (controls.contains(document.activeElement) && document.activeElement.matches("select, textarea")) return false;
     return true;
   }
 
