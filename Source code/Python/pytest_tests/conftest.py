@@ -51,6 +51,59 @@ import pytest
 matplotlib.use("Agg")
 
 
+# --- the slow group: what `--fast` leaves out -------------------------------
+#
+# Test review, 2026-12-08: the whole suite runs before a commit; while
+# working, the module the change is about and then `--fast`. The slow group
+# is every test that takes the real `checkouts` (git, ~65 ms a call), plus
+# these, each over 0.2 s on its own: a real wait, or a whole board parsed.
+# Paths are relative to this folder; no "::" means the whole module.
+SLOW = (
+    "hardware/test_shields_pinout.py",
+    "hardware/test_shields_diagram.py",
+    "hardware/test_mega_pinout.py",
+    "hardware_tests/test_teensy.py::test_the_tone_pins_are_the_adapters_copper",
+    "hardware_tests/test_teensy.py::test_the_pixel_and_sensor_pins_are_the_adapters_copper",
+    "hardware_tests/test_light_sensor_results_graph.py::test_no_chart_data_is_serialised_into_the_page",
+    "hardware_tests/test_installation_sol2.py::test_nothing_raises_outside_a_repository",
+    "ui/test_live.py::test_a_held_command_lock_is_never_waited_on",
+    "test_exclusive_port.py::test_the_claim_waits_for_a_port_being_let_go",
+)
+
+
+def pytest_addoption(parser):
+    parser.addoption(
+        "--fast", action="store_true",
+        help="leave out the slow group (real git, real waits, whole boards parsed)",
+    )
+
+
+def is_slow(nodeid, fixturenames=()):
+    """`nodeid` as pytest gives it, from the repository root."""
+    if "checkouts" in fixturenames:
+        return True
+    tail = nodeid.replace("\\", "/").split("pytest_tests/", 1)[-1]
+    module, _, name = tail.partition("::")
+    name = name.split("[", 1)[0]
+    return any(
+        entry == module or entry == f"{module}::{name}" for entry in SLOW
+    )
+
+
+def pytest_collection_modifyitems(config, items):
+    kept, left_out = [], []
+    for item in items:
+        if item.get_closest_marker("slow") or is_slow(item.nodeid, item.fixturenames):
+            item.add_marker(pytest.mark.slow)
+            if config.getoption("--fast"):
+                left_out.append(item)
+                continue
+        kept.append(item)
+    if left_out:
+        config.hook.pytest_deselected(items=left_out)
+        items[:] = kept
+
+
 class FakeDrive:
     """Duck-typed stand-in for colloquy.drivers.drive.Drive - exposes only
     what Drives.which_is_frustated() touches (.value/.is_satisfied/

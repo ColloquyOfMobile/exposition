@@ -138,6 +138,7 @@ exclude = ["*/#*"]
 # a conftest.py sys.path hack, mirroring what main.py does manually.
 pythonpath = ["Source code/Python"]
 testpaths = ["Source code/Python/pytest_tests"]
+markers = ["slow: left out by --fast (see conftest.SLOW)"]
 
 [tool.coverage.run]
 # "#"-prefixed paths are archived/inert (see [tool.ruff] above) and
