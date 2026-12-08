@@ -46,7 +46,8 @@
     },
     "blink the females and turn them to origin": {
       "done": false,
-      "done at": "",
+      "done at": "2026-12-08T11:02:14",
+      "failed": true,
       "note": "2026-12-08: works. Six origins set where placed by hand (10:08): female1 3830, female2 1535, female3 3240, mirror1 2060, mirror2 1129, mirror3 1032. Start: the three strips blink together and the six sway over half their range. One female sometimes shows a red or green LED - not looked into yet.\n\nHow it got there: the first presses did nothing on the page (a refused or failed press was silent; now logged, and 'add the log to the note' puts the log here). The log showed: 10:05 the servo bus not open after the laptop's restart; 10:06 all six servos 'no status packet' - the servo supply was off; 10:08 with it on, all six answered.\n\nTODO: every press that reaches hardware (DXL bus, Teensy, Arduino ...) should, on anything unexpected - above all a port not set - open a page saying the error and the steps that fix it, instead of a line in a log.\n\nNeopixel unrialable: removing the resistor.",
       "note at": "2026-12-08T11:02:10"
     },
