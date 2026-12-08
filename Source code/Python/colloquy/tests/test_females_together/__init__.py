@@ -44,6 +44,8 @@ SET_ORIGINS = "set the six origins here"
 ADD_LOG = "add the log to the note"
 # Lines kept, newest last.
 LOG_LINES = 60
+# Not an answer: what `_blink` compares the first one against, so it is logged.
+FIRST_BLINK = object()
 
 # Half a second lit, half dark.
 BLINK_SECONDS = 0.5
@@ -53,6 +55,19 @@ SHARE_OF_RANGE = 0.5
 MOTION_CHECK_SECONDS = 0.2
 # Ends not reached by then (a jammed body, a mirror that fouls): turn back.
 END_TIMEOUT = 30
+
+
+# What the bus says when a servo is silent. All six at once (2026-12-08,
+# 10:06) was the servo supply off, not six broken servos.
+NO_REPLY = "There is no status packet"
+
+
+def failure(error):
+    """A servo's error as the log gives it, with what to check when it is silent."""
+    text = repr(error)
+    if NO_REPLY in text:
+        return f"no reply - is the servo supply on J7 switched on? ({text})"
+    return text
 
 
 def sway_amplitude(motion_range):
@@ -146,7 +161,7 @@ class TestFemalesTogether(BaseThread):
                 axis.dxl_origin.set(position)
                 found.append(f"{axis.name} {position}")
             except Exception as error:  # noqa: BLE001 - one servo must not stop the rest
-                found.append(f"{axis.name} FAILED ({error!r})")
+                found.append(f"{axis.name} FAILED ({failure(error)})")
         return "origins kept: " + ", ".join(found)
 
     # --- start / stop -------------------------------------------------
@@ -176,7 +191,7 @@ class TestFemalesTogether(BaseThread):
         self._sways = 0
         self._lit = False
         self._blinked_at = 0.0
-        self._blink_said = None
+        self._blink_said = FIRST_BLINK
         # A mirror is not initialised at startup, and after a restart
         # nothing has asked for its torque since the origins were set.
         # One that does not answer is left out, not allowed to stop the rest.
@@ -185,11 +200,16 @@ class TestFemalesTogether(BaseThread):
             try:
                 axis.dxl.init_hardware()
             except Exception as error:  # noqa: BLE001
-                self._note(f"{axis.name} left out: {error!r}")
+                self._note(f"{axis.name} left out: {failure(error)}")
                 continue
             self._moving.append(axis)
         names = ", ".join(axis.name for axis in self._moving) or "none"
         self._note(f"swaying: {names}")
+        if not self._moving:
+            self._note(
+                "no servo answered, so nothing sways - the strips still blink. "
+                "Press stop, check the servo supply, then start again"
+            )
         self._sign = 1
         self._turn_to_ends()
 
@@ -198,11 +218,13 @@ class TestFemalesTogether(BaseThread):
             try:
                 axis.turn_to(self._sign * sway_amplitude(axis.sweep))
             except Exception as error:  # noqa: BLE001
-                self._note(f"{axis.name} left out: {error!r}")
+                self._note(f"{axis.name} left out: {failure(error)}")
                 self._moving.remove(axis)
         self._end_since = time()
 
     def _blink(self, lit):
+        """Logs the first answer, then only a change: a blink that works
+        once a second must not fill the log."""
         said = self._teensy.light_the_females(lit)
         if said != self._blink_said:
             self._note(f"teensy: {said or 'took it'}")
@@ -214,7 +236,7 @@ class TestFemalesTogether(BaseThread):
                 if axis.is_moving:
                     return False
             except Exception as error:  # noqa: BLE001
-                self._note(f"{axis.name} left out: {error!r}")
+                self._note(f"{axis.name} left out: {failure(error)}")
                 self._moving.remove(axis)
         return True
 
@@ -228,6 +250,8 @@ class TestFemalesTogether(BaseThread):
             return
         self._checked_at = now
         timed_out = now - self._end_since > END_TIMEOUT
+        if not self._moving:
+            return
         if self._arrived() or timed_out:
             if timed_out:
                 self._note("an end not reached in time - turning back anyway")
@@ -281,7 +305,7 @@ class TestFemalesTogether(BaseThread):
             found.append(("swaying", moving))
             found.append(("sways", str(self._sways)))
             found.append(("strips", "lit" if self._lit else "dark"))
-        if self._blink_said:
+        if self._blink_said and self._blink_said is not FIRST_BLINK:
             found.append(("teensy", self._blink_said))
         found.append(("log", self.log_text()))
         try:

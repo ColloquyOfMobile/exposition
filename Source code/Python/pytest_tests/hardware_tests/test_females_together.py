@@ -182,3 +182,34 @@ def test_the_log_press_appends_the_log_to_the_steps_note():
 
     assert saved[0].startswith("Not working.\n\ntest females together log, ")
     assert saved[0].endswith("09:50:01 start: refused: nope")
+
+
+def test_with_no_servo_answering_nothing_counts_as_a_sway():
+    """2026-12-08, 10:06: the servo supply off, all six silent - and the
+    log said 'stopped after 77 sways'."""
+    node, axes, log, teensy = fake()
+    for axis in axes:
+        def mute():
+            raise RuntimeError("[TxRxResult] There is no status packet!")
+        axis.dxl.init_hardware = mute
+
+    Together.setup(node)
+    for _ in range(5):
+        node._checked_at = 0.0
+        node._blinked_at = 0.0
+        Together.loop(node)
+
+    assert node._sways == 0
+    assert any("servo supply on J7" in line for line in node.lines)
+    assert any("no servo answered" in line for line in node.lines)
+    assert teensy.said  # the strips still blink
+
+
+def test_the_first_teensy_answer_is_logged_even_when_it_took():
+    node, _, _, _ = fake()
+
+    Together.setup(node)
+    Together.loop(node)
+    Together.loop(node)
+
+    assert [line for line in node.lines if line.startswith("teensy")] == ["teensy: took it"]
