@@ -31,6 +31,13 @@
 // SK6812 (300 +-150 / 600 +-150 ns) and the WS2812B (400 / 800 +-150 ns).
 // The library still holds the pixel buffer.
 //
+// Firmware 8 adds `p m`: both males at once, each one's body line and his
+// up-ring on the bar (the second line his male static board carries), for
+// `test males together`. The up-rings are driven by net, male1's then
+// male2's; colloquy_of_mobiles.ino drives them crossed and nobody has said
+// which is right (AS_BUILT.md section 5), which `p m` lighting all four
+// lines together leaves aside.
+//
 // Board: Teensy 4.1, USB Type "Serial", CPU speed 600 MHz (the defaults).
 //
 // One line in, one line out, over USB serial (the baud rate is ignored -
@@ -57,13 +64,16 @@
 //                                    together, dim white, for
 //                                    PIXEL_HOLD_MS; a host blinks them by
 //                                    sending p f and p 0 in turn)
-//   p 0        -> pixels off        (and any data line held, low)
+//   p m        -> pixels males      (every pixel of both males together,
+//                                    body lines and bar up-rings, dim
+//                                    white, for PIXEL_HOLD_MS)
+//   p 0       -> pixels off        (and any data line held, low)
 //   d <n>      -> data <n> high     (body n's data line held high for
 //                                    DATA_HOLD_MS, for a meter; then low)
 //   s          -> sensors <a> <b> ... (the eleven photosensor pins, in
 //                                    SENSOR_PINS order, raw 10-bit counts
 //                                    of 3.3 V at the pin)
-//   anything else -> error commands: ? | e <text> | b | l [0-5] | p [0-5|f] [k] | d [1-5] | s
+//   anything else -> error commands: ? | e <text> | b | l [0-5] | p [0-5|f|m] [k] | d [1-5] | s
 //
 // No greeting on boot: a Teensy does not reboot when its port is opened
 // (no DTR reset, unlike a Mega), so a greeting would be missed every time.
@@ -78,7 +88,7 @@
 
 #include <Adafruit_NeoPixel.h>
 
-#define FIRMWARE_VERSION 7
+#define FIRMWARE_VERSION 8
 #define BOARD_NAME "teensy41"
 #define LED_PIN 13
 #define HEARTBEAT_MS 500
@@ -103,8 +113,15 @@ static const uint8_t PIXEL_PINS[] = {7, 8, 9, 10, 11};
 static const uint16_t PIXEL_COUNTS[] = {50, 50, 50, 40, 40};
 #define PIXEL_BODIES (sizeof(PIXEL_PINS) / sizeof(PIXEL_PINS[0]))
 #define PIXEL_HOLD_MS 10000
-// Bodies 1 to FEMALE_BODIES are the females (`p f`).
+// Bodies 1 to FEMALE_BODIES are the females (`p f`), the rest the males
+// (`p m`).
 #define FEMALE_BODIES 3
+// The males' up-rings on the bar, by net: male1's, then male2's
+// (colloquy_of_mobiles.ino: 24 pixels each, NEO_GRBW). Pins from the
+// adapter's copper; the test holds them to `shields_pinout.connections()`.
+static const uint8_t BAR_RING_PINS[] = {29, 12};
+static const uint16_t BAR_RING_COUNTS[] = {24, 24};
+#define BAR_RINGS (sizeof(BAR_RING_PINS) / sizeof(BAR_RING_PINS[0]))
 #define DATA_HOLD_MS 30000
 // The white channel only, out of 255: enough to see every pixel, little
 // enough that fifty of them on the rack's 5 V draw a fraction of an amp.
@@ -141,9 +158,14 @@ static Adafruit_NeoPixel strips[PIXEL_BODIES] = {
   Adafruit_NeoPixel(PIXEL_COUNTS[3], PIXEL_PINS[3], NEO_GRBW + NEO_KHZ800),
   Adafruit_NeoPixel(PIXEL_COUNTS[4], PIXEL_PINS[4], NEO_GRBW + NEO_KHZ800),
 };
+static Adafruit_NeoPixel barRings[BAR_RINGS] = {
+  Adafruit_NeoPixel(BAR_RING_COUNTS[0], BAR_RING_PINS[0], NEO_GRBW + NEO_KHZ800),
+  Adafruit_NeoPixel(BAR_RING_COUNTS[1], BAR_RING_PINS[1], NEO_GRBW + NEO_KHZ800),
+};
 static unsigned pixelsLit = 0;  // 1..PIXEL_BODIES while a ring is lit
 static unsigned long pixelsLitAt = 0;
 static bool femalesLit = false;  // while `p f` holds the three females lit
+static bool malesLit = false;  // while `p m` holds both males lit
 static unsigned dataHeld = 0;  // 1..PIXEL_BODIES while a data line is held high
 static unsigned long dataHeldAt = 0;
 
@@ -156,9 +178,7 @@ static void releaseData() {
 
 // Adafruit_NeoPixel's Teensy 4 loop, with this sketch's pulse widths
 // (see the header). Cycle counts from the CPU clock actually running.
-static void sendStrip(unsigned body) {
-  Adafruit_NeoPixel &strip = strips[body - 1];
-  const uint8_t pin = PIXEL_PINS[body - 1];
+static void sendStrip(Adafruit_NeoPixel &strip, uint8_t pin) {
   const uint8_t *p = strip.getPixels();
   const uint8_t *end = p + strip.numPixels() * 4;  // NEO_GRBW: 4 bytes
   const uint32_t perUs = F_CPU_ACTUAL / 1000000;
@@ -192,12 +212,25 @@ static void sendStrip(unsigned body) {
   delayMicroseconds(LATCH_US);
 }
 
-static void showBody(unsigned body, bool lit) {
-  Adafruit_NeoPixel &strip = strips[body - 1];
+static void showStrip(Adafruit_NeoPixel &strip, uint8_t pin, bool lit) {
   for (uint16_t i = 0; i < strip.numPixels(); i++) {
     strip.setPixelColor(i, 0, 0, 0, lit ? PIXEL_LEVEL : 0);
   }
-  sendStrip(body);
+  sendStrip(strip, pin);
+}
+
+static void showBody(unsigned body, bool lit) {
+  showStrip(strips[body - 1], PIXEL_PINS[body - 1], lit);
+}
+
+// Both males, body lines and bar up-rings.
+static void showMales(bool lit) {
+  for (unsigned body = FEMALE_BODIES + 1; body <= PIXEL_BODIES; body++) {
+    showBody(body, lit);
+  }
+  for (unsigned i = 0; i < BAR_RINGS; i++) {
+    showStrip(barRings[i], BAR_RING_PINS[i], lit);
+  }
 }
 
 static void pixelsOff();
@@ -213,7 +246,7 @@ static bool onlyPixel(unsigned body, int k) {
   for (uint16_t i = 0; i < strip.numPixels(); i++) {
     strip.setPixelColor(i, 0, 0, 0, (int)i == k - 1 ? PIXEL_LEVEL : 0);
   }
-  sendStrip(body);
+  sendStrip(strip, PIXEL_PINS[body - 1]);
   pixelsLit = body;
   pixelsLitAt = millis();
   return true;
@@ -231,6 +264,10 @@ static void pixelsOff() {
     }
     femalesLit = false;
   }
+  if (malesLit) {
+    showMales(false);
+    malesLit = false;
+  }
 }
 
 void setup() {
@@ -244,6 +281,10 @@ void setup() {
   for (unsigned i = 0; i < PIXEL_BODIES; i++) {
     strips[i].begin();
     showBody(i + 1, false);
+  }
+  for (unsigned i = 0; i < BAR_RINGS; i++) {
+    barRings[i].begin();
+    showStrip(barRings[i], BAR_RING_PINS[i], false);
   }
   analogReadResolution(10);
   Serial.begin(115200);
@@ -273,6 +314,8 @@ static void reportStatus() {
   Serial.print(" pixels=");
   if (femalesLit) {
     Serial.println("females");
+  } else if (malesLit) {
+    Serial.println("males");
   } else if (pixelsLit != 0) {
     Serial.println(pixelsLit);
   } else {
@@ -317,7 +360,7 @@ static void handle(const char *command) {
     pixelsOff();
     Serial.println("pixels off");
   } else if (command[0] == 'p' && command[1] == ' ' && command[2] == 'f' &&
-             command[3] == ' ') {
+             command[3] == '\0') {
     pixelsOff();
     for (unsigned body = 1; body <= FEMALE_BODIES; body++) {
       showBody(body, true);
@@ -325,6 +368,13 @@ static void handle(const char *command) {
     femalesLit = true;
     pixelsLitAt = millis();
     Serial.println("pixels females");
+  } else if (command[0] == 'p' && command[1] == ' ' && command[2] == 'm' &&
+             command[3] == '\0') {
+    pixelsOff();
+    showMales(true);
+    malesLit = true;
+    pixelsLitAt = millis();
+    Serial.println("pixels males");
   } else if (command[0] == 'p' && command[1] == ' ' && command[2] >= '1' &&
              command[2] <= '0' + (char)PIXEL_BODIES && command[3] == '\0') {
     pixelsOff();
@@ -352,7 +402,7 @@ static void handle(const char *command) {
   } else if (command[0] == 's' && command[1] == '\0') {
     reportSensors();
   } else {
-    Serial.println("error commands: ? | e <text> | b | l [0-5] | p [0-5|f] [k] | d [1-5] | s");
+    Serial.println("error commands: ? | e <text> | b | l [0-5] | p [0-5|f|m] [k] | d [1-5] | s");
   }
 }
 
@@ -415,7 +465,7 @@ void loop() {
   if (dataHeld != 0 && millis() - dataHeldAt >= DATA_HOLD_MS) {
     releaseData();
   }
-  if ((pixelsLit != 0 || femalesLit) && millis() - pixelsLitAt >= PIXEL_HOLD_MS) {
+  if ((pixelsLit != 0 || femalesLit || malesLit) && millis() - pixelsLitAt >= PIXEL_HOLD_MS) {
     pixelsOff();
   }
 }

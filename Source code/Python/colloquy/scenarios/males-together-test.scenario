@@ -1,0 +1,10 @@
+# Males together test
+# A manual test: the two males at once, watched from the room. The bar stays still.
+# Placed by hand first, then 'set the two origins here'; the NeoPixels through the Teensy
+# (teensy_check firmware 8, picked and flashed on 'test teensy').
+
+0 male1 and male2 are each set to hold their position with torque on, then turn to a quarter of their motion range on one side of their origin, about 15 degrees. Both males light dim white together: each one's body strip and his up-ring on the bar.
+0.5 Both go dark. They blink half a second lit, half a second dark, for as long as the test runs.
+5 Both have reached their ends. Together they turn to the same distance on the other side. A male that has not arrived after thirty seconds is turned back with the other.
+10 They reach the other ends and turn back again. Half the range, end to end, for as long as it runs.
+10 'stop': the NeoPixels go dark and both turn back to their origins. Torque stays on.

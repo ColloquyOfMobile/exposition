@@ -591,6 +591,14 @@ class TestTeensy(BaseThread):
             return self._send("p f", "pixels females")
         return self._send("p 0", "pixels off")
 
+    def light_the_males(self, lit):
+        """Both males together, body lines and bar up-rings (`p m`,
+        firmware 8), or every line dark (`p 0`). For `test males
+        together`, as `light_the_females` is for the females."""
+        if lit:
+            return self._send("p m", "pixels males")
+        return self._send("p 0", "pixels off")
+
     def rings_off(self, request=None):
         failed = self._send("p 0", "pixels off")
         if failed is not None:

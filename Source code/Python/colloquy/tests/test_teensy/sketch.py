@@ -101,6 +101,16 @@ def pixel_counts():
     return _array("PIXEL_COUNTS")
 
 
+def bar_ring_pins():
+    """The Teensy pin of each male's up-ring on the bar, male1's net first
+    (`p m` lights them with both males' body lines)."""
+    return _array("BAR_RING_PINS")
+
+
+def bar_ring_counts():
+    return _array("BAR_RING_COUNTS")
+
+
 def pixel_hold_seconds():
     """How long `p <n>` keeps a body's NeoPixels lit."""
     return _seconds("PIXEL_HOLD_MS")

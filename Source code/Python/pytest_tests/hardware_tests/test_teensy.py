@@ -22,7 +22,7 @@ from colloquy.tests.test_teensy import TestTeensy as TeensyTest
 
 def test_the_sketch_is_read_out_of_the_ino():
     assert sketch.SKETCH_PATH.is_file()
-    assert sketch.firmware_version() == 7
+    assert sketch.firmware_version() == 8
     assert sketch.board_name() == "teensy41"
     assert sketch.blink_fast_seconds() == 5
     assert sketch.chase_seconds() == 7
@@ -62,6 +62,33 @@ def test_the_pixel_and_sensor_pins_are_the_adapters_copper():
         for name in sketch.SENSOR_NAMES
     )
     assert len(sketch.pixel_counts()) == len(sketch.pixel_pins())
+
+
+def test_the_bar_ring_pins_are_the_adapters_copper():
+    """`p m` lights each male's up-ring on the bar by its net, male1's
+    first; 24 pixels each, as colloquy_of_mobiles.ino builds them."""
+    from colloquy.hardware.electronics import shields_pinout
+
+    _, outputs = shields_pinout.connections()
+    pixels = {row["signal"]: int(row["teensy"]) for row in outputs if row["kind"] == "pixel"}
+
+    assert sketch.bar_ring_pins() == tuple(
+        pixels[body + "/bar neopixel"] for body in shields_pinout.BODIES[3:]
+    )
+    assert sketch.bar_ring_counts() == (24, 24)
+
+
+def test_the_males_are_lit_and_darkened_together():
+    sent = []
+
+    def send(command, expected):
+        sent.append((command, expected))
+
+    teensy = SimpleNamespace(_send=send)
+    TeensyTest.light_the_males(teensy, True)
+    TeensyTest.light_the_males(teensy, False)
+
+    assert sent == [("p m", "pixels males"), ("p 0", "pixels off")]
 
 
 def test_a_sensor_reply_is_parsed_and_scaled_back_through_the_divider():
@@ -138,7 +165,7 @@ def test_an_unusual_clock_speed_is_noted_not_failed():
 class FakeTeensyPort:
     """Answers the way teensy_check does, a line per line."""
 
-    def __init__(self, firmware=7, corrupt_echo=False):
+    def __init__(self, firmware=sketch.firmware_version(), corrupt_echo=False):
         self.firmware = firmware
         self.corrupt_echo = corrupt_echo
         self.replies = []

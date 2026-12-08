@@ -369,8 +369,8 @@ def _wider_pulse(body, connector):
         "WS2812B alike.\n\n"
         f"{POWER_OFF}\n\n"
         f"1. On {TEST_TEENSY}: `flash firmware`, then `ask the board`: it "
-        "must say `firmware=7` (6 was the first to send these pulses; 7 "
-        "keeps them).\n"
+        "must say `firmware=8` (6 was the first to send these pulses; "
+        "every later one keeps them).\n"
         f"2. The failing setup again: backplane `{connector}` → the long "
         f"lead (the one that failed) → `female base` `J7`, a strip on its "
         f"`{FEMALE_BASE_NEOPIXEL_JST}`. `test teensy: light {body}'s "
@@ -784,13 +784,16 @@ def _compare_females():
     )
 
 
+FEMALES_TOGETHER = "blink the females and turn them to origin"
+
+
 def _females_together():
     """All three females plugged in and checked: their six servos (bodies
     and mirrors) given their origins where they were placed by hand, then
     all six swaying while every female's strip blinks, before the males."""
     tool = "test females together"
     return Step(
-        "blink the females and turn them to origin",
+        FEMALES_TOGETHER,
         "the bodies",
         "The three females plugged in and checked, each on her own. Now "
         "all three at once, with their mirrors.\n\n"
@@ -915,69 +918,61 @@ def _bridge_the_series_resistors():
 
 
 MALES = ("male1", "male2")
-# A male's four light sensors, as `test teensy` names them.
-MALE_SENSORS = ("A", "B", "C", "D")
+MALES_TOGETHER = "blink the males and turn them to origin"
 
 
-def _check_male(body):
-    """2026-12-08: both males mounted and plugged in (servo and NeoPixels)
-    together. Each is checked on his own, as the females were: servo and
-    origin, his NeoPixel line, his four light sensors."""
-    u2d2 = page(f"drivers/u2d2/{body}", f"drivers > u2d2 > {body}")
-    own = page(f"drivers/{body}", f"drivers > {body}")
-    other = MALES[1 - MALES.index(body)]
-    sensors = ", ".join(f"`light sensor {body} {s}`" for s in MALE_SENSORS)
-    damaged_body, damaged_sensor, connector, pin = DAMAGED_LINE
-    damaged = (
-        f"\n\n**Sensor {damaged_sensor} still while B-D move**: that is the "
-        f"line past `{DAMAGED_LOAD}`'s torn pad, whose via may have lifted. "
-        f"Do the wire check in 'mount and plug in {body}' (harness out, "
-        f"`{connector}` pin {pin} to pin {A_J3_5V_PIN}, then to pin "
-        f"{A_J3_GND_PIN}) if it was not done there, and write which it was."
-        if body == damaged_body else ""
-    )
+def _males_together():
+    """2026-12-08: both males mounted and plugged in, servo and NeoPixels -
+    two strips on each male static board, his body line and his up-ring on
+    the bar. As the females were done together: their origins set where
+    placed by hand, then both swaying while every strip of theirs blinks."""
+    tool = "test males together"
+    u2d2 = page("drivers/u2d2", "drivers > u2d2")
     return Step(
-        f"check {body}",
+        MALES_TOGETHER,
         "the bodies",
-        f"Everything {body} does, on {body} alone; the power stays on. "
-        f"{other} is plugged in too, so watch that only {body} answers each "
-        "press.\n\n"
-        f"**His servo, and his origin.** His `dxl origin` has never been "
-        f"measured (it reads 0 until it is). On {u2d2}: `init hardware` "
-        "answers without an error, and `temperature` and `position` each "
-        "read a number. If the bus is not open: pick the U2D2's lead under "
-        f"`com port` on {page('drivers/u2d2', 'drivers > u2d2')}, or `the "
-        f"motors are back` on {MOTORS}. Then: `torque enabled` to 0 on "
-        f"{u2d2}, turn him by hand to where he should call zero in the "
-        f"room, press `set current position as dxl origin` on {own}, then "
-        f"`init hardware` again (torque on, he holds there). Only then a "
-        f"small move: `angle` to 10 on {own}, he turns 10 degrees and "
-        "stops; back to 0. Write his origin's reading in the note.\n\n"
-        f"**His NeoPixels**, his ring among them on one line. Press `test "
-        f"teensy: light {body}'s NeoPixels` below: every pixel on the line "
-        "dim white (`test teensy: last press` says how many), then dark. Then `test teensy: the NeoPixels lit` or `test teensy: "
-        "the NeoPixels stayed dark`, which says where to look; `hold "
-        f"{body}'s data line high` and `light the next pixel of {body} "
-        "alone` find a break as they did for the females. A stray red or "
-        f"green pixel: write it down - '{BRIDGE_THE_SERIES_RESISTORS}' "
-        "took the 330 R off his line for exactly that. His up-ring on the "
-        "bar is a second line that `teensy_check` does not drive: it stays "
-        "dark here.\n\n"
-        f"**His four light sensors.** Press `test teensy: read the light "
-        "sensors` with the room as it is, then light his sensors with a "
-        "torch (or cover them) and press it again: "
-        f"{sensors} each change clearly, and no female's sensor and none of "
-        f"{other}'s moves more than between two reads with nothing changed. "
-        "One that stays `- unchanged`: write which."
-        + damaged
-        + "\n\nWrite in the note his origin, whether every pixel lit, and "
-        "each sensor's reading at rest and lit. The presses need "
-        "`teensy_check` 6 or later; if `test teensy: firmware` says "
-        f"otherwise, `flash firmware` on {TEST_TEENSY}.",
-        tool="test teensy",
-        presses=_body_presses(body),
+        "Both males mounted and plugged in, each with two NeoPixel strips: "
+        "his body (his ring among it) and his up-ring on the bar. Now both "
+        f"at once, as '{FEMALES_TOGETHER}' did the females.\n\n"
+        "**1. Their origins, by hand.** Neither male's `dxl origin` has "
+        "ever been measured (it reads 0 until it is). With the torque off "
+        f"(`torque enabled` to 0 on `male1` and `male2` under {u2d2}), turn "
+        "each male by hand to where he should call zero in the room. Then "
+        f"press `{tool}: set the two origins here` below: each is "
+        "initialised - torque on, so he holds where he was put - and his "
+        f"reading kept as his `dxl origin`. `{tool}: origins` lists the two "
+        "readings; one marked FAILED did not answer on the bus. If the bus "
+        f"is not open, the press says what to do (the U2D2's lead under "
+        f"`com port`, or `the motors are back` on {MOTORS}).\n\n"
+        f"**2. Together.** The strips go through the Teensy: on {TEST_TEENSY} "
+        "pick it under `com port` and, if `firmware` says older than 8, "
+        "`flash firmware` (8 lights both males, body and bar ring, at "
+        f"once). Press `{tool}: start`: all four strips blink together, "
+        "half a second lit, half dark, and both males sway together over "
+        "half their range of motion - a quarter of each one's `motion "
+        "range` either side of his origin, about 15 degrees - both reaching "
+        "one end before either turns back. The bar stays still. Watch each "
+        "turn the same way either side of where he was placed and nothing "
+        f"foul. Then `{tool}: stop`: the strips go dark and both turn back "
+        "to their origins.\n\n"
+        "**A strip that stays dark** while the others blink: write which "
+        "(male1 or male2, body or bar ring). A body strip is checked alone "
+        f"with `light <male>'s NeoPixels` on {TEST_TEENSY}. A bar ring "
+        "dark, or both bar rings on the wrong males: the old installation "
+        "firmware drove the two up-rings crossed and nobody has said which "
+        "is right (`as built`, section 5) - which ring blinks on which male "
+        "here is not that answer, since all four blink at once. A stray "
+        f"red or green pixel: write it down ('{BRIDGE_THE_SERIES_RESISTORS}' "
+        "took the 330 R off all seven lines for that). A Teensy refusal "
+        f"shows as `{tool}: teensy`; the sway goes on without it.\n\n"
+        f"**Nothing happening?** `{tool}: log` lists every press, what it "
+        "answered, each servo left out, the Teensy's replies and any error. "
+        f"Press `{tool}: add the log to the note` and it goes into this "
+        "step's note, pushed with the record.\n\n"
+        "Write in the note the two origins and anything that did not move "
+        "or light.",
+        tool=tool,
     )
-
 
 STEPS = (
     # --- where things stand -------------------------------------------
@@ -1251,7 +1246,7 @@ STEPS = (
             CENTER_LATER[1:],
         )
     ),
-    *(_check_male(body) for body in MALES),
+    _males_together(),
     Step(
         "the bar",
         "the bodies",

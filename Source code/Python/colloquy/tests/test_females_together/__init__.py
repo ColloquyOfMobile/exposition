@@ -84,16 +84,24 @@ def sway_amplitude(motion_range):
 
 
 class TestFemalesTogether(BaseThread):
+    """Also the shape of `test males together`, which changes only what
+    the hooks below say: which servos, which bodies must be idle, which
+    strips blink, and the words."""
+
     uses_the_servo_bus = True  # holds the bus for its run (BaseThread.run)
 
     scenario_names = ("females-together-test",)
+
+    set_origins_press = SET_ORIGINS
+    servo_word = "six"
+    pronoun = "her"
 
     GUIDE_PRESSES = (SET_ORIGINS, "start", "stop", ADD_LOG)
 
     def __init__(self, owner, teensy):
         super().__init__(owner=owner)
         self._teensy = teensy
-        self[SET_ORIGINS] = self.set_the_origins_here
+        self[self.set_origins_press] = self.set_the_origins_here
 
         self._lines = deque(maxlen=LOG_LINES)
         self._origins_said = None  # what the last origin press found
@@ -131,15 +139,24 @@ class TestFemalesTogether(BaseThread):
             pass
         return "\n".join(lines) if lines else "(nothing logged yet)"
 
-    # --- the six ------------------------------------------------------
+    # --- the servos -----------------------------------------------------
+
+    def _bodies(self):
+        """The bodies that must not be driven while this runs."""
+        return list(self.drivers.females)
 
     def _axes(self):
         """The three females, then their three mirrors."""
         females = list(self.drivers.females)
         return females + [female.mirror for female in females]
 
+    def _light(self, lit):
+        """The strips lit or dark, through `test teensy`'s lead: None if
+        the board took it, else what it said."""
+        return self._teensy.light_the_females(lit)
+
     def _servo_refusal(self):
-        """Why the six may not be commanded now, as a `Reason`, or None."""
+        """Why the servos may not be commanded now, as a `Reason`, or None."""
         # A press opens the bus for itself (`_the_bus`), and the sway holds
         # it for its run (`uses_the_servo_bus`): only what would stop the
         # bus opening is a refusal, not its being closed.
@@ -151,11 +168,11 @@ class TestFemalesTogether(BaseThread):
                 "the piece is running - stop 'drivers' first",
                 (refusal.press(self.drivers, "stop", "Stop the piece:"),),
             )
-        for female in self.drivers.females:
-            if female.is_started or female.turn_back_and_forth.is_started:
+        for body in self._bodies():
+            if body.is_started or body.turn_back_and_forth.is_started:
                 return Reason(
-                    f"{female.name} is being driven - stop her first",
-                    (refusal.press(female, "stop", f"Stop {female.name}:"),),
+                    f"{body.name} is being driven - stop {self.pronoun} first",
+                    (refusal.press(body, "stop", f"Stop {body.name}:"),),
                 )
         return None
 
@@ -180,7 +197,7 @@ class TestFemalesTogether(BaseThread):
     def _refuse(self, press, reason):
         """Log it, keep it, and raise it for the failed-command page."""
         self._note(f"{press}: refused: {reason}")
-        if press == SET_ORIGINS:
+        if press == self.set_origins_press:
             self._origins_said = f"refused: {reason}"
         raise Refused(reason)
 
@@ -191,17 +208,18 @@ class TestFemalesTogether(BaseThread):
         )
 
     def set_the_origins_here(self, request=None):
+        press = self.set_origins_press
         if self.is_started:
-            self._refuse(SET_ORIGINS, self._stop_first())
+            self._refuse(press, self._stop_first())
         reason = self._servo_refusal()
         if reason is not None:
-            self._refuse(SET_ORIGINS, reason)
-        with self._the_bus(SET_ORIGINS):
+            self._refuse(press, reason)
+        with self._the_bus(press):
             said, silent = self._set_origins()
         self._origins_said = said
-        self._note(f"{SET_ORIGINS}: {said}")
+        self._note(f"{press}: {said}")
         if silent and len(silent) == len(self._axes()):
-            self._refuse(SET_ORIGINS, self._none_answered(silent))
+            self._refuse(press, self._none_answered(silent, self.servo_word))
         return said
 
     def _set_origins(self):
@@ -221,11 +239,11 @@ class TestFemalesTogether(BaseThread):
         return "origins kept: " + ", ".join(found), silent
 
     @staticmethod
-    def _none_answered(silent):
+    def _none_answered(silent, word="six"):
         names = [axis.name for axis in silent]
         ids = [getattr(axis.dxl, "_id", "?") for axis in silent]
         return Reason(
-            "not one of the six servos answered (no status packet) - the bus "
+            f"not one of the {word} servos answered (no status packet) - the bus "
             "is open, so it is their supply, their chain or their ids",
             refusal.no_servo_reply_steps(names, ids),
         )
@@ -251,7 +269,7 @@ class TestFemalesTogether(BaseThread):
                 return
             return
         if silent:
-            raise Refused(self._none_answered(silent))
+            raise Refused(self._none_answered(silent, self.servo_word))
 
     # --- start / stop -------------------------------------------------
 
@@ -322,7 +340,7 @@ class TestFemalesTogether(BaseThread):
     def _blink(self, lit):
         """Logs the first answer, then only a change: a blink that works
         once a second must not fill the log."""
-        said = self._teensy.light_the_females(lit)
+        said = self._light(lit)
         if said != self._blink_said:
             self._note(f"teensy: {said or 'took it'}")
         self._blink_said = said
@@ -378,7 +396,7 @@ class TestFemalesTogether(BaseThread):
     def offered_presses(self):
         if self.is_started:
             return ("stop", ADD_LOG)
-        return (SET_ORIGINS, "start", ADD_LOG)
+        return (self.set_origins_press, "start", ADD_LOG)
 
     def press(self, name):
         if name not in self.GUIDE_PRESSES or name == ADD_LOG:
@@ -386,10 +404,10 @@ class TestFemalesTogether(BaseThread):
         if name == "start":
             return self.start_command()
         if name == "stop":
-            # Not stop_command: that joins, and setdown homes six servos.
+            # Not stop_command: that joins, and setdown homes every servo.
             self._note("stop pressed")
             self.stop()
-            return "stopping: the strips go dark and the six turn to origin"
+            return f"stopping: the strips go dark and the {self.servo_word} turn to origin"
         return self[name]()
 
     def readings(self):
@@ -441,7 +459,7 @@ class TestFemalesTogether(BaseThread):
         states = super()._snapshot_if_opened(path)
         if not self.is_started:
             states["start"] = self.start_command
-            states[SET_ORIGINS] = self.set_the_origins_here
+            states[self.set_origins_press] = self.set_the_origins_here
         leaf = leaves.into(states, path)
         for label, text in self.readings():
             if label == "log":

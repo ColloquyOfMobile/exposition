@@ -36,6 +36,7 @@ from colloquy.markdown_document import render_markdown
 from colloquy.ui import leaves
 
 from ..test_females_together import ADD_LOG, TestFemalesTogether
+from ..test_males_together import TestMalesTogether
 from ..test_teensy import TestTeensy
 from . import pictures, progress, steps
 from .shared import SharedRecord, now
@@ -46,6 +47,7 @@ from .shared import SharedRecord, now
 TOOL_PRESSES = {
     "test teensy": TestTeensy.GUIDE_PRESSES,
     "test females together": TestFemalesTogether.GUIDE_PRESSES,
+    "test males together": TestMalesTogether.GUIDE_PRESSES,
 }
 
 
