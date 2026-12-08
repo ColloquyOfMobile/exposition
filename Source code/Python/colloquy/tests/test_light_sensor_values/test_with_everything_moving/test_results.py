@@ -2,7 +2,9 @@
 # colloquy/tests/test_light_sensor_values/test_with_everything_moving/test_results.py
 import io
 
-import pandas as pd
+from colloquy.lazy_import import lazy
+
+pd = lazy("pandas")
 
 from colloquy.base import Base
 from ..utils import (

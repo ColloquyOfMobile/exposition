@@ -1,7 +1,9 @@
 from datetime import datetime
 from time import time
 
-import pandas as pd
+from colloquy.lazy_import import lazy
+
+pd = lazy("pandas")
 
 from colloquy.base_thread import BaseThread
 from colloquy.utils import timelap_to_string

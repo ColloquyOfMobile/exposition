@@ -1,7 +1,9 @@
 from time import time
-import pandas as pd
-import matplotlib.pyplot as plt
-import matplotlib.ticker as mticker
+from colloquy.lazy_import import lazy
+
+pd = lazy("pandas")
+plt = lazy("matplotlib.pyplot")
+mticker = lazy("matplotlib.ticker")
 import numpy as np
 from pathlib import Path
 
