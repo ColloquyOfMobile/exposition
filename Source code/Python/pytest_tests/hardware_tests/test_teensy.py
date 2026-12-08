@@ -18,7 +18,7 @@ from colloquy.tests.test_teensy import TestTeensy as TeensyTest
 
 def test_the_sketch_is_read_out_of_the_ino():
     assert sketch.SKETCH_PATH.is_file()
-    assert sketch.firmware_version() == 6
+    assert sketch.firmware_version() == 7
     assert sketch.board_name() == "teensy41"
     assert sketch.blink_fast_seconds() == 5
     assert sketch.chase_seconds() == 7
@@ -134,7 +134,7 @@ def test_an_unusual_clock_speed_is_noted_not_failed():
 class FakeTeensyPort:
     """Answers the way teensy_check does, a line per line."""
 
-    def __init__(self, firmware=6, corrupt_echo=False):
+    def __init__(self, firmware=7, corrupt_echo=False):
         self.firmware = firmware
         self.corrupt_echo = corrupt_echo
         self.replies = []

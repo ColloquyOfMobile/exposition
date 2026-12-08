@@ -21,6 +21,7 @@ from .test_audio_loop import TestAudioLoop
 from .test_audio_bringup import TestAudioBringup
 from .scope import Scope
 from .test_teensy import TestTeensy
+from .test_females_together import TestFemalesTogether
 from .installation_sol2 import InstallationSol2
 
 from .group import TestGroup
@@ -137,6 +138,12 @@ class Tests(Base):
         # The Teensy on its adapter plate, before anything else is
         # mounted: flash it, ask it, and look at its LED.
         self.test_teensy = TestTeensy(owner=manual)
+        # The three females and their mirrors at once: their origins set
+        # where they were placed by hand, then all six swaying while every
+        # strip blinks through the Teensy. Carried by a sol2 step.
+        self.test_females_together = TestFemalesTogether(
+            owner=manual, teensy=self.test_teensy
+        )
         # Not a thread: a guide through putting PCB solution 2 in, its
         # record shared through git. See installation_sol2/.
         self.installation_sol2 = InstallationSol2(owner=manual)
@@ -172,6 +179,7 @@ class Tests(Base):
                 self.test_audio_at_12v,
                 self.scope,
                 self.test_teensy,
+                self.test_females_together,
                 self.installation_sol2,
             ),
             # Nothing bench-only here, and `test audio at 12v` is why it

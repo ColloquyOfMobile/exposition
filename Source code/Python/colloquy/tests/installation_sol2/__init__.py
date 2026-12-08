@@ -35,6 +35,7 @@ from colloquy.base import Base
 from colloquy.markdown_document import render_markdown
 from colloquy.ui import leaves
 
+from ..test_females_together import TestFemalesTogether
 from ..test_teensy import TestTeensy
 from . import pictures, progress, steps
 from .shared import SharedRecord, now
@@ -42,7 +43,10 @@ from .shared import SharedRecord, now
 # What a step's `tool` may offer, by the test's name. Fixed here because a
 # node's dispatch is filled in `__init__`, before the tests beside the
 # guide are in their group.
-TOOL_PRESSES = {"test teensy": TestTeensy.GUIDE_PRESSES}
+TOOL_PRESSES = {
+    "test teensy": TestTeensy.GUIDE_PRESSES,
+    "test females together": TestFemalesTogether.GUIDE_PRESSES,
+}
 
 
 def _press_name(tool, press):

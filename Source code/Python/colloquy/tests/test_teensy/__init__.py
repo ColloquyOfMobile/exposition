@@ -526,6 +526,15 @@ class TestTeensy(BaseThread):
 
         return light
 
+    def light_the_females(self, lit):
+        """The three females' strips together (`p f`) or every line dark
+        (`p 0`). None if the board took it, else the page's line. For
+        `test females together`, which blinks them by calling this in
+        turn; not a press of its own."""
+        if lit:
+            return self._send("p f", "pixels females")
+        return self._send("p 0", "pixels off")
+
     def rings_off(self, request=None):
         failed = self._send("p 0", "pixels off")
         if failed is not None:

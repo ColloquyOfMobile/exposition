@@ -53,13 +53,17 @@
 //   p <n> <k>  -> pixel <n> <k>     (pixel k of body n alone, 1 nearest
 //                                    the lead, for PIXEL_HOLD_MS: does
 //                                    the data get past pixel 1?)
+//   p f        -> pixels females    (every pixel of the three females
+//                                    together, dim white, for
+//                                    PIXEL_HOLD_MS; a host blinks them by
+//                                    sending p f and p 0 in turn)
 //   p 0        -> pixels off        (and any data line held, low)
 //   d <n>      -> data <n> high     (body n's data line held high for
 //                                    DATA_HOLD_MS, for a meter; then low)
 //   s          -> sensors <a> <b> ... (the eleven photosensor pins, in
 //                                    SENSOR_PINS order, raw 10-bit counts
 //                                    of 3.3 V at the pin)
-//   anything else -> error commands: ? | e <text> | b | l [0-5] | p [0-5] [k] | d [1-5] | s
+//   anything else -> error commands: ? | e <text> | b | l [0-5] | p [0-5|f] [k] | d [1-5] | s
 //
 // No greeting on boot: a Teensy does not reboot when its port is opened
 // (no DTR reset, unlike a Mega), so a greeting would be missed every time.
@@ -74,7 +78,7 @@
 
 #include <Adafruit_NeoPixel.h>
 
-#define FIRMWARE_VERSION 6
+#define FIRMWARE_VERSION 7
 #define BOARD_NAME "teensy41"
 #define LED_PIN 13
 #define HEARTBEAT_MS 500
@@ -99,6 +103,8 @@ static const uint8_t PIXEL_PINS[] = {7, 8, 9, 10, 11};
 static const uint16_t PIXEL_COUNTS[] = {50, 50, 50, 40, 40};
 #define PIXEL_BODIES (sizeof(PIXEL_PINS) / sizeof(PIXEL_PINS[0]))
 #define PIXEL_HOLD_MS 10000
+// Bodies 1 to FEMALE_BODIES are the females (`p f`).
+#define FEMALE_BODIES 3
 #define DATA_HOLD_MS 30000
 // The white channel only, out of 255: enough to see every pixel, little
 // enough that fifty of them on the rack's 5 V draw a fraction of an amp.
@@ -137,6 +143,7 @@ static Adafruit_NeoPixel strips[PIXEL_BODIES] = {
 };
 static unsigned pixelsLit = 0;  // 1..PIXEL_BODIES while a ring is lit
 static unsigned long pixelsLitAt = 0;
+static bool femalesLit = false;  // while `p f` holds the three females lit
 static unsigned dataHeld = 0;  // 1..PIXEL_BODIES while a data line is held high
 static unsigned long dataHeldAt = 0;
 
@@ -218,6 +225,12 @@ static void pixelsOff() {
     showBody(pixelsLit, false);
     pixelsLit = 0;
   }
+  if (femalesLit) {
+    for (unsigned body = 1; body <= FEMALE_BODIES; body++) {
+      showBody(body, false);
+    }
+    femalesLit = false;
+  }
 }
 
 void setup() {
@@ -258,7 +271,9 @@ static void reportStatus() {
     Serial.print("off");
   }
   Serial.print(" pixels=");
-  if (pixelsLit != 0) {
+  if (femalesLit) {
+    Serial.println("females");
+  } else if (pixelsLit != 0) {
     Serial.println(pixelsLit);
   } else {
     Serial.println("off");
@@ -301,6 +316,15 @@ static void handle(const char *command) {
              command[3] == '\0') {
     pixelsOff();
     Serial.println("pixels off");
+  } else if (command[0] == 'p' && command[1] == ' ' && command[2] == 'f' &&
+             command[3] == ' ') {
+    pixelsOff();
+    for (unsigned body = 1; body <= FEMALE_BODIES; body++) {
+      showBody(body, true);
+    }
+    femalesLit = true;
+    pixelsLitAt = millis();
+    Serial.println("pixels females");
   } else if (command[0] == 'p' && command[1] == ' ' && command[2] >= '1' &&
              command[2] <= '0' + (char)PIXEL_BODIES && command[3] == '\0') {
     pixelsOff();
@@ -328,7 +352,7 @@ static void handle(const char *command) {
   } else if (command[0] == 's' && command[1] == '\0') {
     reportSensors();
   } else {
-    Serial.println("error commands: ? | e <text> | b | l [0-5] | p [0-5] [k] | d [1-5] | s");
+    Serial.println("error commands: ? | e <text> | b | l [0-5] | p [0-5|f] [k] | d [1-5] | s");
   }
 }
 
@@ -391,7 +415,7 @@ void loop() {
   if (dataHeld != 0 && millis() - dataHeldAt >= DATA_HOLD_MS) {
     releaseData();
   }
-  if (pixelsLit != 0 && millis() - pixelsLitAt >= PIXEL_HOLD_MS) {
+  if ((pixelsLit != 0 || femalesLit) && millis() - pixelsLitAt >= PIXEL_HOLD_MS) {
     pixelsOff();
   }
 }

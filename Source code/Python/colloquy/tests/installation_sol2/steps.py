@@ -369,7 +369,8 @@ def _wider_pulse(body, connector):
         "WS2812B alike.\n\n"
         f"{POWER_OFF}\n\n"
         f"1. On {TEST_TEENSY}: `flash firmware`, then `ask the board`: it "
-        "must say `firmware=6`.\n"
+        "must say `firmware=7` (6 was the first to send these pulses; 7 "
+        "keeps them).\n"
         f"2. The failing setup again: backplane `{connector}` → the long "
         f"lead (the one that failed) → `female base` `J7`, a strip on its "
         f"`{FEMALE_BASE_NEOPIXEL_JST}`. `test teensy: light {body}'s "
@@ -784,42 +785,43 @@ def _compare_females():
 
 
 def _females_together():
-    """All three females plugged in and checked: each one's strip once
-    more, then every servo back to her origin, before the males come."""
-    females = [body for body, _ in FEMALE_CONNECTORS]
-    angles = ", ".join(
-        page(f"drivers/{body}/angle", f"drivers > {body} > angle")
-        for body in females
-    )
+    """All three females plugged in and checked: their six servos (bodies
+    and mirrors) given their origins where they were placed by hand, then
+    all six swaying while every female's strip blinks, before the males."""
+    tool = "test females together"
     return Step(
         "blink the females and turn them to origin",
         "the bodies",
         "The three females plugged in and checked, each on her own. Now "
-        "all three, before the males come.\n\n"
-        "**Their NeoPixels, one after another.** Press `test teensy: light "
-        "female1's NeoPixels` below: her whole strip dim white for 10 s, "
-        "then dark. Then `female2`, then `female3`. `teensy_check` lights "
-        "one body at a time (each press darkens the others), so this checks "
-        "each strip on its own connector with the other two harnesses in. "
-        "A strip that stayed dark, or lit only in part: `test teensy: the "
-        "NeoPixels stayed dark`, and the `check <body>` step of that female "
-        "says where to look. Write in the note which lit.\n\n"
-        f"**Their servos, to origin.** On each of {angles}: `angle` reads "
-        "near where she really stands (her calibration from her `check` "
-        "step), then press `turn to origin`. She turns to 0 and stops, "
-        "facing her origin in the room. Wait for her to stop before "
-        "pressing the next. A female that turns the wrong way or does not "
-        "stop where the room says 0 is: press nothing more, `torque "
-        "enabled` to 0 on her `drivers > u2d2 > <body>` page and "
-        "calibrate her again as in her `check` step.\n\n"
-        "Write in the note where each one stopped (`angle` after the move).",
-        tool="test teensy",
-        presses=(
-            *(f"light {body}'s NeoPixels" for body in females),
-            "NeoPixels off",
-            "the NeoPixels lit",
-            "the NeoPixels stayed dark",
-        ),
+        "all three at once, with their mirrors.\n\n"
+        "**1. Their origins, by hand.** With the torque off (`torque "
+        "enabled` to 0 on each one's page under "
+        f"{page('drivers/u2d2', 'drivers > u2d2')}), turn each female and "
+        "each mirror by hand to where it should call zero in the room. "
+        f"Then press `{tool}: set the six origins here` below: each of "
+        "the six (female1-3, mirror1-3) is initialised - torque on, so it "
+        "holds where it was put - and its reading kept as its `dxl "
+        "origin`. This is the press that first turns a mirror's torque "
+        f"on. `{tool}: origins` lists the six readings; a servo marked "
+        "FAILED did not answer on the bus.\n\n"
+        f"**2. Together.** The strips go through the Teensy: on "
+        f"{TEST_TEENSY} pick it under `com port` and, if `firmware` says "
+        "older than 7, `flash firmware` (7 lights the three females at "
+        f"once). Press `{tool}: start`: every female's strip blinks, all "
+        "three together, half a second lit, half dark, and the six servos "
+        "sway together over half their range of motion - a quarter of "
+        "each one's `motion range` either side of its origin (about 15 "
+        "degrees for a female, 20 for a mirror), all six reaching one end "
+        "before any turns back. Watch each turn the same way either side "
+        "of where it was placed and nothing foul. Then "
+        f"`{tool}: stop`: the strips go dark and the six turn back to "
+        "their origins.\n\n"
+        "A strip that stays dark while the others blink: that female's "
+        "`check` step says where to look. A Teensy refusal shows as "
+        f"`{tool}: teensy`; the sway goes on without it.\n\n"
+        "Write in the note the six origins and anything that did not move "
+        "or light.",
+        tool=tool,
     )
 
 
