@@ -56,6 +56,12 @@
       "note": "1st LED white next other is green, rest off. f1 and f2 light sensor are blocked at count 16.\n2026-12-03: works - NeoPixels and light sensor, after the wider NeoPixel pulse (teensy_check 6) and RP1-RP11 off.",
       "note at": "2026-12-03T14:57:54"
     },
+    "check female3": {
+      "done": true,
+      "done at": "2026-12-08T09:27:37",
+      "note": "",
+      "note at": ""
+    },
     "check the present state": {
       "done": true,
       "done at": "2026-11-24T13:52:39",
