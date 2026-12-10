@@ -37,6 +37,7 @@ from colloquy.ui import leaves
 
 from ..test_females_together import ADD_LOG, TestFemalesTogether
 from ..test_males_together import TestMalesTogether
+from ..test_bar_origin import TestBarOrigin
 from ..test_teensy import TestTeensy
 from . import pictures, progress, steps
 from .shared import SharedRecord, now
@@ -48,6 +49,7 @@ TOOL_PRESSES = {
     "test teensy": TestTeensy.GUIDE_PRESSES,
     "test females together": TestFemalesTogether.GUIDE_PRESSES,
     "test males together": TestMalesTogether.GUIDE_PRESSES,
+    "test bar origin": TestBarOrigin.GUIDE_PRESSES,
 }
 
 

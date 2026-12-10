@@ -1,0 +1,9 @@
+# Bar origin test
+# A manual test: the bar's origin checked by eye. The bar placed by hand first, then
+# 'set the bar's origin here'; the NeoPixels through the Teensy (teensy_check firmware 9,
+# picked and flashed on 'test teensy').
+
+0 The bar, female1 and male1 are each set to hold with torque on and turn to their origins. female1 and male1 light dim white together, male1's up-ring on the bar with him.
+4 The pair is lit again, and every four seconds after, so it stays lit for as long as the test runs.
+10 All three have arrived. male1 faces female1, and every cable on the bar hangs slack; nothing else moves.
+10 'stop': the pair goes dark. Everything stays at its origin, torque on.

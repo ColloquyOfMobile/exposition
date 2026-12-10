@@ -38,6 +38,11 @@
 // which is right (AS_BUILT.md section 5), which `p m` lighting all four
 // lines together leaves aside.
 //
+// Firmware 9 adds `p a <f> <m>`: one female and one male lit together,
+// the male's up-ring on the bar with him, for `test bar origin`: with the
+// bar at its origin, the pair it brings face to face there is lit, so a
+// person can see they are and that nothing on the bar is wound up.
+//
 // Board: Teensy 4.1, USB Type "Serial", CPU speed 600 MHz (the defaults).
 //
 // One line in, one line out, over USB serial (the baud rate is ignored -
@@ -67,13 +72,16 @@
 //   p m        -> pixels males      (every pixel of both males together,
 //                                    body lines and bar up-rings, dim
 //                                    white, for PIXEL_HOLD_MS)
+//   p a <f> <m> -> pixels pair <f> <m> (female f's line, 1-3, and male
+//                                    m's, 4-5, with his up-ring on the bar,
+//                                    dim white, for PIXEL_HOLD_MS)
 //   p 0       -> pixels off        (and any data line held, low)
 //   d <n>      -> data <n> high     (body n's data line held high for
 //                                    DATA_HOLD_MS, for a meter; then low)
 //   s          -> sensors <a> <b> ... (the eleven photosensor pins, in
 //                                    SENSOR_PINS order, raw 10-bit counts
 //                                    of 3.3 V at the pin)
-//   anything else -> error commands: ? | e <text> | b | l [0-5] | p [0-5|f|m] [k] | d [1-5] | s
+//   anything else -> error commands: ? | e <text> | b | l [0-5] | p [0-5|f|m] [k] | p a <f> <m> | d [1-5] | s
 //
 // No greeting on boot: a Teensy does not reboot when its port is opened
 // (no DTR reset, unlike a Mega), so a greeting would be missed every time.
@@ -88,7 +96,7 @@
 
 #include <Adafruit_NeoPixel.h>
 
-#define FIRMWARE_VERSION 8
+#define FIRMWARE_VERSION 9
 #define BOARD_NAME "teensy41"
 #define LED_PIN 13
 #define HEARTBEAT_MS 500
@@ -166,6 +174,8 @@ static unsigned pixelsLit = 0;  // 1..PIXEL_BODIES while a ring is lit
 static unsigned long pixelsLitAt = 0;
 static bool femalesLit = false;  // while `p f` holds the three females lit
 static bool malesLit = false;  // while `p m` holds both males lit
+static unsigned pairFemale = 0;  // 1..FEMALE_BODIES while `p a` holds a pair lit
+static unsigned pairMale = 0;  // FEMALE_BODIES+1..PIXEL_BODIES, with pairFemale
 static unsigned dataHeld = 0;  // 1..PIXEL_BODIES while a data line is held high
 static unsigned long dataHeldAt = 0;
 
@@ -233,6 +243,14 @@ static void showMales(bool lit) {
   }
 }
 
+// One female and one male, his up-ring on the bar with him.
+static void showPair(unsigned female, unsigned male, bool lit) {
+  showBody(female, lit);
+  showBody(male, lit);
+  unsigned ring = male - FEMALE_BODIES - 1;
+  showStrip(barRings[ring], BAR_RING_PINS[ring], lit);
+}
+
 static void pixelsOff();
 
 // Pixel k (1 = the one nearest the lead) of body n alone, dim white; the
@@ -267,6 +285,11 @@ static void pixelsOff() {
   if (malesLit) {
     showMales(false);
     malesLit = false;
+  }
+  if (pairFemale != 0) {
+    showPair(pairFemale, pairMale, false);
+    pairFemale = 0;
+    pairMale = 0;
   }
 }
 
@@ -316,6 +339,11 @@ static void reportStatus() {
     Serial.println("females");
   } else if (malesLit) {
     Serial.println("males");
+  } else if (pairFemale != 0) {
+    Serial.print("pair-");
+    Serial.print(pairFemale);
+    Serial.print('-');
+    Serial.println(pairMale);
   } else if (pixelsLit != 0) {
     Serial.println(pixelsLit);
   } else {
@@ -375,6 +403,20 @@ static void handle(const char *command) {
     malesLit = true;
     pixelsLitAt = millis();
     Serial.println("pixels males");
+  } else if (command[0] == 'p' && command[1] == ' ' && command[2] == 'a' &&
+             command[3] == ' ' && command[4] >= '1' &&
+             command[4] <= '0' + (char)FEMALE_BODIES && command[5] == ' ' &&
+             command[6] > '0' + (char)FEMALE_BODIES &&
+             command[6] <= '0' + (char)PIXEL_BODIES && command[7] == '\0') {
+    pixelsOff();
+    pairFemale = command[4] - '0';
+    pairMale = command[6] - '0';
+    showPair(pairFemale, pairMale, true);
+    pixelsLitAt = millis();
+    Serial.print("pixels pair ");
+    Serial.print(pairFemale);
+    Serial.print(' ');
+    Serial.println(pairMale);
   } else if (command[0] == 'p' && command[1] == ' ' && command[2] >= '1' &&
              command[2] <= '0' + (char)PIXEL_BODIES && command[3] == '\0') {
     pixelsOff();
@@ -402,7 +444,7 @@ static void handle(const char *command) {
   } else if (command[0] == 's' && command[1] == '\0') {
     reportSensors();
   } else {
-    Serial.println("error commands: ? | e <text> | b | l [0-5] | p [0-5|f|m] [k] | d [1-5] | s");
+    Serial.println("error commands: ? | e <text> | b | l [0-5] | p [0-5|f|m] [k] | p a <f> <m> | d [1-5] | s");
   }
 }
 
@@ -465,7 +507,7 @@ void loop() {
   if (dataHeld != 0 && millis() - dataHeldAt >= DATA_HOLD_MS) {
     releaseData();
   }
-  if ((pixelsLit != 0 || femalesLit || malesLit) && millis() - pixelsLitAt >= PIXEL_HOLD_MS) {
+  if ((pixelsLit != 0 || femalesLit || malesLit || pairFemale != 0) && millis() - pixelsLitAt >= PIXEL_HOLD_MS) {
     pixelsOff();
   }
 }

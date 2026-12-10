@@ -150,6 +150,10 @@ class TestFemalesTogether(BaseThread):
         females = list(self.drivers.females)
         return females + [female.mirror for female in females]
 
+    def _origin_axes(self):
+        """The servos the origin press sets: all of `_axes` here."""
+        return self._axes()
+
     def _light(self, lit):
         """The strips lit or dark, through `test teensy`'s lead: None if
         the board took it, else what it said."""
@@ -218,7 +222,7 @@ class TestFemalesTogether(BaseThread):
             said, silent = self._set_origins()
         self._origins_said = said
         self._note(f"{press}: {said}")
-        if silent and len(silent) == len(self._axes()):
+        if silent and len(silent) == len(self._origin_axes()):
             self._refuse(press, self._none_answered(silent, self.servo_word))
         return said
 
@@ -226,7 +230,7 @@ class TestFemalesTogether(BaseThread):
         """(what the page says, the axes that did not answer at all)."""
         found = []
         silent = []
-        for axis in self._axes():
+        for axis in self._origin_axes():
             try:
                 axis.dxl.init_hardware()
                 position = axis.dxl.position.read()
@@ -242,9 +246,18 @@ class TestFemalesTogether(BaseThread):
     def _none_answered(silent, word="six"):
         names = [axis.name for axis in silent]
         ids = [getattr(axis.dxl, "_id", "?") for axis in silent]
+        if len(silent) == 1:
+            sentence = (
+                f"{names[0]} did not answer (no status packet) - the bus is "
+                "open, so it is its supply, its chain or its id"
+            )
+        else:
+            sentence = (
+                f"not one of the {word} servos answered (no status packet) - the bus "
+                "is open, so it is their supply, their chain or their ids"
+            )
         return Reason(
-            f"not one of the {word} servos answered (no status packet) - the bus "
-            "is open, so it is their supply, their chain or their ids",
+            sentence,
             refusal.no_servo_reply_steps(names, ids),
         )
 

@@ -369,7 +369,7 @@ def _wider_pulse(body, connector):
         "WS2812B alike.\n\n"
         f"{POWER_OFF}\n\n"
         f"1. On {TEST_TEENSY}: `flash firmware`, then `ask the board`: it "
-        "must say `firmware=8` (6 was the first to send these pulses; "
+        "must say `firmware=9` (6 was the first to send these pulses; "
         "every later one keeps them).\n"
         f"2. The failing setup again: backplane `{connector}` → the long "
         f"lead (the one that failed) → `female base` `J7`, a strip on its "
@@ -974,6 +974,49 @@ def _males_together():
         tool=tool,
     )
 
+
+def _the_bar():
+    """2026-12-10: the bar's origin set where placed by hand, as the
+    bodies' were, then checked by eye: the pair the calibration table has
+    meet at the bar's 0 (male1, female1) turned to their origins and lit."""
+    tool = "test bar origin"
+    u2d2 = page("drivers/u2d2", "drivers > u2d2")
+    return Step(
+        "the bar",
+        "the bodies",
+        "The bar's servo travels 2.4 servo turns, so its calibration is the "
+        f"one most easily lost ({MOTORS} explains): before unplugging "
+        f"anything later, use `unplug the motors` there, which homes first.\n\n"
+        "**1. Its origin, by hand.** With the bar's torque off (`torque "
+        f"enabled` to 0 on `bar` under {u2d2}), turn it by hand to where "
+        "**male1 faces female1**: the calibration table has them meet at the "
+        "bar's origin. On the way, make sure the cables on the bar are not "
+        "wound round it: if they are, turn it back the other way until they "
+        "hang slack, then on to face female1. Then press "
+        f"`{tool}: set the bar's origin here` below: the bar is initialised - "
+        "torque on, so it holds where it was put - and its reading kept as "
+        f"its `dxl origin`. `{tool}: origins` shows it; FAILED means it did "
+        "not answer on the bus.\n\n"
+        f"**2. The check.** The lights go through the Teensy: on {TEST_TEENSY} "
+        "pick it under `com port` and, if `firmware` says older than 9, "
+        "`flash firmware` (9 lights one female and one male together). Press "
+        f"`{tool}: start`: the bar, female1 and male1 turn to their origins "
+        "and female1 and male1 light dim white, male1's up-ring on the bar "
+        "with him, and stay lit. Check by eye, from where a visitor would "
+        "stand: **male1 is in front of female1, facing her**, and every cable "
+        f"on the bar hangs slack. Then `{tool}: stop`: the pair goes dark, "
+        "everything stays where it is.\n\n"
+        "Not face to face: whichever of the three is off, its own origin is "
+        "wrong - the bar's by press 1 again, a body's by its 'turn them to "
+        f"origin' step. A cable wound up: `{tool}: stop`, torque off on the "
+        "bar, unwind it by hand, then press 1 again.\n\n"
+        f"**Nothing happening?** `{tool}: log`, and `{tool}: add the log to "
+        "the note` puts it in this step's note.\n\n"
+        "Write in the note the bar's origin and what the check showed.",
+        tool=tool,
+    )
+
+
 STEPS = (
     # --- where things stand -------------------------------------------
     Step(
@@ -1247,14 +1290,7 @@ STEPS = (
         )
     ),
     _males_together(),
-    Step(
-        "the bar",
-        "the bodies",
-        "The bar's servo travels 2.4 servo turns, so its calibration is the "
-        "one most easily lost (`hardware > motors` explains). Check its angle "
-        f"against the room before it moves; and before unplugging anything "
-        f"later, use {MOTORS} `unplug the motors`, which homes first.",
-    ),
+    _the_bar(),
     # --- the microphones ------------------------------------------------
     Step(
         "repair the broken cable",

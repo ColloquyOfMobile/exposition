@@ -111,6 +111,7 @@ def fake(bus_open=True, bus=None, simulated=False):
         _bodies=lambda: [],
         _light=lambda lit: Together._light(node, lit),
         _axes=lambda: females + mirrors,
+        _origin_axes=lambda: females + mirrors,
         _origins_said=None,
         _set_origins=lambda: Together._set_origins(node),
         _servo_refusal=lambda: Together._servo_refusal(node),
