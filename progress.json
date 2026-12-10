@@ -52,8 +52,8 @@
       "note at": "2026-12-08T11:02:10"
     },
     "blink the males and turn them to origin": {
-      "done": false,
-      "done at": "",
+      "done": true,
+      "done at": "2026-12-10T11:50:08",
       "note": "Lost com after flashing the teensy... Never came back",
       "note at": "2026-12-08T15:31:37"
     },
