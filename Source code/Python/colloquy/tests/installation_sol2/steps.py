@@ -25,6 +25,8 @@ the title and the text may be. Order is the tuple's order.
 from typing import NamedTuple
 from urllib.parse import quote
 
+from colloquy.drivers import audio
+
 
 class Step(NamedTuple):
     key: str
@@ -369,7 +371,7 @@ def _wider_pulse(body, connector):
         "WS2812B alike.\n\n"
         f"{POWER_OFF}\n\n"
         f"1. On {TEST_TEENSY}: `flash firmware`, then `ask the board`: it "
-        "must say `firmware=10` (6 was the first to send these pulses; "
+        "must say `firmware=11` (6 was the first to send these pulses; "
         "every later one keeps them).\n"
         f"2. The failing setup again: backplane `{connector}` → the long "
         f"lead (the one that failed) → `female base` `J7`, a strip on its "
@@ -975,6 +977,53 @@ def _males_together():
     )
 
 
+def _speakers_through_jumpers():
+    """2026-12-10: the speakers heard before the voice cards are soldered.
+    An empty voice slot's pin 1 (the tone) and pin 3 (the line) sit one
+    above the other, 2.54 mm apart (the backplane's copper), so a shunt
+    jumper sends the tone's square straight down the body's line;
+    `teensy_check` 11's `t <n>` sounds it. Pin 5, under pin 3, is +5V."""
+    tool = "test teensy"
+    pitches = ", ".join(f"{body} {audio.VOICES[body]['hz']} Hz" for body in audio.BODIES)
+    return Step(
+        "hear each speaker through a jumper",
+        "the voices",
+        "The first sound, before any voice card: in each empty voice slot a "
+        "**jumper** takes the tone straight to the body's line, and the "
+        "Teensy plays each body's pitch.\n\n"
+        f"**1. The jumpers.** {POWER_OFF} Then in each of `JV1`-`JV5`, one "
+        "2.54 mm shunt jumper on **pins 1 and 3**: the column with all three "
+        "pins, the two **farthest from the gap** (the gap is the missing pin "
+        "6, printed `KEY`). Pin 1 is the square pad with the printed `1` "
+        "beside it, the tone; pin 3 under it is "
+        "the line. **Never pins 3 and 5**: pin 5, beside the gap, is `+5V`, "
+        "and it would put 5 V of DC on the amplifier's input. Never across "
+        "the two columns either: pins 2 and 4 are GND and AGND.\n\n"
+        "**2. Quiet first.** Without a card the line carries the whole 5 V "
+        "square, more than twice the level a card gives (about 2 Vpp, "
+        f"{SHIELDS} section 5b), and every harmonic with it: it sounds buzzy, "
+        "not like the voice, and louder. If a body's amplifier module has a "
+        "volume knob, turn it well down before the first press.\n\n"
+        "**3. The five presses.** Power both back up together. On "
+        f"{TEST_TEENSY} pick the Teensy under `com port` and, if `firmware` "
+        "says older than 11, `flash firmware` (11 adds the tones). Then "
+        f"press `{tool}: play <body>'s speaker` below, one body at a time: "
+        f"its pitch for 3 seconds ({pitches}), its `TONE` LED half-lit while it "
+        "plays. Write in the note, per body, whether it was heard, from the "
+        "right body, and roughly how loud.\n\n"
+        "**`TONE` lit and nothing heard**: that slot's jumper, then the "
+        "line pin `L1`-`L5` on the bottom row (a scope or a powered speaker "
+        "there), then the harness, the body's amplifier and its supply, the "
+        "speaker. **Heard from another body**: a swapped line - write which. "
+        "**`TONE` dark**: the adapter's side, as at `power up the mounted "
+        "rack`.\n\n"
+        f"**4. After.** {POWER_OFF} Take the five jumpers off and keep "
+        "them: a voice card goes on the same pins.",
+        tool=tool,
+        presses=tuple(f"play {body}'s speaker" for body in audio.BODIES),
+    )
+
+
 def _the_bar():
     """2026-12-10: the bar's origin set where placed by hand, as the
     bodies' were, then checked by eye: the pair the calibration table has
@@ -1295,6 +1344,8 @@ STEPS = (
     ),
     _males_together(),
     _the_bar(),
+    # --- the speakers, before the voice cards ----------------------------
+    _speakers_through_jumpers(),
     # --- the microphones ------------------------------------------------
     Step(
         "repair the broken cable",
@@ -1341,6 +1392,7 @@ STEPS = (
         "fit the voice cards",
         "the voices",
         f"{POWER_OFF}\n\n"
+        "The speaker jumpers off first, if any are still on pins 1-3. "
         "Card N in `JVN` (slot N is body N, in body order). The key stops a "
         f"card going in reversed. Update {CONFIGURATION}. Power up: every "
         "`TONE` still dark and every `L1`-`L5` pin at 0 V - nothing sings until "

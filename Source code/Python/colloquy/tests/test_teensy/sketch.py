@@ -76,6 +76,16 @@ def tone_pins():
     return tuple(int(pin) for pin in match.group(1).split(","))
 
 
+def speaker_hz():
+    """The pitch `t <n>` sounds on each slot, slot 1 first."""
+    return _array("SPEAKER_HZ")
+
+
+def speaker_seconds():
+    """How long `t <n>` sounds before it goes silent by itself."""
+    return _seconds("SPEAKER_MS")
+
+
 def chase_seconds():
     """How long a whole `l` lasts: each slot alone, then all together."""
     return tone_step_seconds() * len(tone_pins()) + tone_all_seconds()

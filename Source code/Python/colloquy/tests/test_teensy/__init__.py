@@ -86,6 +86,12 @@ def hold_link(slot):
     return f"hold TONE {slot}"
 
 
+def speaker_link(body):
+    """The page link that sounds one body's pitch on its tone pin (`t <n>`):
+    heard only through a voice card or a jumper across its slot's pins 1-3."""
+    return f"play {body}'s speaker"
+
+
 def ring_link(body):
     """The page link that lights one body's NeoPixels (`p <n>`). Not
     "ring": a female's are a strip (head, body, feet), a male's line
@@ -207,6 +213,8 @@ class TestTeensy(BaseThread):
         }
         for slot in range(1, len(sketch.tone_pins()) + 1):
             self._commands[hold_link(slot)] = self._hold(slot)
+        for number, body in enumerate(BODIES, start=1):
+            self._commands[speaker_link(body)] = self._play(number, body)
         # A newly plugged body's ring and light sensor, before firmware 5.
         for number, body in enumerate(BODIES, start=1):
             self._commands[ring_link(body)] = self._light_ring(number, body)
@@ -245,6 +253,7 @@ class TestTeensy(BaseThread):
         self._tones_at = None      # when `l` was last sent
         self._tones_seen = None    # what the person said about them
         self._held = None          # the slot last held lit, and when
+        self._played = None        # (body, hz, when) the speaker last played
         self._ring = None          # (body, when) the ring last lit
         self._ring_seen = None     # what the person said about it
         self._sensor_reads = []    # the last two `s` answers: (when, counts)
@@ -722,6 +731,35 @@ class TestTeensy(BaseThread):
 
         return hold
 
+    def _play(self, number, body):
+        def play(request=None):
+            hz = sketch.speaker_hz()[number - 1]
+            failed = self._send(f"t {number}", f"tone {number} {hz}")
+            if failed is not None:
+                raise Refused(failed)
+            self._played = (body, hz, time())
+            self._held = None
+            return self._speaker_reading()
+
+        return play
+
+    def _speaker_reading(self):
+        body, hz, at = self._played
+        slot = BODIES.index(body) + 1
+        left = sketch.speaker_seconds() - (time() - at)
+        if left > 0:
+            return (
+                f"{body} playing now, {hz} Hz for {left:.0f} s more: TONE "
+                f"{slot} half-lit, and {body}'s speaker should sound. Write "
+                "in the note what was heard"
+            )
+        return (
+            f"{body} played {hz} Hz for {sketch.speaker_seconds():.0f} s. "
+            f"Nothing heard with TONE {slot} lit: the jumper on JV{slot}, "
+            f"the harness, {body}'s amplifier and its supply, the speaker. "
+            f"TONE {slot} dark too: the adapter's side"
+        )
+
     def _led_was(self, seen):
         def record(request=None):
             if self._blinked_at is None:
@@ -895,6 +933,8 @@ class TestTeensy(BaseThread):
             for slot in range(1, len(sketch.tone_pins()) + 1):
                 children[hold_link(slot)] = self._commands[hold_link(slot)]
         for body in BODIES:
+            children[speaker_link(body)] = self._commands[speaker_link(body)]
+        for body in BODIES:
             children[ring_link(body)] = self._commands[ring_link(body)]
         children[RINGS_OFF] = self._commands[RINGS_OFF]
         if self._ring is not None:
@@ -927,6 +967,7 @@ class TestTeensy(BaseThread):
         "ask the board",
         "the tone LEDs lit 1 to 5",
         "a tone LED stayed dark",
+        *(speaker_link(body) for body in BODIES),
         *(ring_link(body) for body in BODIES),
         RINGS_OFF,
         RING_LIT,
@@ -947,6 +988,7 @@ class TestTeensy(BaseThread):
         offered = ["start", "ask the board"]
         if self._tones_at is not None:
             offered += ["the tone LEDs lit 1 to 5", "a tone LED stayed dark"]
+        offered += [speaker_link(body) for body in BODIES]
         offered += [ring_link(body) for body in BODIES] + [RINGS_OFF]
         if self._ring is not None:
             offered += [RING_LIT, RING_DARK]
@@ -1002,6 +1044,8 @@ class TestTeensy(BaseThread):
         found.append(("tone leds", self._tones_reading()))
         if self._held is not None:
             found.append(("held", self._held_reading()))
+        if self._played is not None:
+            found.append(("speaker", self._speaker_reading()))
         found.append(("neopixels", self._ring_reading()))
         if self._data_held is not None:
             found.append(("data line", self._data_reading()))

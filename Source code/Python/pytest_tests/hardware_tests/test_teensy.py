@@ -22,7 +22,7 @@ from colloquy.tests.test_teensy import TestTeensy as TeensyTest
 
 def test_the_sketch_is_read_out_of_the_ino():
     assert sketch.SKETCH_PATH.is_file()
-    assert sketch.firmware_version() == 10
+    assert sketch.firmware_version() == 11
     assert sketch.board_name() == "teensy41"
     assert sketch.blink_fast_seconds() == 5
     assert sketch.chase_seconds() == 7
@@ -346,6 +346,35 @@ def test_after_the_chase_the_person_answers_and_can_hold_a_slot(monkeypatch):
     assert sent == ["l", "l 5"]
     states = node._snapshot_if_opened(())
     assert "TONE 5 alone" in states["held"]["value"]
+
+
+def test_the_speaker_pitches_are_the_audio_tables():
+    """`t <n>` sounds body n's own pitch: the one its ear listens for."""
+    from colloquy.drivers.audio import BODIES, VOICES
+
+    assert sketch.speaker_hz() == tuple(VOICES[body]["hz"] for body in BODIES)
+    assert len(sketch.speaker_hz()) == len(sketch.tone_pins())
+    assert sketch.speaker_seconds() == 3
+
+
+def test_each_body_has_a_press_that_plays_its_speaker(monkeypatch):
+    from colloquy.drivers.audio import BODIES
+    from colloquy.tests.test_teensy import speaker_link
+
+    node, _ = built_node(monkeypatch)
+    sent = []
+    node._send = lambda command, expected: sent.append((command, expected))
+
+    for body in BODIES:
+        assert speaker_link(body) in node.snapshot_children
+        assert speaker_link(body) in node.GUIDE_PRESSES
+        assert speaker_link(body) in node.offered_presses()
+
+    said = node[speaker_link("male1")]()
+
+    assert sent == [("t 4", "tone 4 160")]
+    assert "male1 playing now, 160 Hz" in said
+    assert "male1 playing now" in node._snapshot_if_opened(())["speaker"]["value"]
 
 
 def test_the_picker_offers_no_stand_in(monkeypatch):

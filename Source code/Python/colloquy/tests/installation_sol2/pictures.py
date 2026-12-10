@@ -514,6 +514,72 @@ def voice_card():
     return _svg("".join(parts), "fitting a voice card")
 
 
+def speaker_jumper():
+    """One empty voice slot as the board has it (pin 1 top left, the gap
+    bottom right), a jumper coming down onto pins 1 and 3, pins 3-5
+    crossed out; then where the square goes from there."""
+    parts = [
+        _text(W / 2, 20, "a jumper on pins 1 and 3 of each JV slot", 12, weight="bold"),
+    ]
+    # The header: two columns, three rows, 34 px a pitch.
+    x1, x2, y0, pitch = 70, 104, 58, 34
+    names = {
+        (0, 0): ("1", "tone", INK), (1, 0): ("2", "GND", MUTED),
+        (0, 1): ("3", "line", INK), (1, 1): ("4", "AGND", MUTED),
+        (0, 2): ("5", "+5V", RED),
+    }
+    parts.append(f'<rect x="{x1 - 20}" y="{y0 - 20}" width="{x2 - x1 + 40}" height="{2 * pitch + 40}" rx="3" fill="{BOARD}"/>')
+    for (col, row), (number, net, colour) in names.items():
+        x, y = (x1, x2)[col], y0 + row * pitch
+        shape = (
+            f'<rect x="{x - 6}" y="{y - 6}" width="12" height="12" fill="#c8a24a" stroke="{INK}"/>'
+            if number == "1" else
+            f'<circle cx="{x}" cy="{y}" r="6" fill="#c8a24a" stroke="{INK}"/>'
+        )
+        parts.append(shape)
+        if col == 0:
+            parts.append(_text(x - 26, y + 4, f"{number} {net}", 10, colour, "end", "bold"))
+        else:
+            parts.append(_text(x + 26, y + 4, f"{number} {net}", 10, colour, "start"))
+    gx, gy = x2, y0 + 2 * pitch
+    parts.append(f'<circle cx="{gx}" cy="{gy}" r="6" fill="none" stroke="{RED}" stroke-dasharray="2 2"/>')
+    parts.append(_text(gx + 26, gy + 4, "gap = key", 10, RED, "start"))
+    # Never 3-5.
+    my = y0 + 1.5 * pitch
+    parts.append(f'<line x1="{x1 - 12}" y1="{my - 10}" x2="{x1 + 12}" y2="{my + 10}" stroke="{RED}" stroke-width="3"/>')
+    parts.append(f'<line x1="{x1 - 12}" y1="{my + 10}" x2="{x1 + 12}" y2="{my - 10}" stroke="{RED}" stroke-width="3"/>')
+    # The jumper, coming down onto 1-3 and staying.
+    parts.append(
+        f'<g><animateTransform attributeName="transform" type="translate" values="0 -40;0 0;0 0" '
+        f'keyTimes="0;.4;1" dur="4s" repeatCount="indefinite"/>'
+        f'<rect x="{x1 - 10}" y="{y0 - 12}" width="20" height="{pitch + 24}" rx="4" fill="{INK}" opacity=".9"/>'
+        f"{_text(x1, y0 + pitch / 2 + 4, 'J', 10, PAPER, weight='bold')}</g>"
+    )
+    # Where the square goes: the line, the body, its amplifier, its speaker.
+    chain = (("L1-L5", 208), ("harness", 254), ("amp", 302))
+    y = 62
+    for label, x in chain:
+        parts.append(_text(x, y - 10, label, 9, MUTED))
+    parts.append(f'<line x1="190" y1="{y}" x2="318" y2="{y}" stroke="{YELLOW}" stroke-width="3"/>')
+    # A dot running along it, and the speaker answering.
+    parts.append(
+        f'<circle r="4" fill="{YELLOW}" stroke="{INK}">'
+        f'<animateMotion dur="1.2s" repeatCount="indefinite" path="M190 {y} L318 {y}"/></circle>'
+    )
+    sx = 330
+    parts.append(f'<path d="M{sx - 8} {y - 7} L{sx} {y - 7} L{sx + 10} {y - 16} L{sx + 10} {y + 16} L{sx} {y + 7} L{sx - 8} {y + 7} Z" fill="{INK}"/>')
+    for r in (8, 14):
+        parts.append(
+            f'<path d="M{sx + 12 + r / 2} {y - r} Q{sx + 14 + r} {y} {sx + 12 + r / 2} {y + r}" '
+            f'fill="none" stroke="{INK}" stroke-width="1.5">'
+            f'<animate attributeName="opacity" values="0;1;0" dur="1.2s" repeatCount="indefinite"/></path>'
+        )
+    parts.append(_text(262, 96, "play &lt;body&gt;'s speaker: 3 s of its", 10))
+    parts.append(_text(262, 110, "pitch, its TONE LED half-lit", 10))
+    parts.append(_text(W / 2, 176, "never pins 3-5: +5V onto the amplifier's input", 10, RED, weight="bold"))
+    return _svg("".join(parts), "a speaker jumper on a voice slot")
+
+
 # --- on the bench: a strip on a body connector ------------------------------
 #
 # 2026-11-30: the probe first landed on pin 7 (+12V) for ground, and a
@@ -740,6 +806,7 @@ PICTURES = {
     "mount and plug in male2": lambda: through_center("male2"),
     "mount the microphones": lambda: shunts() + mic_direct_pins(),
     "fit the voice cards": voice_card,
+    "hear each speaker through a jumper": speaker_jumper,
     "take off female1's photosensor load RP1": lambda: photosensor_loads(("RP1",)),
     "take off the other photosensor loads RP2-RP11": lambda: photosensor_loads(
         tuple(f"RP{n}" for n in range(2, 12))
@@ -912,6 +979,40 @@ def j6_holes():
 
 
 BOARD_VIEWS["solder the screw terminal at J6"] = j6_holes
+
+# JV1 and its L1 pin, close: the five slots are alike, and the whole row
+# is too wide to see a jumper on.
+VOICE_SLOT_ONE = (74, 198, 98, 226)
+
+
+def speaker_jumpers_on_board():
+    """JV1-JV5 on the real plot with a jumper drawn on each one's pins 1
+    and 3. The plot's box for a slot runs from pad centre to pad centre,
+    and the copper puts pin 1 at its top left, pin 3 under it, pin 5 under
+    that (`backplane.kicad_pcb`, no rotation), so the jumper is the box's
+    left column, top two."""
+    drawn = board(
+        "a jumper on pins 1-3 of JV1-JV5",
+        tuple((f"JV{n}", f"JV{n}") for n in range(1, 6))
+        + tuple((f"TPL{n}", f"L{n}") for n in range(1, 6)),
+        (VOICE_SLOT_ONE,),
+    )
+    overlay = []
+    for n in range(1, 6):
+        x0, y0, _, _ = _plot()["parts"][f"JV{n}"]["box"]
+        overlay.append(
+            f'<rect x="{x0 - 1.1}" y="{y0 - 1.1}" width="2.2" height="{2.54 + 2.2}" rx="0.5" '
+            f'fill="{RING}" opacity=".85"/>'
+            f'<line x1="{x0 - 0.9}" y1="{y0 + 5.08 - 0.9}" x2="{x0 + 0.9}" y2="{y0 + 5.08 + 0.9}" '
+            f'stroke="#ff5a4f" stroke-width="0.35"/>'
+            f'<line x1="{x0 - 0.9}" y1="{y0 + 5.08 + 0.9}" x2="{x0 + 0.9}" y2="{y0 + 5.08 - 0.9}" '
+            f'stroke="#ff5a4f" stroke-width="0.35"/>'
+        )
+    head, tail = drawn.rsplit("</svg>", 1)
+    return head + "".join(overlay) + "</svg>" + tail
+
+
+BOARD_VIEWS["hear each speaker through a jumper"] = speaker_jumpers_on_board
 
 # The two rows of photosensor loads, and J5 for the beep.
 LOADS_CORNER = (128, 163, 196, 183)

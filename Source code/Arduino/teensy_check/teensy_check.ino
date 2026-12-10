@@ -9,9 +9,10 @@
 // Pins driven: the on-board LED (pin 13), and the five tone pins, which
 // the adapter's translators (U1, U2, powered from the Teensy's own USB 5 V)
 // carry to the backplane's yellow TONE 1-TONE 5 LEDs. The tone pins are
-// held low except while `l` asks for them, and only ever driven steady
-// (no tone): with no voice card fitted that lights an LED and nothing
-// else; a fitted card passes the step on to its body as a click at most.
+// held low except while `l` asks for them, driven steady (no tone): with
+// no voice card fitted that lights an LED and nothing else; a fitted card
+// passes the step on to its body as a click at most. Only `t` (firmware
+// 11) sounds a pitch on one.
 //
 // Since firmware 3, also each body's NeoPixel line (through the adapter's
 // translators and the backplane's 330R) and the eleven photosensor inputs
@@ -45,6 +46,13 @@
 // Firmware 10 holds that pair lit for PAIR_HOLD_MS, not PIXEL_HOLD_MS: it
 // is lit before the bar is turned by hand, and stays lit while it is.
 //
+// Firmware 11 adds `t <n>`: body n's pitch (SPEAKER_HZ, the audio table's)
+// as a square on its tone pin for SPEAKER_MS, then silence. The first
+// sound out of the tone pins: with no voice card, a jumper across the
+// slot's pins 1 and 3 takes the square straight to the body's line, so a
+// speaker is heard before the cards are soldered. Only one slot sounds at
+// a time, and `l` silences it.
+//
 // Board: Teensy 4.1, USB Type "Serial", CPU speed 600 MHz (the defaults).
 //
 // One line in, one line out, over USB serial (the baud rate is ignored -
@@ -77,13 +85,16 @@
 //   p a <f> <m> -> pixels pair <f> <m> (female f's line, 1-3, and male
 //                                    m's, 4-5, with his up-ring on the bar,
 //                                    dim white, for PAIR_HOLD_MS)
+//   t <n>      -> tone <n> <hz>     (body n's pitch on slot n's tone pin
+//                                    for SPEAKER_MS, then silence)
+//   t 0        -> tone off
 //   p 0       -> pixels off        (and any data line held, low)
 //   d <n>      -> data <n> high     (body n's data line held high for
 //                                    DATA_HOLD_MS, for a meter; then low)
 //   s          -> sensors <a> <b> ... (the eleven photosensor pins, in
 //                                    SENSOR_PINS order, raw 10-bit counts
 //                                    of 3.3 V at the pin)
-//   anything else -> error commands: ? | e <text> | b | l [0-5] | p [0-5|f|m] [k] | p a <f> <m> | d [1-5] | s
+//   anything else -> error commands: ? | e <text> | b | l [0-5] | t [0-5] | p [0-5|f|m] [k] | p a <f> <m> | d [1-5] | s
 //
 // No greeting on boot: a Teensy does not reboot when its port is opened
 // (no DTR reset, unlike a Mega), so a greeting would be missed every time.
@@ -98,7 +109,7 @@
 
 #include <Adafruit_NeoPixel.h>
 
-#define FIRMWARE_VERSION 10
+#define FIRMWARE_VERSION 11
 #define BOARD_NAME "teensy41"
 #define LED_PIN 13
 #define HEARTBEAT_MS 500
@@ -114,6 +125,11 @@
 // holds this line to `shields_pinout.connections()`.
 static const uint8_t TONE_PINS[] = {2, 4, 5, 6, 28};
 #define TONE_SLOTS (sizeof(TONE_PINS) / sizeof(TONE_PINS[0]))
+
+// Each body's pitch, slot order, from `drivers/audio.py` (Thomas's five);
+// the test holds this line to it. `t <n>` sounds one for SPEAKER_MS.
+static const uint16_t SPEAKER_HZ[] = {1000, 2500, 6250, 160, 400};
+#define SPEAKER_MS 3000
 
 // Each body's NeoPixel line, body order, and how many pixels hang on it
 // (colloquy_of_mobiles.ino: FEMALE_NUM_PIXELS, NUMBER_OF_PIXEL_IN_MALE_BODY,
@@ -162,6 +178,8 @@ enum ToneMode { TONES_OFF, TONES_CHASE, TONES_HOLD };
 static ToneMode toneMode = TONES_OFF;
 static unsigned long toneStartedAt = 0;
 static unsigned toneHeld = 0;  // 1..TONE_SLOTS while TONES_HOLD
+static unsigned speaking = 0;  // 1..TONE_SLOTS while `t` sounds a slot
+static unsigned long speakingAt = 0;
 
 static Adafruit_NeoPixel strips[PIXEL_BODIES] = {
   Adafruit_NeoPixel(PIXEL_COUNTS[0], PIXEL_PINS[0], NEO_GRBW + NEO_KHZ800),
@@ -338,6 +356,12 @@ static void reportStatus() {
   } else {
     Serial.print("off");
   }
+  Serial.print(" speaker=");
+  if (speaking != 0) {
+    Serial.print(speaking);
+  } else {
+    Serial.print("off");
+  }
   Serial.print(" pixels=");
   if (femalesLit) {
     Serial.println("females");
@@ -364,6 +388,15 @@ static void reportSensors() {
   Serial.println();
 }
 
+// Whatever `t` is sounding, silenced; its pin back to the tone LEDs.
+static void stopSpeaking() {
+  if (speaking != 0) {
+    noTone(TONE_PINS[speaking - 1]);
+    digitalWrite(TONE_PINS[speaking - 1], LOW);
+    speaking = 0;
+  }
+}
+
 static void handle(const char *command) {
   if (command[0] == '?' && command[1] == '\0') {
     reportStatus();
@@ -372,16 +405,34 @@ static void handle(const char *command) {
   } else if (command[0] == 'b' && command[1] == '\0') {
     blinkFastUntil = millis() + BLINK_FAST_MS;
     Serial.println("blink fast");
+  } else if (command[0] == 't' && command[1] == ' ' && command[2] == '0' &&
+             command[3] == '\0') {
+    stopSpeaking();
+    Serial.println("tone off");
+  } else if (command[0] == 't' && command[1] == ' ' && command[2] >= '1' &&
+             command[2] <= '0' + (char)TONE_SLOTS && command[3] == '\0') {
+    stopSpeaking();
+    toneMode = TONES_OFF;
+    speaking = command[2] - '0';
+    speakingAt = millis();
+    tone(TONE_PINS[speaking - 1], SPEAKER_HZ[speaking - 1]);
+    Serial.print("tone ");
+    Serial.print(speaking);
+    Serial.print(' ');
+    Serial.println(SPEAKER_HZ[speaking - 1]);
   } else if (command[0] == 'l' && command[1] == '\0') {
+    stopSpeaking();
     toneMode = TONES_CHASE;
     toneStartedAt = millis();
     Serial.println("tone leds");
   } else if (command[0] == 'l' && command[1] == ' ' && command[2] == '0' &&
              command[3] == '\0') {
+    stopSpeaking();
     toneMode = TONES_OFF;
     Serial.println("tone leds off");
   } else if (command[0] == 'l' && command[1] == ' ' && command[2] >= '1' &&
              command[2] <= '0' + (char)TONE_SLOTS && command[3] == '\0') {
+    stopSpeaking();
     toneMode = TONES_HOLD;
     toneHeld = command[2] - '0';
     toneStartedAt = millis();
@@ -448,7 +499,7 @@ static void handle(const char *command) {
   } else if (command[0] == 's' && command[1] == '\0') {
     reportSensors();
   } else {
-    Serial.println("error commands: ? | e <text> | b | l [0-5] | p [0-5|f|m] [k] | p a <f> <m> | d [1-5] | s");
+    Serial.println("error commands: ? | e <text> | b | l [0-5] | t [0-5] | p [0-5|f|m] [k] | p a <f> <m> | d [1-5] | s");
   }
 }
 
@@ -500,6 +551,9 @@ static unsigned toneLedsLit() {
 static void driveToneLeds() {
   unsigned lit = toneLedsLit();
   for (unsigned i = 0; i < TONE_SLOTS; i++) {
+    if (speaking == i + 1) {
+      continue;  // tone() has this pin
+    }
     digitalWrite(TONE_PINS[i], (lit >> i) & 1 ? HIGH : LOW);
   }
 }
@@ -507,6 +561,9 @@ static void driveToneLeds() {
 void loop() {
   readCommands();
   driveLed();
+  if (speaking != 0 && millis() - speakingAt >= SPEAKER_MS) {
+    stopSpeaking();
+  }
   driveToneLeds();
   if (dataHeld != 0 && millis() - dataHeldAt >= DATA_HOLD_MS) {
     releaseData();
