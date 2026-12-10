@@ -601,8 +601,9 @@ class TestTeensy(BaseThread):
 
     def light_the_pair(self, female, male, lit):
         """One female and one male, his bar up-ring with him (`p a <f>
-        <m>`, firmware 9, body numbers), or every line dark. For `test bar
-        origin`: the pair the bar brings face to face at its origin."""
+        <m>`, firmware 10, body numbers; held lit five minutes), or every
+        line dark. For `test bar origin`: the pair the bar brings face to
+        face at its origin."""
         if lit:
             f, m = BODIES.index(female) + 1, BODIES.index(male) + 1
             return self._send(f"p a {f} {m}", f"pixels pair {f} {m}")

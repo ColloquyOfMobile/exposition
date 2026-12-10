@@ -8,7 +8,10 @@ the bar's hooks change. Per conftest: called unbound on doubles.
 from types import SimpleNamespace
 
 from colloquy.tests.installation_sol2 import TOOL_PRESSES, steps
-from colloquy.tests.test_bar_origin import FEMALE, MALE, SET_ORIGIN
+import pytest
+
+from colloquy.refusal import Refused
+from colloquy.tests.test_bar_origin import FEMALE, LIGHT, LIGHTS_OFF, MALE, SET_ORIGIN
 from colloquy.tests.test_bar_origin import TestBarOrigin as BarOrigin
 from colloquy.tests.test_females_together import ADD_LOG
 from colloquy.tests.test_females_together import TestFemalesTogether as Together
@@ -49,7 +52,13 @@ def fake(bar_silent=False, meeting=0):
     female1, female2 = Axis("female1", 100, log), Axis("female2", 200, log)
     male1, male2 = Axis("male1", 300, log), Axis("male2", 400, log)
     teensy = SimpleNamespace(said=[])
-    teensy.light_the_pair = lambda female, male, lit: teensy.said.append((female, male, lit))
+    teensy.refuses = None
+
+    def light_the_pair(female, male, lit):
+        teensy.said.append((female, male, lit))
+        return teensy.refuses
+
+    teensy.light_the_pair = light_the_pair
     node = SimpleNamespace(
         is_started=True,
         drivers=SimpleNamespace(
@@ -59,6 +68,7 @@ def fake(bar_silent=False, meeting=0):
         lines=[],
         _checked_at=0.0,
         _sways=0,
+        _lit_by_press_at=None,
     )
     node._note = node.lines.append
     node._pair = lambda: BarOrigin._pair(node)
@@ -67,6 +77,7 @@ def fake(bar_silent=False, meeting=0):
     node._light = lambda lit: BarOrigin._light(node, lit)
     node._blink = lambda lit: Together._blink(node, lit)
     node._arrived = lambda: Together._arrived(node)
+    node._lit_reading = lambda: BarOrigin._lit_reading(node)
     return node, log, teensy
 
 
@@ -150,9 +161,52 @@ def test_the_bar_step_carries_the_test():
     step = steps.STEPS[steps.KEYS.index("the bar")]
 
     assert step.tool == "test bar origin"
-    assert set(TOOL_PRESSES[step.tool]) == {SET_ORIGIN, "start", "stop", ADD_LOG}
+    assert set(TOOL_PRESSES[step.tool]) == {
+        LIGHT, LIGHTS_OFF, SET_ORIGIN, "start", "stop", ADD_LOG,
+    }
+    assert f"test bar origin: {LIGHT}" in step.text
+    # The lights come before the bar is turned by hand.
+    assert step.text.index(LIGHT) < step.text.index("turn it by hand")
     assert f"test bar origin: {SET_ORIGIN}" in step.text
     assert "test bar origin: start" in step.text
-    assert "older than 9" in step.text
+    assert "older than 10" in step.text
     assert steps.KEYS.index("the bar") == steps.KEYS.index(steps.MALES_TOGETHER) + 1
 
+
+def test_the_pair_is_lit_before_anything_moves():
+    node, log, teensy = fake()
+
+    said = BarOrigin.light_the_pair(node)
+
+    assert teensy.said == [(FEMALE, MALE, True)]
+    assert log == []  # no servo initialised or turned
+    assert "nothing moved" in said
+    assert "dark by themselves in 5 min" in said
+
+
+def test_lights_off_darkens_the_pair():
+    node, _, teensy = fake()
+    BarOrigin.light_the_pair(node)
+
+    BarOrigin.lights_off(node)
+
+    assert teensy.said[-1] == (FEMALE, MALE, False)
+    assert node._lit_by_press_at is None
+
+
+def test_a_refused_light_is_raised_and_logged():
+    node, _, teensy = fake()
+    teensy.refuses = "the Teensy's port is not open"
+
+    with pytest.raises(Refused):
+        BarOrigin.light_the_pair(node)
+
+    assert node._lit_by_press_at is None
+    assert any("refused" in line for line in node.lines)
+
+
+def test_the_teensy_holds_the_pair_for_five_minutes():
+    from colloquy.tests.test_teensy import sketch
+
+    assert sketch.pair_hold_seconds() == 300
+    assert sketch.pixel_hold_seconds() == 10

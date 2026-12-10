@@ -116,6 +116,11 @@ def pixel_hold_seconds():
     return _seconds("PIXEL_HOLD_MS")
 
 
+def pair_hold_seconds():
+    """How long `p a <f> <m>` keeps a female and a male lit."""
+    return _seconds("PAIR_HOLD_MS")
+
+
 def data_hold_seconds():
     """How long `d <n>` holds a body's data line high, for a meter."""
     return _seconds("DATA_HOLD_MS")

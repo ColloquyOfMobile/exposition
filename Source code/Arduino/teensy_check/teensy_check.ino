@@ -42,6 +42,8 @@
 // the male's up-ring on the bar with him, for `test bar origin`: with the
 // bar at its origin, the pair it brings face to face there is lit, so a
 // person can see they are and that nothing on the bar is wound up.
+// Firmware 10 holds that pair lit for PAIR_HOLD_MS, not PIXEL_HOLD_MS: it
+// is lit before the bar is turned by hand, and stays lit while it is.
 //
 // Board: Teensy 4.1, USB Type "Serial", CPU speed 600 MHz (the defaults).
 //
@@ -74,7 +76,7 @@
 //                                    white, for PIXEL_HOLD_MS)
 //   p a <f> <m> -> pixels pair <f> <m> (female f's line, 1-3, and male
 //                                    m's, 4-5, with his up-ring on the bar,
-//                                    dim white, for PIXEL_HOLD_MS)
+//                                    dim white, for PAIR_HOLD_MS)
 //   p 0       -> pixels off        (and any data line held, low)
 //   d <n>      -> data <n> high     (body n's data line held high for
 //                                    DATA_HOLD_MS, for a meter; then low)
@@ -96,7 +98,7 @@
 
 #include <Adafruit_NeoPixel.h>
 
-#define FIRMWARE_VERSION 9
+#define FIRMWARE_VERSION 10
 #define BOARD_NAME "teensy41"
 #define LED_PIN 13
 #define HEARTBEAT_MS 500
@@ -121,6 +123,8 @@ static const uint8_t PIXEL_PINS[] = {7, 8, 9, 10, 11};
 static const uint16_t PIXEL_COUNTS[] = {50, 50, 50, 40, 40};
 #define PIXEL_BODIES (sizeof(PIXEL_PINS) / sizeof(PIXEL_PINS[0]))
 #define PIXEL_HOLD_MS 10000
+// `p a`: long enough to turn the bar by hand to the pair it lights.
+#define PAIR_HOLD_MS 300000
 // Bodies 1 to FEMALE_BODIES are the females (`p f`), the rest the males
 // (`p m`).
 #define FEMALE_BODIES 3
@@ -507,7 +511,10 @@ void loop() {
   if (dataHeld != 0 && millis() - dataHeldAt >= DATA_HOLD_MS) {
     releaseData();
   }
-  if ((pixelsLit != 0 || femalesLit || malesLit || pairFemale != 0) && millis() - pixelsLitAt >= PIXEL_HOLD_MS) {
+  if ((pixelsLit != 0 || femalesLit || malesLit) && millis() - pixelsLitAt >= PIXEL_HOLD_MS) {
+    pixelsOff();
+  }
+  if (pairFemale != 0 && millis() - pixelsLitAt >= PAIR_HOLD_MS) {
     pixelsOff();
   }
 }
