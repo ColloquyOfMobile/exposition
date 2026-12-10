@@ -324,9 +324,31 @@ class InstallationSol2(Base):
         return None if key is None else self._nodes[steps.KEYS.index(key)]
 
     def mark(self, key, done, failed=False):
+        # Every change of step comes through here (`done`, `failed`, `back
+        # one step`, `not done after all`): a sway left running would go on
+        # under a step that says nothing of it.
+        self.stop_the_running_tools(f"the guide left '{key}'")
         record = progress.mark(self.shared.read(), key, done, now(), failed=failed)
         what = "failed" if failed else "done" if done else "not done after all"
         return self.shared.write(record, f"'{key}' {what}")
+
+    def stop_the_running_tools(self, why):
+        """Stop every test beside the guide that a step started with
+        `start` and that is still running (`test females together`, `test
+        males together`, `test bar origin`). Never raises: the step is
+        still marked."""
+        for name in TOOL_PRESSES:
+            try:
+                tool = self.owner[name]
+            except Exception:  # noqa: BLE001 - not beside this guide
+                continue
+            leave = getattr(tool, "leave_the_step", None)
+            if leave is None:
+                continue
+            try:
+                leave(why)
+            except Exception:  # noqa: BLE001
+                pass
 
     def annotate(self, key, content):
         text = (content or "").replace("\r\n", "\n").strip()

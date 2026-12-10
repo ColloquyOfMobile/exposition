@@ -1006,3 +1006,45 @@ def test_the_translator_pins_named_on_the_bench_are_the_adapters_copper():
         assert pins[str(pin_out)] == f"{body}/neopixel/driven"
         assert pins[str(pin_in)] == f"gpio/{sketch.pixel_pins()[number]}"
     assert pins[str(steps.U2_SUPPLY_PIN)] == "VIN_USB"
+
+
+def test_switching_step_stops_a_test_the_step_started():
+    """2026-12-10: females, males and the bar swaying on after `done`.
+    Every way of changing step stops what is running beside the guide; a
+    tool without `leave_the_step` (test teensy) is left alone."""
+    from pathlib import Path
+
+    class Running:
+        def __init__(self):
+            self.left = []
+
+        def leave_the_step(self, why):
+            self.left.append(why)
+
+    class Group(dict):
+        owners = []
+        name = "manual tests"
+        is_simulated = True
+        path = Path("tests/manual tests")
+
+    tools = {
+        "test females together": Running(),
+        "test males together": Running(),
+        "test bar origin": Running(),
+    }
+    teensy = FakeTeensy()
+    guide = InstallationSol2(
+        owner=Group(tools, **{"test teensy": teensy}), shared=FakeShared()
+    )
+
+    guide.done_current()
+    guide.fail_current()
+    guide.back_one()
+    guide._nodes[0].undo()
+    for tool in tools.values():
+        assert len(tool.left) == 4
+        assert tool.left[0] == "the guide left 'check the present state'"
+    assert teensy.pressed == []
+    # A note is not a change of step.
+    guide.save("a note")
+    assert all(len(tool.left) == 4 for tool in tools.values())

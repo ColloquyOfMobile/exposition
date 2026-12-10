@@ -412,3 +412,20 @@ def test_a_closed_bus_is_not_opened_to_draw_the_page():
 
 def test_the_sway_holds_the_bus_for_its_run():
     assert Together.uses_the_servo_bus is True
+
+
+def test_leaving_the_step_stops_a_running_sway_and_says_why():
+    """2026-12-10: a sway started from a step went on after the guide had
+    moved to another one."""
+    node, _, _, _ = fake()
+    stopped = []
+    node.stop = lambda: stopped.append(True)
+    node._stop_without_joining = lambda why: Together._stop_without_joining(node, why)
+
+    Together.leave_the_step(node, "the guide left 'x'")
+    assert stopped == [] and node.lines == []
+
+    node.is_started = True
+    Together.leave_the_step(node, "the guide left 'x'")
+    assert stopped == [True]
+    assert node.lines == ["stopped: the guide left 'x'"]

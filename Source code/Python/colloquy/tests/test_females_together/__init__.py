@@ -417,11 +417,20 @@ class TestFemalesTogether(BaseThread):
         if name == "start":
             return self.start_command()
         if name == "stop":
-            # Not stop_command: that joins, and setdown homes every servo.
-            self._note("stop pressed")
-            self.stop()
-            return f"stopping: the strips go dark and the {self.servo_word} turn to origin"
+            return self._stop_without_joining("stop pressed")
         return self[name]()
+
+    def _stop_without_joining(self, why):
+        # Not stop_command: that joins, and setdown homes every servo.
+        self._note(why)
+        self.stop()
+        return f"stopping: the strips go dark and the {self.servo_word} turn to origin"
+
+    def leave_the_step(self, why):
+        """The guide moved to another step: a run started from the step
+        stops, as if `stop` were pressed, and the log says why."""
+        if self.is_started:
+            self._stop_without_joining(f"stopped: {why}")
 
     def readings(self):
         """(label, text) for this page and a guide's step. Never raises."""
