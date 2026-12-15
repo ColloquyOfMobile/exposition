@@ -46,6 +46,7 @@ from colloquy import Colloquy
 from colloquy.logger import Logger
 from colloquy.drivers.arduino.errors import FirmwareTooOld
 from colloquy.server2 import Server2
+from colloquy.server2.auth import load_password
 
 
 def main(*args):
@@ -155,6 +156,9 @@ def open_the_hardware(colloquy):
 
 
 def colloquy1(*args):
+    password_file = cwd / "ui-password.txt"
+    password = load_password(password_file)
+    print(f"UI login: operator (password in {password_file})")
     colloquy = Colloquy()
 
     if colloquy.hardware.main_pcb.is_mounted:
@@ -202,7 +206,7 @@ def colloquy1(*args):
     if colloquy.exposition.schedule.start_if_enabled():
         print("The exposition schedule is enabled and is now watching the clock.")
 
-    Server2(colloquy=colloquy, claim=PORT_CLAIM)
+    Server2(colloquy=colloquy, password=password, claim=PORT_CLAIM)
 
 
 if __name__ == "__main__":

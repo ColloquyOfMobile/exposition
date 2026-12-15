@@ -55,7 +55,7 @@ def test_the_early_claim_and_listener_use_the_same_address(monkeypatch, hostname
     assert claims == [(expected, 8087)]
 
     monkeypatch.setattr(server2, "make_server", record)
-    fake = SimpleNamespace(wsgi="the application")
+    fake = SimpleNamespace(_application="the application")
 
     assert Server2.listen(fake, 8087) == "the server"
 

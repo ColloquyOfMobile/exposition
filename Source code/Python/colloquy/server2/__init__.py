@@ -7,7 +7,7 @@ from threading import Event
 from wsgiref.simple_server import make_server, WSGIRequestHandler, WSGIServer
 
 # from .wsgi import WSGI
-from . import exclusive_port, network
+from . import auth, exclusive_port, network
 from .wsgi2 import WSGI2
 
 WSGIRequestHandler.log_message = lambda *args, **kwargs: None
@@ -98,7 +98,7 @@ class ThreadingWSGIServer(ThreadingMixIn, WSGIServer):
 class Server2(Base):
     DEFAULT_PORT = exclusive_port.PORT
 
-    def __init__(self, colloquy, port=None, claim=None):
+    def __init__(self, colloquy, *, password, port=None, claim=None):
         """`claim` is the port as `main.py` has held it since it started
         (`exclusive_port.claim`), let go of only to bind it here."""
         super().__init__(
@@ -107,6 +107,7 @@ class Server2(Base):
         self._shutdown_event = Event()
         self._restart_event = Event()
         self._colloquy = colloquy
+        self._application = auth.protected(self.wsgi, password)
         self.run(port=self.DEFAULT_PORT if port is None else port, claim=claim)
 
     @property
@@ -126,7 +127,7 @@ class Server2(Base):
         return make_server(
             machines.server_bind_address(),
             port,
-            self.wsgi,
+            self._application,
             server_class=ThreadingWSGIServer,
             handler_class=RequestHandler,
         )

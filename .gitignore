@@ -172,6 +172,7 @@ cython_debug/
 
 # User defined
 /local
+/ui-password.txt
 *.MP4
 docs/~$questions.xlsx
 # KiCad writes an autosave zip on every save; the projects are tracked
