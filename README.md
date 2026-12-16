@@ -3,7 +3,10 @@ Colloquy of Mobiles for exposition in ZKM
 
 ## UI sign-in
 
-Run `py main.py` and open <http://localhost:8087/>. Sign in as **operator**.
+Run `py main.py` and open <http://localhost:8087/>. Other devices get a login
+page with the username **operator** filled in; enter the password and the
+browser stays signed in for 30 days (restarts included), until **Server >
+sign out**. Changing the password signs every device out.
 On first start each installation generates an eight-character password in
 `ui-password.txt` beside `main.py`. Git ignores this file. To change the
 password, edit that single line and restart the application.
@@ -13,8 +16,8 @@ A browser on the same computer as the server, opened at
 address instead asks for it, like any other device.
 
 Sign in before starting motion. From any other device, every route on port
-8087 requires the password, including Emergency Stop. Use a trusted network because HTTP
-Basic sends credentials without encryption over plain HTTP. The hardware-free
+8087 requires the password, including Emergency Stop. Use a trusted network: over plain HTTP
+the password and the session cookie travel unencrypted. The hardware-free
 mock on localhost port 8088 remains open.
 
 ## Todo

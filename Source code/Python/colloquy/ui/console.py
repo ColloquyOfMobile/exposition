@@ -37,6 +37,11 @@ def page(request, state, *, installation):
                             doc.asis(request._html_restart_link())
                             with tag("a", href="/shutdown"):
                                 text("shutdown")
+                            # Only a password sign-in has anything to end:
+                            # this computer is let in without one (server2/auth.py).
+                            if getattr(request, "_environ", {}).get("colloquy.signed_in_by") == "password":
+                                with tag("a", href="/logout"):
+                                    text("sign out")
                     if installation:
                         from colloquy.server2 import updates
                         doc.asis(updates.link_html(request.colloquy.repository, "/app/repository"))
