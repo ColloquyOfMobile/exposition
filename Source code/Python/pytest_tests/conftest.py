@@ -35,6 +35,10 @@ reason; only override it if a test specifically needs a non-empty
 ancestor chain.
 """
 import contextlib
+import faulthandler
+import os
+import sys
+import threading
 from types import SimpleNamespace
 
 import matplotlib
@@ -66,6 +70,8 @@ SLOW = (
     "hardware_tests/test_teensy.py::test_the_pixel_and_sensor_pins_are_the_adapters_copper",
     "hardware_tests/test_light_sensor_results_graph.py::test_no_chart_data_is_serialised_into_the_page",
     "hardware_tests/test_installation_sol2.py::test_nothing_raises_outside_a_repository",
+    # Real git, its own repository: ~2.5 s (test review, 2026-12-16).
+    "hardware_tests/test_microphone_recording.py::test_a_run_lands_on_its_branch_and_the_checkout_never_moves",
     "ui/test_live.py::test_a_held_command_lock_is_never_waited_on",
     "test_exclusive_port.py::test_the_claim_waits_for_a_port_being_let_go",
 )
@@ -88,6 +94,48 @@ def is_slow(nodeid, fixturenames=()):
     return any(
         entry == module or entry == f"{module}::{name}" for entry in SLOW
     )
+
+
+# --- the ceiling: no test may hang the run -----------------------------------
+#
+# Test review, 2026-12-16: a new test looped forever (a recorder's loop()
+# called until a stop event that a never-started thread never sets) and the
+# run sat for 300 s, until the shell gave up, a third of all test time that
+# week. The slowest test takes ~4 s. Past CEILING the process prints every
+# thread's stack, then the hung test's name last (where `| tail` sees it),
+# and exits; under pytest-xdist the worker dies and xdist names the test.
+# faulthandler is the backstop for a hang that never lets the timer run.
+CEILING = 60
+_real_stderr = None
+
+
+def _hung(nodeid):
+    faulthandler.dump_traceback(file=_real_stderr, all_threads=True)
+    _real_stderr.write(f"\nHUNG: {nodeid} ran past {CEILING} s (conftest.CEILING)\n")
+    _real_stderr.flush()
+    os._exit(1)
+
+
+def pytest_configure(config):
+    # A copy of the real stderr, taken while capture is suspended: during a
+    # test fd 2 is pytest's capture file, and a dump there dies with it.
+    global _real_stderr
+    _real_stderr = os.fdopen(os.dup(sys.stderr.fileno()), "w")
+
+
+@pytest.hookimpl(wrapper=True)
+def pytest_runtest_protocol(item, nextitem):
+    if item.config.getoption("usepdb", False) or _real_stderr is None:
+        return (yield)
+    timer = threading.Timer(CEILING, _hung, (item.nodeid,))
+    timer.daemon = True
+    timer.start()
+    faulthandler.dump_traceback_later(CEILING + 10, exit=True, file=_real_stderr)
+    try:
+        return (yield)
+    finally:
+        timer.cancel()
+        faulthandler.cancel_dump_traceback_later()
 
 
 def pytest_collection_modifyitems(config, items):
