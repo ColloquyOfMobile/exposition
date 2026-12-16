@@ -59,6 +59,8 @@ from colloquy.ui import leaves
 
 from ..bench_com_port import BenchComPort
 from . import checks, first_run, sketch
+from ..results_branch import ResultsBranch
+from .microphone_recording import MICROPHONE_BODIES, MicrophoneRecording
 from .sensor_recording import SensorRecording
 
 # USB serial ignores the rate, but pyserial wants one.
@@ -201,6 +203,14 @@ class TestTeensy(BaseThread):
         self[self._flasher.name] = self._flasher
         self._recorder = SensorRecording(owner=self)
         self[self._recorder.name] = self._recorder
+        # One per microphone worth hearing; each run kept on `test-results`.
+        self._results_branch = ResultsBranch()
+        self._microphones = [
+            MicrophoneRecording(owner=self, body=body, results_branch=self._results_branch)
+            for body in MICROPHONE_BODIES
+        ]
+        for microphone in self._microphones:
+            self[microphone.name] = microphone
 
         self._commands = {
             "ask the board": self.ask_the_board,
@@ -406,19 +416,30 @@ class TestTeensy(BaseThread):
 
     # --- presses ----------------------------------------------------------
 
-    def _refusal(self):
-        if self._recorder.is_started:
-            return Reason(
-                "the light sensors are being recorded - wait, or press "
-                f"'stop' under '{self._recorder.name}'",
-                (refusal.press(self._recorder, "stop", "Stop the recording:"),),
-            )
-        return self.recording_refusal()
+    @property
+    def _recorders(self):
+        return [self._recorder, *self._microphones]
 
-    def recording_refusal(self):
-        """Why the recorder may not have the lead, or None. Everything
-        `_refusal` asks but the recorder itself, which is running when it
-        asks."""
+    def _busy_recorder(self, asker=None):
+        """A recorder holding the lead, other than `asker`, as a Reason."""
+        for recorder in self._recorders:
+            if recorder is not asker and recorder.is_started:
+                return Reason(
+                    f"'{recorder.name}' is running - wait, or press 'stop' under it",
+                    (refusal.press(recorder, "stop", "Stop the recording:"),),
+                )
+        return None
+
+    def _refusal(self):
+        return self._busy_recorder() or self.recording_refusal()
+
+    def recording_refusal(self, asker=None):
+        """Why a recorder (`asker`) may not have the lead, or None.
+        Everything `_refusal` asks but the asker itself, which is running
+        when it asks."""
+        busy = self._busy_recorder(asker)
+        if busy is not None:
+            return busy
         if self.is_started:
             return Reason(
                 "the check is running - wait for it",
@@ -946,6 +967,8 @@ class TestTeensy(BaseThread):
             children[next_pixel_link(body)] = self._commands[next_pixel_link(body)]
         children[READ_SENSORS] = self._commands[READ_SENSORS]
         children[self._recorder.name] = self._recorder
+        for microphone in self._microphones:
+            children[microphone.name] = microphone
         # A step not yet done offers its `done`; one just pressed is still
         # drawn (so the press visibly took) but has nothing left to press.
         steps = first_run.visible(self._first_run_done, time())
@@ -977,12 +1000,29 @@ class TestTeensy(BaseThread):
         READ_SENSORS,
         START_RECORDING,
         STOP_RECORDING,
+        *(link for body in MICROPHONE_BODIES for link in (
+            f"start recording {body}'s microphone",
+            f"stop recording {body}'s microphone",
+            f"add the last run of {body}'s microphone to git",
+        )),
     )
+
+    def _microphone_links(self):
+        """{guide press: (recorder, what it does)}."""
+        links = {}
+        for microphone in self._microphones:
+            links[microphone.start_link] = (microphone, "start")
+            links[microphone.stop_link] = (microphone, "stop")
+            links[f"add the last run of {microphone.body}'s microphone to git"] = (microphone, "add")
+        return links
 
     def offered_presses(self):
         """Which of GUIDE_PRESSES make sense now, as this page offers them."""
         if self._recorder.is_started:
             return (STOP_RECORDING,)
+        for microphone in self._microphones:
+            if microphone.is_started:
+                return (microphone.stop_link,)
         if self.is_started:
             return ()
         offered = ["start", "ask the board"]
@@ -996,14 +1036,21 @@ class TestTeensy(BaseThread):
         offered += [next_pixel_link(body) for body in BODIES]
         offered.append(READ_SENSORS)
         offered.append(START_RECORDING)
+        for link, (_, does) in self._microphone_links().items():
+            if does != "stop":
+                offered.append(link)
         return tuple(offered)
 
     def pictures(self, presses=()):
         """(label, svg) for a guide's step: the last recording's graphs,
         on a step that carries the recorder, once the run has ended."""
+        found = []
+        for microphone in self._microphones:
+            if microphone.start_link in presses:
+                found += microphone.last_run_pictures()
         if presses and START_RECORDING not in presses:
-            return []
-        return self._recorder.last_run_pictures()
+            return found
+        return self._recorder.last_run_pictures() + found
 
     def press(self, name):
         if name not in self.GUIDE_PRESSES:
@@ -1016,6 +1063,13 @@ class TestTeensy(BaseThread):
             # Not stop_command: that joins, and the loop may be waiting
             # out a read's timeout. It ends within a second by itself.
             return self._recorder.stop()
+        microphone, does = self._microphone_links().get(name, (None, None))
+        if does == "start":
+            return microphone.start_command()
+        if does == "stop":
+            return microphone.stop()
+        if does == "add":
+            return microphone.add_the_last_run_to_git()
         return self[name]()
 
     def readings(self):
@@ -1035,6 +1089,11 @@ class TestTeensy(BaseThread):
             for label, text in self._recorder.readings():
                 if label not in ("board", "length"):
                     found.append((f"recording: {label}", text))
+        for microphone in self._microphones:
+            if microphone.is_started or microphone.has_run or microphone.readings()[2:]:
+                for label, text in microphone.readings():
+                    if label not in ("board", "what it does"):
+                        found.append((f"{microphone.body}'s microphone: {label}", text))
         if self._ran_at is not None:
             found.append(("last run", self._ran_at.strftime("%Y-%m-%d %H:%M:%S")))
         for check in self._checks:

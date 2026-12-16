@@ -53,6 +53,16 @@
 // speaker is heard before the cards are soldered. Only one slot sounds at
 // a time, and `l` silences it.
 //
+// Firmware 12 adds `m <n>`: body n's microphone, raw, with no analyser
+// (sol2's analyser slot is empty): MIC_SAMPLES reads of its mic direct
+// pin (MIC_PINS, the adapter's copper: 4.7 K series, 1 M to AGND, 1 nF)
+// paced at MIC_RATE_HZ, sent back in one line with the microseconds
+// between the first read and the last, so the host knows the real rate.
+// The capture holds the loop for MIC_SAMPLES / MIC_RATE_HZ (100 ms); a
+// tone `t` is sounding keeps sounding (tone() runs on interrupts), which
+// is the point: `test teensy > record female1's microphone` plays her
+// voice and listens to it.
+//
 // Board: Teensy 4.1, USB Type "Serial", CPU speed 600 MHz (the defaults).
 //
 // One line in, one line out, over USB serial (the baud rate is ignored -
@@ -88,13 +98,16 @@
 //   t <n>      -> tone <n> <hz>     (body n's pitch on slot n's tone pin
 //                                    for SPEAKER_MS, then silence)
 //   t 0        -> tone off
+//   m <n>      -> mic <n> <count> <us> <v1> ... (body n's microphone pin,
+//                                    <count> raw 10-bit reads of 3.3 V,
+//                                    the first to the last <us> apart)
 //   p 0       -> pixels off        (and any data line held, low)
 //   d <n>      -> data <n> high     (body n's data line held high for
 //                                    DATA_HOLD_MS, for a meter; then low)
 //   s          -> sensors <a> <b> ... (the eleven photosensor pins, in
 //                                    SENSOR_PINS order, raw 10-bit counts
 //                                    of 3.3 V at the pin)
-//   anything else -> error commands: ? | e <text> | b | l [0-5] | t [0-5] | p [0-5|f|m] [k] | p a <f> <m> | d [1-5] | s
+//   anything else -> error commands: ? | e <text> | b | l [0-5] | t [0-5] | m [1-5] | p [0-5|f|m] [k] | p a <f> <m> | d [1-5] | s
 //
 // No greeting on boot: a Teensy does not reboot when its port is opened
 // (no DTR reset, unlike a Mega), so a greeting would be missed every time.
@@ -109,7 +122,7 @@
 
 #include <Adafruit_NeoPixel.h>
 
-#define FIRMWARE_VERSION 11
+#define FIRMWARE_VERSION 12
 #define BOARD_NAME "teensy41"
 #define LED_PIN 13
 #define HEARTBEAT_MS 500
@@ -130,6 +143,15 @@ static const uint8_t TONE_PINS[] = {2, 4, 5, 6, 28};
 // the test holds this line to it. `t <n>` sounds one for SPEAKER_MS.
 static const uint16_t SPEAKER_HZ[] = {1000, 2500, 6250, 160, 400};
 #define SPEAKER_MS 3000
+
+// Each body's raw microphone (mic direct), body order. From the adapter's
+// copper; the test holds this line to `shields_pinout.connections()`.
+static const uint8_t MIC_PINS[] = {14, 15, 16, 17, 18};
+#define MIC_BODIES (sizeof(MIC_PINS) / sizeof(MIC_PINS[0]))
+// 20 kHz is over twice female3's 6.25 kHz; 2000 reads make 10 Hz bins,
+// on which all five pitches fall exactly (160, 400, 1000, 2500, 6250).
+#define MIC_RATE_HZ 20000
+#define MIC_SAMPLES 2000
 
 // Each body's NeoPixel line, body order, and how many pixels hang on it
 // (colloquy_of_mobiles.ino: FEMALE_NUM_PIXELS, NUMBER_OF_PIXEL_IN_MALE_BODY,
@@ -388,6 +410,37 @@ static void reportSensors() {
   Serial.println();
 }
 
+// `m <n>`: one capture of body n's microphone, paced by micros().
+static void reportMicrophone(unsigned body) {
+  static uint16_t samples[MIC_SAMPLES];
+  const uint8_t pin = MIC_PINS[body - 1];
+  const uint32_t period = 1000000UL / MIC_RATE_HZ;
+  uint32_t next = micros();
+  uint32_t first = next;
+  uint32_t last = next;
+  for (unsigned i = 0; i < MIC_SAMPLES; i++) {
+    while ((int32_t)(micros() - next) < 0) {
+    }
+    if (i == 0) {
+      first = micros();
+    }
+    last = micros();
+    samples[i] = analogRead(pin);
+    next += period;
+  }
+  Serial.print("mic ");
+  Serial.print(body);
+  Serial.print(' ');
+  Serial.print(MIC_SAMPLES);
+  Serial.print(' ');
+  Serial.print(last - first);
+  for (unsigned i = 0; i < MIC_SAMPLES; i++) {
+    Serial.print(' ');
+    Serial.print(samples[i]);
+  }
+  Serial.println();
+}
+
 // Whatever `t` is sounding, silenced; its pin back to the tone LEDs.
 static void stopSpeaking() {
   if (speaking != 0) {
@@ -498,8 +551,11 @@ static void handle(const char *command) {
     Serial.println(" high");
   } else if (command[0] == 's' && command[1] == '\0') {
     reportSensors();
+  } else if (command[0] == 'm' && command[1] == ' ' && command[2] >= '1' &&
+             command[2] <= '0' + (char)MIC_BODIES && command[3] == '\0') {
+    reportMicrophone(command[2] - '0');
   } else {
-    Serial.println("error commands: ? | e <text> | b | l [0-5] | t [0-5] | p [0-5|f|m] [k] | p a <f> <m> | d [1-5] | s");
+    Serial.println("error commands: ? | e <text> | b | l [0-5] | t [0-5] | m [1-5] | p [0-5|f|m] [k] | p a <f> <m> | d [1-5] | s");
   }
 }
 

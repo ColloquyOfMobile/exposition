@@ -95,7 +95,7 @@ def recorder_with(monkeypatch, tmp_path, lead):
     node, _ = built_node(monkeypatch)
     monkeypatch.setattr(recording, "TEST_RESULTS", tmp_path)
     monkeypatch.setattr(recording, "RESULTS_FOLDER", tmp_path / recording.FOLDER_NAME)
-    monkeypatch.setattr(node, "recording_refusal", lambda: None)
+    monkeypatch.setattr(node, "recording_refusal", lambda asker=None: None)
     monkeypatch.setattr(node, "_open", lambda: lead)
     recorder = node["record the light sensors"]
     recorder._recordings._folder = tmp_path / recording.FOLDER_NAME
@@ -185,7 +185,7 @@ def test_the_teensys_other_presses_wait_while_it_records(monkeypatch):
     recorder = node["record the light sensors"]
     recorder._thread = SimpleNamespace(is_alive=lambda: True)
 
-    with pytest.raises(Refused, match="being recorded"):
+    with pytest.raises(Refused, match="'record the light sensors' is running"):
         node.ask_the_board()
     assert "record the light sensors" in node.snapshot_children
     # A guide is offered only the way out.

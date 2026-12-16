@@ -156,7 +156,7 @@ class SensorRecording(BaseThread):
     def start_command(self, request=None):
         """Refused on the page, before the thread: `setup` only ever kept
         its refusal as an outcome (colloquy/refusal.py)."""
-        reason = self.teensy.recording_refusal()
+        reason = self.teensy.recording_refusal(asker=self)
         if reason is not None:
             raise Refused(reason)
         return super().start_command()
@@ -198,7 +198,7 @@ class SensorRecording(BaseThread):
         self._latest = self._low = self._high = None
         self._outcome = None
 
-        refusal = self.teensy.recording_refusal()
+        refusal = self.teensy.recording_refusal(asker=self)
         if refusal is not None:
             self._finish(f"refused: {refusal}")
             return

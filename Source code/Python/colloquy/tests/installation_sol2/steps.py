@@ -371,7 +371,7 @@ def _wider_pulse(body, connector):
         "WS2812B alike.\n\n"
         f"{POWER_OFF}\n\n"
         f"1. On {TEST_TEENSY}: `flash firmware`, then `ask the board`: it "
-        "must say `firmware=11` (6 was the first to send these pulses; "
+        "must say `firmware=12` (6 was the first to send these pulses; "
         "every later one keeps them).\n"
         f"2. The failing setup again: backplane `{connector}` → the long "
         f"lead (the one that failed) → `female base` `J7`, a strip on its "
@@ -1024,6 +1024,58 @@ def _speakers_through_jumpers():
     )
 
 
+def _hear_a_microphone(body):
+    """2026-12-16: every speaker heard through its jumper; the next link is
+    the microphone, raw (sol2's analyser slot is empty: no MSGEQ7, no
+    filter). `teensy_check` 12's `m <n>` captures it while `t <n>` sounds
+    the body's own voice; `test teensy > record <body>'s microphone`
+    does both for a minute and graphs the level at her pitch."""
+    tool = "test teensy"
+    slot = audio.BODIES.index(body) + 1
+    hz = audio.VOICES[body]["hz"]
+    return Step(
+        f"hear {body} on her microphone",
+        "the microphones",
+        f"{body}'s own voice, heard on her own microphone, raw: no analyser, "
+        "no filter, straight from the MAX9814 to the Teensy.\n\n"
+        f"**1. The holder's shunts.** {POWER_OFF} On {body}'s microphone "
+        "holder (picture: the board as it is, seen from the module side; the "
+        "square pad of each header is pad 1, GND): **`JP1 GAIN` shunt on "
+        "pins 2-3** (40 dB), **`JP2 A/R` shunt on pins 1-2** (1:500), as at "
+        "`mount the microphones`. The silkscreen's `50/60/40` and `500/4K/2K` "
+        "read pins 1-2 / no shunt / pins 2-3. A shunt is only ever moved with "
+        "the power off.\n\n"
+        f"**2. Her voice.** No voice card yet: the jumper on `JV{slot}` pins "
+        "1-3 as at `hear each speaker through a jumper` (put it back if it is "
+        "off). Volume as it was there.\n\n"
+        f"**3. The run.** Power both back up together. On {TEST_TEENSY}, if "
+        "`firmware` says older than 12, `flash firmware` (12 adds the "
+        f"microphone capture). Then press `{tool}: start recording {body}'s "
+        f"microphone` below: for a minute, {body}'s {hz} Hz sounds 3 s every "
+        "6 s, and her microphone is captured all the while (Teensy pin "
+        f"{14 + slot - 1}, `M{slot}`). Stay quiet near her. The page draws "
+        f"the level at {hz} Hz with every tone marked, the whole signal, and "
+        "one capture with the tone on beside one in silence; `verdict` says "
+        "whether the tone stood out (8x its silence) and where the pin sits at "
+        "rest (about 1.23 V).\n\n"
+        "**4. Keep it.** The files are this machine's (`local/test results/"
+        "microphone recording/`). `add the last run of "
+        f"{body}'s microphone to git` puts the levels and the two captures "
+        "on the `test-results` branch and pushes it; the raw reads stay here. "
+        "Write the verdict in the note.\n\n"
+        "**Nothing at the pitch, pin at 1.23 V**: the speaker is not reaching "
+        "her (step 2), or the microphone faces away. **Pin at 0 V**: the "
+        "microphone is unplugged or its cable open (`repair the broken "
+        "cable`). **Clipped**: too loud, turn the volume down.",
+        tool=tool,
+        presses=(
+            f"start recording {body}'s microphone",
+            f"stop recording {body}'s microphone",
+            f"add the last run of {body}'s microphone to git",
+        ),
+    )
+
+
 def _the_bar():
     """2026-12-10: the bar's origin set where placed by hand, as the
     bodies' were, then checked by eye: the pair the calibration table has
@@ -1379,6 +1431,7 @@ STEPS = (
         "readings in the note. A pin at 5 V is a microphone wired to the "
         "supply: everything off.",
     ),
+    _hear_a_microphone("female1"),
     # --- the voices ------------------------------------------------------
     Step(
         "solder the voice cards",

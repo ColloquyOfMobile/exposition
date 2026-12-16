@@ -17,6 +17,8 @@ import json
 from functools import lru_cache
 from pathlib import Path
 
+from . import microphone_holder
+
 INK = "#202a2a"
 PAPER = "#f5f5ee"
 MUTED = "#566561"
@@ -243,22 +245,6 @@ def three_wire_cable():
     parts.append(_text(W / 2, 148, "each wire end to end: beeps", 11))
     parts.append(_text(W / 2, 166, "+5V against OUT, +5V against GND, OUT against GND: silence", 10, RED))
     return _svg("".join(parts), "testing the cable")
-
-
-def shunts():
-    parts = [_text(W / 2, 22, "microphone holder selectors, power off", 12, weight="bold")]
-    for j, (name, on, says) in enumerate((("JP1", (2, 3), "40 dB"), ("JP2", (1, 2), "1:500"))):
-        x0 = 60 + j * 160
-        parts.append(_text(x0 + 30, 50, name, 12, weight="bold"))
-        for p in range(3):
-            x = x0 + p * 30
-            parts.append(f'<rect x="{x - 5}" y="70" width="10" height="10" fill="#c8a24a" stroke="{INK}"/>')
-            parts.append(_text(x, 98, str(p + 1), 10, MUTED))
-        a = x0 + (on[0] - 1) * 30
-        parts.append(f'<rect x="{a - 10}" y="62" width="50" height="26" rx="4" fill="{INK}" opacity=".85"/>')
-        parts.append(_text(x0 + 30, 122, f"shunt on {on[0]}-{on[1]}: {says}", 11))
-    parts.append(_text(W / 2, 152, "pad 1 = GND, pad 3 = VDD on both", 10, MUTED))
-    return _svg("".join(parts), "shunt positions")
 
 
 # --- boards moving ----------------------------------------------------------
@@ -804,7 +790,8 @@ PICTURES = {
     "plug in female3": through_center,
     "mount and plug in male1": lambda: through_center("male1"),
     "mount and plug in male2": lambda: through_center("male2"),
-    "mount the microphones": lambda: shunts() + mic_direct_pins(),
+    "mount the microphones": lambda: microphone_holder.picture() + mic_direct_pins(),
+    "hear female1 on her microphone": microphone_holder.picture,
     "fit the voice cards": voice_card,
     "hear each speaker through a jumper": speaker_jumper,
     "take off female1's photosensor load RP1": lambda: photosensor_loads(("RP1",)),

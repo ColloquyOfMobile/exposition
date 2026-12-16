@@ -11,6 +11,7 @@ drift without the page saying so.
 import re
 from functools import lru_cache
 from pathlib import Path
+from typing import NamedTuple
 
 # colloquy/tests/test_teensy/ -> ... -> Source code/
 SKETCH_FOLDER = Path(__file__).resolve().parents[4] / "Arduino" / "teensy_check"
@@ -173,6 +174,58 @@ def parse_sensors(line):
 def sensor_volts(count):
     """A count -> the sensor's own output, in volts, before the divider."""
     return count / SENSOR_FULL_SCALE * SENSOR_REFERENCE_VOLTS / DIVIDER_RATIO
+
+
+def mic_pins():
+    """The Teensy pin of each body's raw microphone (`m <n>`), body order."""
+    return _array("MIC_PINS")
+
+
+def mic_rate_hz():
+    """The rate `m <n>` paces its reads at, as asked of the sketch. The
+    reply's own timing is what a recording uses (`parse_capture`)."""
+    return int(_define("MIC_RATE_HZ"))
+
+
+def mic_samples():
+    """How many reads one `m <n>` sends back."""
+    return int(_define("MIC_SAMPLES"))
+
+
+# `m <n>` exists from teensy_check 12.
+FIRST_VERSION_WITH_MICROPHONES = 12
+
+
+class Capture(NamedTuple):
+    """One `m <n>` reply: which body, the reads, and their real rate."""
+    body_number: int
+    samples: tuple
+    # From the sketch's own clock: (count - 1) reads over the microseconds
+    # between the first and the last.
+    sample_rate: float
+
+
+def parse_capture(line, body_number=None):
+    """An `m <n>` reply -> a `Capture`, or None for anything else (an
+    older sketch's error line, a cut-off reply, another body's)."""
+    words = (line or "").split()
+    if len(words) < 5 or words[0] != "mic":
+        return None
+    try:
+        number, count, micros = int(words[1]), int(words[2]), int(words[3])
+        samples = tuple(int(word) for word in words[4:])
+    except ValueError:
+        return None
+    if count < 2 or len(samples) != count or micros <= 0:
+        return None
+    if body_number is not None and number != body_number:
+        return None
+    return Capture(number, samples, (count - 1) * 1e6 / micros)
+
+
+def count_volts(count):
+    """A raw count of a mic pin -> volts at the pin (no divider there)."""
+    return count / SENSOR_FULL_SCALE * SENSOR_REFERENCE_VOLTS
 
 
 def describe():
