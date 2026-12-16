@@ -153,7 +153,9 @@ holder, then the adapter if it is in the order.
 - [ ] Measure a real violet module: pin pitch, the 10.033 mm hole
       spacing, the header offset, and the seated height (11.04 mm
       nominal).
-- [ ] J1 is GND / +5V / OUT, pin 1 to pin 1 with the existing harness.
+- [ ] J1 is GND / +5V / OUT, pin 1 to pin 1 with the body boards' J3.
+      TJ's microphone cables are not straight (his microphone had GND in
+      the middle, found 2026-12-16): re-pin each before plugging a holder.
 - [ ] Current flex: JP1/JP2 are removable 1x03 selectors with two shunts
       supplied; JP1 2-3 = 40 dB and JP2 1-2 = AR 1:500 initially.
       Check all selectable settings and adjustment access on the real module.

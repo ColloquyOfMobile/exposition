@@ -1510,8 +1510,10 @@ STEPS = (
         "Each on its Rev C flex holder, one MAX9814 module per holder in the "
         "chosen socket. Shunts as first assembled: **JP1 2-3 (40 dB), JP2 1-2 "
         "(1:500)**, and only ever moved with the power off "
-        "(`microphone-flex/README.md`). Holder `J1` is GND / +5V / OUT, pin 1 "
-        "to pin 1 with the harness.\n\n"
+        "(`microphone-flex/README.md`). Holder `J1` is GND / +5V / OUT, the "
+        "same order as every body board's `J3 MICROPHONE` - but TJ's "
+        "microphone cables are not straight (see 'straighten the microphone "
+        "cables').\n\n"
         "Power up. On the backplane's bottom row, `M1`-`M5` (mic direct, one "
         "per body, in body order; `AGND` at the end of the row): **about 1.23 V at rest**, 0 V when that "
         "microphone is unplugged (`shields` section 6b). Write the five "
@@ -1521,6 +1523,35 @@ STEPS = (
     ),
     _hear_a_microphone("female1"),
     _microphone_on_the_bench("female1", FEMALE_CONNECTORS[0][1]),
+    # 2026-12-16: the cause of female1's flat 0.87 V, found after the
+    # bench step heard her holder straight on J5.
+    Step(
+        "straighten the microphone cables",
+        "the microphones",
+        f"{POWER_OFF}\n\n"
+        "**TJ's microphone had `GND` on the middle pin**, and the cables "
+        "from each body's board to the microphone are wired for it. The "
+        "body boards' `J3 MICROPHONE` (female base and male static alike) "
+        "and the holder's `J1` both read, from the square pad: **1 `GND`, "
+        "2 `+5V`, 3 `OUT`** (their copper). So the cable must be straight, "
+        "pin 1 to pin 1, and TJ's are not: found 2026-12-16 on female1, "
+        "whose pin sat at a flat 0.87 V in the room while her holder "
+        "heard on the bench.\n\n"
+        "For each body's microphone cable (female2's, broken, is the next "
+        "step), **both ends unplugged**, meter it:\n\n"
+        "- write which pin at the board end beeps to which pin at the "
+        "microphone end;\n"
+        "- re-pin the microphone end's JST EH housing (lift each crimp's "
+        "latch with a pin, move it) until 1-1, 2-2 and 3-3 each beep;\n"
+        "- each conductor against the other two, at one end: **silence**. "
+        "Above all `+5V` against `OUT`: 5 V on `OUT` reaches that body's "
+        "`M` pin and, through its 4.7 K, the Teensy (`shields` section 4a).\n\n"
+        "Write the five findings in the note. Then, powered, `M1`-`M5` on "
+        "the backplane's bottom row against `AGND`: about 1.23 V, as at "
+        "'mount the microphones'. A holder that was powered through a "
+        "crossed cable is heard again before it is trusted (female1's was, "
+        "on the bench).",
+    ),
     # 2026-12-16: the broken cable is female2's (step 1's note said
     # female1's), and is repaired later: after female1's microphone.
     Step(
@@ -1529,8 +1560,9 @@ STEPS = (
         "The cable between **female2's microphone and her base** (the "
         "female base v2's `J3 MICROPHONE`; step 1's note named female1, "
         "corrected 2026-12-16). Three conductors: `GND`, `+5V`, `OUT` - the "
-        "holder's `J1` order, pin 1 to pin 1 with the harness "
-        "(RELEASE_REVIEW.md). After the repair, **both ends unplugged**, "
+        "holder's `J1` order, the same as her board's `J3`, so pin 1 to "
+        "pin 1: not TJ's order, which had `GND` in the middle (the step "
+        "before). After the repair, **both ends unplugged**, "
         "meter it:\n\n"
         "- each conductor end to end: it beeps;\n"
         "- each against the other two, at one end: **silence**. Above all "

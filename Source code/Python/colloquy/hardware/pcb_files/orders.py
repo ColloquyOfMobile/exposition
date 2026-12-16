@@ -181,7 +181,9 @@ CHECKS: dict[str, tuple[tuple[str, str], ...]] = {
         ("Measure a real violet MAX9814 module: pin pitch, the 10.033 mm hole "
          "spacing, the header offset and the seated height (11.04 mm nominal).",
          f"{_REVIEW} 2.5"),
-        ("J1 is GND / +5V / OUT, pin 1 to pin 1 with the existing harness.", f"{_REVIEW} 2.5"),
+        ("J1 is GND / +5V / OUT, pin 1 to pin 1 with the body boards' J3. "
+         "TJ's microphone cables are not straight (his microphone had GND in "
+         "the middle): re-pin each before plugging a holder.", f"{_REVIEW} 2.5"),
         ("The M5 slots 50 mm apart, against the actual extrusion profile.", f"{_REVIEW} 2.5"),
     ),
     "female-base-v2": (
