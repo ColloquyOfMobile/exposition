@@ -251,6 +251,10 @@ DSUB_NEOPIXEL_PIN = 13
 DSUB_PHOTOSENSOR_PIN = 5
 DSUB_5V_PIN = 15
 DSUB_GND_PIN = 8
+# The microphone's line (through RM 4.7 K to mic direct and the Teensy),
+# and +12V, the pin between it and GND.
+DSUB_MICROPHONE_PIN = 6
+DSUB_12V_PIN = 7
 COMPARE_FEMALES = "compare female1 and female2"
 
 
@@ -1065,11 +1069,97 @@ def _hear_a_microphone(body):
         "Write the verdict in the note.\n\n"
         "**Nothing at the pitch, pin at 1.23 V**: the speaker is not reaching "
         "her (step 2), or the microphone faces away. **Pin at 0 V**: the "
-        "microphone is unplugged or its cable open (`repair the broken "
-        "cable`). **Clipped**: too loud, turn the volume down.",
+        "microphone is unplugged or its cable open. **Clipped**: too loud, "
+        "turn the volume down. **Nothing heard and the pin anywhere else** "
+        f"(2026-12-16: 0.87 V): '{MICROPHONE_ON_THE_BENCH}' takes the room "
+        "out of the chain.",
         tool=tool,
         presses=(
             f"start recording {body}'s microphone",
+            f"stop recording {body}'s microphone",
+            f"add the last run of {body}'s microphone to git",
+        ),
+    )
+
+
+MICROPHONE_ON_THE_BENCH = "bench: female1's microphone straight on J5"
+
+
+def _microphone_on_the_bench(body, connector):
+    """2026-12-16: two dry runs of `hear female1 on her microphone` heard
+    nothing, the pin flat at 0.87 V where a MAX9814 sits at 1.23 V. The
+    backplane goes to the bench and the holder is wired straight onto her
+    connector, the tone from this computer's speakers: no harness, base
+    board, cable, amplifier or voice of hers left in the chain."""
+    tool = "test teensy"
+    slot = audio.BODIES.index(body) + 1
+    hz = audio.VOICES[body]["hz"]
+    gnd, five, out, twelve = DSUB_GND_PIN, DSUB_5V_PIN, DSUB_MICROPHONE_PIN, DSUB_12V_PIN
+    return Step(
+        MICROPHONE_ON_THE_BENCH,
+        "the microphones",
+        f"The two dry runs of 'hear {body} on her microphone' (2026-12-16, "
+        "`test-results` branch) heard nothing, and her pin sat flat at "
+        "0.87 V where a MAX9814 rests at about 1.23 V. Here the holder is "
+        f"wired **straight onto `{connector}`** and the tone comes from "
+        "**this computer's speakers**: nothing of the room is left between "
+        "them - no harness, base board, microphone cable, amplifier or "
+        "voice. What is still wrong here is the holder, its module or the "
+        "backplane's input.\n\n"
+        f"**1. To the bench.** {POWER_OFF} Unplug every harness, the "
+        "U2D2's lead and the servo lead on `J7`; the backplane out of the "
+        "enclosure from its four mounts, adapter and Teensy left on, as at "
+        "'take the backplane to the bench'. A 5 V supply into `J2` or "
+        "`J6`'s screw terminal, current limit low, nothing on `J7`. "
+        f"{NEVER_12V_ON_J2} The Teensy's USB to **this computer**; the "
+        "guide can be ticked from here as from the laptop.\n\n"
+        f"**2. The microphone on `{connector}`.** {body}'s holder out of "
+        "her body (or any holder with the same shunts: `JP1` on 2-3, `JP2` "
+        "on 1-2), its cable unplugged from the holder's `J1` (JST EH, "
+        "pin 1 the square pad). Three female-female jumpers, each beeped "
+        "end to end first:\n\n"
+        f"- `J1` pin 1 (GND) to `{connector}` pin {gnd};\n"
+        f"- `J1` pin 2 (+5V) to `{connector}` pin {five};\n"
+        f"- `J1` pin 3 (OUT) to `{connector}` pin {out}.\n\n"
+        f"**Pin {twelve}, between OUT on {out} and GND on {gnd}, is `+12V`**: "
+        "nothing on it. The face as seen from the front: long row on top, "
+        f"pin 1 top left, pin {gnd} top right.\n\n"
+        "**3. Where it rests.** Power both up together. Meter to `AGND`: "
+        f"`M{slot}` on the bottom row, and `{connector}` pin {out} to pin "
+        f"{gnd}. Both **about 1.23 V**: the module is alive. Write both in "
+        "the note.\n\n"
+        "- 0.87 V again: the room's harness is cleared - the holder or "
+        "its module. Try the module in another of the holder's sockets, "
+        "then another module.\n"
+        f"- 0 V: OUT does not reach pin {out}, or +5V does not reach the "
+        f"holder (pin {five} to pin {gnd} should be 5 V).\n"
+        "- 5 V: everything off - OUT is on the supply.\n\n"
+        f"**4. The tone.** This computer's speakers at about half volume, "
+        "the microphone a hand's width in front of one, facing it. On "
+        f"{TEST_TEENSY}, `firmware` 12 or later. Press `{tool}: start "
+        f"recording {body}'s microphone, the tone from this computer`: "
+        f"for a minute this computer plays {hz} Hz (a sine) 3 s every "
+        f"6 s and the Teensy captures pin {14 + slot - 1} all the while. "
+        "Stay quiet. `verdict` says whether the tone stood out (8x its "
+        "silence) and where the pin rests. A light tap on the holder "
+        "during a run shows on the whole-signal graph if the module is "
+        "alive at all.\n\n"
+        "**5. Keep it.** `add the last run of "
+        f"{body}'s microphone to git`, and the verdict in the note.\n\n"
+        "- **HEARD here**: the holder, the module and the backplane hear. "
+        f"The room's fault is between `{connector}` and the holder: her "
+        "harness, her base board's `J3 MICROPHONE`, or her microphone cable.\n"
+        "- **Not heard, pin at 1.23 V**: louder, or closer; then a "
+        "scope on pin "
+        f"{out} while the tone plays.\n"
+        "- **Not heard, pin not at 1.23 V**: as in step 3.\n\n"
+        f"**6. Back.** {POWER_OFF} Jumpers off, the holder back in {body} "
+        "on its own cable; the backplane back in the rack as at 'back in "
+        "the rack' (every harness on its own connector, the U2D2's lead, "
+        "the servo lead, the Teensy's USB to the laptop).",
+        tool=tool,
+        presses=(
+            f"start recording {body}'s microphone, the tone from this computer",
             f"stop recording {body}'s microphone",
             f"add the last run of {body}'s microphone to git",
         ),
@@ -1400,23 +1490,6 @@ STEPS = (
     _speakers_through_jumpers(),
     # --- the microphones ------------------------------------------------
     Step(
-        "repair the broken cable",
-        "the microphones",
-        "Step 1's note: the cable between **female1's microphone and her "
-        "base** (the female base v2's `J3 MICROPHONE`). Three conductors: "
-        "`GND`, `+5V`, `OUT` - the holder's `J1` order, pin 1 to pin 1 with "
-        "the harness (RELEASE_REVIEW.md). After the repair, **both ends "
-        "unplugged**, meter it:\n\n"
-        "- each conductor end to end: it beeps;\n"
-        "- each against the other two, at one end: **silence**. Above all "
-        "`+5V` against `OUT`: 5 V on `OUT` reaches `M1` (mic direct 1) and, "
-        "through its 4.7 K, Teensy pin 14 (`shields` section 4a; the 4.7 K "
-        "limits the current, it does not make the pin 5 V tolerant). `+5V` "
-        "against `GND` would short the rack's 5 V rail.\n\n"
-        "Write what was broken and how it was repaired in the note. Its "
-        "powered check is the next step's `M1` reading.",
-    ),
-    Step(
         "mount the microphones",
         "the microphones",
         f"{POWER_OFF}\n\n"
@@ -1429,9 +1502,32 @@ STEPS = (
         "per body, in body order; `AGND` at the end of the row): **about 1.23 V at rest**, 0 V when that "
         "microphone is unplugged (`shields` section 6b). Write the five "
         "readings in the note. A pin at 5 V is a microphone wired to the "
-        "supply: everything off.",
+        "supply: everything off. Until 'repair the broken cable', female2's "
+        "`M2` reads 0 V: her microphone cable is open.",
     ),
     _hear_a_microphone("female1"),
+    _microphone_on_the_bench("female1", FEMALE_CONNECTORS[0][1]),
+    # 2026-12-16: the broken cable is female2's (step 1's note said
+    # female1's), and is repaired later: after female1's microphone.
+    Step(
+        "repair the broken cable",
+        "the microphones",
+        "The cable between **female2's microphone and her base** (the "
+        "female base v2's `J3 MICROPHONE`; step 1's note named female1, "
+        "corrected 2026-12-16). Three conductors: `GND`, `+5V`, `OUT` - the "
+        "holder's `J1` order, pin 1 to pin 1 with the harness "
+        "(RELEASE_REVIEW.md). After the repair, **both ends unplugged**, "
+        "meter it:\n\n"
+        "- each conductor end to end: it beeps;\n"
+        "- each against the other two, at one end: **silence**. Above all "
+        "`+5V` against `OUT`: 5 V on `OUT` reaches `M2` (mic direct 2) and, "
+        "through its 4.7 K, Teensy pin 15 (`shields` section 4a; the 4.7 K "
+        "limits the current, it does not make the pin 5 V tolerant). `+5V` "
+        "against `GND` would short the rack's 5 V rail.\n\n"
+        "Write what was broken and how it was repaired in the note. Then, "
+        "powered, `M2` on the backplane's bottom row against `AGND`: about "
+        "1.23 V, as at 'mount the microphones'.",
+    ),
     # --- the voices ------------------------------------------------------
     Step(
         "solder the voice cards",

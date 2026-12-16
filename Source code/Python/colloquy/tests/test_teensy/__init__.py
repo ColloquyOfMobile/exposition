@@ -1002,6 +1002,7 @@ class TestTeensy(BaseThread):
         STOP_RECORDING,
         *(link for body in MICROPHONE_BODIES for link in (
             f"start recording {body}'s microphone",
+            f"start recording {body}'s microphone, the tone from this computer",
             f"stop recording {body}'s microphone",
             f"add the last run of {body}'s microphone to git",
         )),
@@ -1012,6 +1013,7 @@ class TestTeensy(BaseThread):
         links = {}
         for microphone in self._microphones:
             links[microphone.start_link] = (microphone, "start")
+            links[microphone.computer_start_link] = (microphone, "start from the computer")
             links[microphone.stop_link] = (microphone, "stop")
             links[f"add the last run of {microphone.body}'s microphone to git"] = (microphone, "add")
         return links
@@ -1046,7 +1048,7 @@ class TestTeensy(BaseThread):
         on a step that carries the recorder, once the run has ended."""
         found = []
         for microphone in self._microphones:
-            if microphone.start_link in presses:
+            if {microphone.start_link, microphone.computer_start_link} & set(presses):
                 found += microphone.last_run_pictures()
         if presses and START_RECORDING not in presses:
             return found
@@ -1066,6 +1068,8 @@ class TestTeensy(BaseThread):
         microphone, does = self._microphone_links().get(name, (None, None))
         if does == "start":
             return microphone.start_command()
+        if does == "start from the computer":
+            return microphone.start_with_the_computer_s_tone()
         if does == "stop":
             return microphone.stop()
         if does == "add":

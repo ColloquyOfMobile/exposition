@@ -641,6 +641,66 @@ def dsub_to_strip(connector):
     return _svg("".join(parts), f"{connector} to a strip")
 
 
+LEAD_OUT = "#2864a2"
+
+
+def microphone_on_dsub(connector):
+    """2026-12-16: the holder's `J1` (JST EH: 1 GND, 2 +5V, 3 OUT) wired
+    straight onto a female's connector - OUT on 6, GND on 8, +5V on 15,
+    +12V on 7 between OUT and GND - and the tone out of this computer's
+    speaker, a hand's width away."""
+    from . import steps
+
+    gnd, five, out, twelve = (
+        steps.DSUB_GND_PIN, steps.DSUB_5V_PIN, steps.DSUB_MICROPHONE_PIN, steps.DSUB_12V_PIN,
+    )
+    face, at = _dsub_face(
+        20, 44,
+        {gnd: (LEAD_GND, True), five: (LEAD_5V, True), out: (LEAD_OUT, True), twelve: (PAPER, False)},
+    )
+    parts = [_text(W / 2, 20, f"{connector}'s face: the holder's J1 straight on", 12, weight="bold"), face]
+    parts.append(_text(310, 40, "holder J1", 10, MUTED, weight="bold"))
+    # (pin, colour, J1's words, row y, rise to, lane x)
+    leads = (
+        (out, LEAD_OUT, "J1 pin 3 OUT", 56, 30, 240),
+        (gnd, LEAD_GND, "J1 pin 1 GND", 84, 36, 230),
+        (five, LEAD_5V, "J1 pin 2 +5V", 112, 124, 222),
+    )
+    for pin, colour, words, ty, turn, lane in leads:
+        px, py = at[pin]
+        start = py - 12 if turn < py else py + 12
+        parts.append(
+            f'<path d="M{px} {start} L{px} {turn} L{lane} {turn} L{lane} {ty} L266 {ty}" '
+            f'fill="none" stroke="{colour}" stroke-width="3"/>'
+        )
+        parts.append(
+            f'<rect x="266" y="{ty - 10}" width="86" height="20" rx="4" fill="{colour}" '
+            f'opacity=".18" stroke="{colour}"/>'
+        )
+        parts.append(_text(309, ty + 4, words, 10, weight="bold"))
+    sx, sy = at[twelve]
+    parts.append(
+        f'<circle cx="{sx}" cy="{sy}" r="10" fill="none" stroke="{RED}" stroke-width="2" stroke-dasharray="3 2"/>'
+    )
+    parts.append(_text(W / 2, 146, f"{twelve} = +12V, between OUT on {out} and GND on {gnd}: nothing on it", 10, RED))
+    # The tone: this computer's speaker, sound crossing to the microphone.
+    parts.append(f'<rect x="36" y="164" width="22" height="30" rx="3" fill="{INK}"/>')
+    parts.append(f'<path d="M58 172 L76 160 L76 198 L58 186 Z" fill="{INK}"/>')
+    for i, r in enumerate((14, 26, 38)):
+        parts.append(
+            f'<path d="M{80 + r * 0.4} {179 - r * 0.7} Q{86 + r} 179 {80 + r * 0.4} {179 + r * 0.7}" '
+            f'fill="none" stroke="{LEAD_OUT}" stroke-width="2">'
+            f'<animate attributeName="opacity" values="0;1;0" dur="1.2s" begin="{i * 0.3:.1f}s" '
+            f'repeatCount="indefinite"/></path>'
+        )
+    parts.append(f'<circle cx="150" cy="179" r="9" fill="#3a3a3a" stroke="{INK}"/>')
+    parts.append(f'<circle cx="150" cy="179" r="4" fill="#8a8a8a"/>')
+    parts.append(_text(200, 176, "the microphone, facing it,", 10, anchor="start"))
+    parts.append(_text(200, 190, "a hand's width away", 10, anchor="start"))
+    parts.append(_text(W / 2, 218, "this computer plays the pitch 3 s every 6 s; beep each jumper first", 10, MUTED))
+    return _svg("".join(parts), f"the microphone straight on {connector}", height=232)
+
+
 def _pixel_row(y, colours, label, verdict, good):
     parts = [_text(14, y - 12, label, 10, anchor="start", weight="bold")]
     for i, colour in enumerate(colours):
@@ -792,6 +852,9 @@ PICTURES = {
     "mount and plug in male2": lambda: through_center("male2"),
     "mount the microphones": lambda: microphone_holder.picture() + mic_direct_pins(),
     "hear female1 on her microphone": microphone_holder.picture,
+    "bench: female1's microphone straight on J5": lambda: (
+        microphone_on_dsub("J5") + microphone_holder.picture()
+    ),
     "fit the voice cards": voice_card,
     "hear each speaker through a jumper": speaker_jumper,
     "take off female1's photosensor load RP1": lambda: photosensor_loads(("RP1",)),

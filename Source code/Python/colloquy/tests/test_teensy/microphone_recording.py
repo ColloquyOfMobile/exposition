@@ -32,6 +32,15 @@ and beside it in `samples/` every raw read of the run (a few MB a
 minute). `add the last run to git` puts the levels file and one on and
 one off capture (`waveforms/`) on the `test-results` branch
 (`tests/results_branch.py`) and pushes it; the raw reads stay here.
+
+**Two sources for the tone** (2026-12-16). `start` sounds the body's
+own voice through the Teensy (`t <n>`: her amplifier and speaker).
+`start ... the tone from this computer` plays the same pitch, a sine,
+out of the speakers of the machine running this (`test_goertzel_ear`'s
+`Tone`), for the same 3 s every 6 s: the microphone heard with no
+amplifier, harness or voice of hers in the chain, as on the bench with
+the holder wired straight to the backplane's connector. The file's
+header says which; the name and everything after are the same.
 """
 from datetime import datetime
 from pathlib import Path
@@ -48,6 +57,7 @@ from colloquy.ui import leaves
 from colloquy.ui.graph_view import Columns, GraphView
 
 from ..test_goertzel_ear import goertzel
+from ..test_goertzel_ear.tone import Tone
 from . import sketch
 from .sensor_recording import TEST_RESULTS, download_link, file_name
 
@@ -73,6 +83,13 @@ MICROPHONE_BODIES = ("female1",)
 REST_VOLTS = 1.23
 
 COLUMNS = ("seconds", "tone", "level mV", "rms mV", "mean V", "clipped")
+
+# Where the tone comes from: the body's voice through the Teensy, or this
+# computer's speakers.
+VOICE = "voice"
+COMPUTER = "computer"
+# The header's words for the computer, which `source_of` looks for.
+FROM_THE_COMPUTER = "this computer's speakers"
 
 
 # --- pure ---------------------------------------------------------------------
@@ -121,10 +138,11 @@ def run_file_name(at, body):
     return file_name(at)[:-4] + f" {body}.csv"
 
 
-def header_lines(started, body, hz, port, status_line):
+def header_lines(started, body, hz, port, status_line, source=VOICE):
+    sounds = f"{body}'s voice" if source == VOICE else f"{FROM_THE_COMPUTER} (a sine)"
     return [
         f"# microphone recording, {body}, started {started:%Y-%m-%d %H:%M:%S}",
-        f"# {body}'s voice at {hz} Hz every {CYCLE:.0f} s, {body}'s microphone raw (no analyser)",
+        f"# {sounds} at {hz} Hz every {CYCLE:.0f} s, {body}'s microphone raw (no analyser)",
         f"# port {port}, board said: {status_line}",
         "# level mV: amplitude at the pitch at the Teensy pin; rms mV: the whole capture; "
         "tone: on, off or edge",
@@ -138,6 +156,21 @@ def row(seconds, state, level, rms, mean, clips):
 
 def mark_line(seconds, label):
     return f"# mark,{seconds:.3f},{label}"
+
+
+def source_of(path):
+    """VOICE or COMPUTER, from a run file's header (VOICE for a file
+    written before there was a choice, or one that cannot be read)."""
+    try:
+        with Path(path).open(encoding="utf-8") as handle:
+            for line in handle:
+                if not line.startswith("#"):
+                    break
+                if FROM_THE_COMPUTER in line:
+                    return COMPUTER
+    except (OSError, UnicodeDecodeError):
+        pass
+    return VOICE
 
 
 def read(path):
@@ -290,6 +323,10 @@ class MicrophoneRecording(BaseThread):
         self._recordings = MicrophoneRecordings(owner=self, body=body)
         self[self._recordings.name] = self._recordings
         self[self.add_link] = self.add_the_last_run_to_git
+        self[self.computer_link] = self.start_with_the_computer_s_tone
+        self._source = VOICE
+        self._tone = Tone()
+        self._tone_off_at = None
         self._handler = None
         self._file = None
         self._samples_file = None
@@ -323,6 +360,20 @@ class MicrophoneRecording(BaseThread):
         return "add the last run to git"
 
     @property
+    def computer_link(self):
+        """This node's press for a run with the tone from this computer."""
+        return "start with the tone from this computer"
+
+    @property
+    def computer_start_link(self):
+        """A guide's way to `computer_link`."""
+        return f"start recording {self._body}'s microphone, the tone from this computer"
+
+    @property
+    def source(self):
+        return self._source
+
+    @property
     def body(self):
         return self._body
 
@@ -339,12 +390,28 @@ class MicrophoneRecording(BaseThread):
         return self._outcome is not None
 
     def start_command(self, request=None):
+        return self._start(VOICE)
+
+    def start_with_the_computer_s_tone(self, request=None):
+        return self._start(COMPUTER)
+
+    def _start(self, source):
         reason = self.teensy.recording_refusal(asker=self)
         if reason is not None:
             raise Refused(reason)
+        if source == COMPUTER and not self._tone.is_available:
+            raise Refused(Reason(
+                "this computer cannot play a sound - no `sounddevice`, or no output device",
+                (
+                    Step("pip install sounddevice, on the machine running this server."),
+                    Step("Plug in or switch on its speakers, then press again."),
+                ),
+            ))
+        self._source = source
         return super().start_command()
 
     def setup(self):
+        self._tone_off_at = None
         self._handler = self._file = self._samples_file = self._path = None
         self._started = None
         self._windows = []
@@ -376,7 +443,9 @@ class MicrophoneRecording(BaseThread):
         SAMPLES_FOLDER.mkdir(parents=True, exist_ok=True)
         self._path = RESULTS_FOLDER / run_file_name(started, self._body)
         self._file = self._path.open("w", encoding="utf-8", newline="\n")
-        for line in header_lines(started, self._body, self.hz, self.teensy.com_port.chosen, status_line):
+        for line in header_lines(
+            started, self._body, self.hz, self.teensy.com_port.chosen, status_line, self._source
+        ):
             self._file.write(line + "\n")
         self._samples_file = (SAMPLES_FOLDER / self._path.name).open("w", encoding="utf-8", newline="\n")
         self._samples_file.write("# seconds,tone,sample rate,then every raw 10-bit read\n")
@@ -396,6 +465,11 @@ class MicrophoneRecording(BaseThread):
         if self._elapsed() >= DURATION:
             self._finish(f"recorded {DURATION:.0f} s")
             return
+        if self._tone_off_at is not None and self._elapsed() >= self._tone_off_at:
+            # Late by at most one capture (~0.25 s), inside SETTLE: the
+            # captures in between are counted as `edge`, never as silence.
+            self._tone.stop()
+            self._tone_off_at = None
         try:
             if self._elapsed() >= self._next_tone and self._next_tone < DURATION - 1:
                 self._sound()
@@ -415,12 +489,29 @@ class MicrophoneRecording(BaseThread):
         self._measure(capture, start, end)
 
     def _sound(self):
+        if self._source == COMPUTER:
+            self._sound_from_the_computer()
+            return
         said = self.teensy._ask(self._handler, f"t {self._number}")
         at = self._elapsed()
         self._next_tone += CYCLE
         if not said.startswith(f"tone {self._number}"):
             self._file.write(mark_line(at, "tone refused") + "\n")
             return
+        self._tone_on(at)
+
+    def _sound_from_the_computer(self):
+        self._next_tone += CYCLE
+        try:
+            self._tone.play(self.hz)
+        except Exception as error:  # noqa: BLE001 - a sound device's own failure
+            self._file.write(mark_line(self._elapsed(), f"tone refused - {error}".replace(",", ";")) + "\n")
+            return
+        at = self._elapsed()
+        self._tone_off_at = at + sketch.speaker_seconds()
+        self._tone_on(at)
+
+    def _tone_on(self, at):
         off = at + sketch.speaker_seconds()
         self._windows.append((at, off))
         self._file.write(mark_line(at, "tone on") + "\n")
@@ -448,8 +539,10 @@ class MicrophoneRecording(BaseThread):
             self._off_capture = capture
 
     def setdown(self):
+        self._tone.stop()
+        self._tone_off_at = None
         try:
-            if self._handler is not None and self._file is not None:
+            if self._handler is not None and self._file is not None and self._source == VOICE:
                 self.teensy._ask(self._handler, "t 0")
         except serial.SerialException:
             pass
@@ -500,6 +593,7 @@ class MicrophoneRecording(BaseThread):
     def snapshot_children(self):
         children = {self._recordings.name: self._recordings}
         if not self.is_started:
+            children[self.computer_link] = self[self.computer_link]
             children[self.add_link] = self[self.add_link]
         return self._with_scenarios(children)
 
@@ -507,7 +601,7 @@ class MicrophoneRecording(BaseThread):
         found = [
             ("board", f"the Teensy on {self.teensy.com_port.chosen or 'no port chosen'}"),
             ("what it does", (
-                f"{self._body}'s voice ({self.hz} Hz) for {sketch.speaker_seconds():.0f} s every "
+                f"{self._sounds()} ({self.hz} Hz) for {sketch.speaker_seconds():.0f} s every "
                 f"{CYCLE:.0f} s, for {DURATION:.0f} s, heard on {self._body}'s microphone "
                 f"(Teensy pin {sketch.mic_pins()[self._number - 1]}, raw)"
             )),
@@ -524,10 +618,22 @@ class MicrophoneRecording(BaseThread):
             found.append(("last run", self._outcome))
         run = self._last_run()
         if run is not None:
-            found.append(("verdict", f"{run.name}: {run.verdict()}"))
+            found.append(("verdict", f"{run.name} ({run.sounds()}): {run.verdict()}"))
         if self._branch.report:
             found.append(("git", self._branch.report))
         return found
+
+    def _sounds(self):
+        """What makes the tone: the source of the run going, or else of
+        the next `start` (`start` is her voice; the other press says so)."""
+        if self.is_started and self._source == COMPUTER:
+            return f"{FROM_THE_COMPUTER}, a sine"
+        if self.is_started:
+            return f"{self._body}'s voice"
+        return (
+            f"{self._body}'s voice (`start`) or {FROM_THE_COMPUTER} "
+            f"(`{self.computer_link}`)"
+        )
 
     def last_run_pictures(self):
         run = self._last_run()
@@ -637,6 +743,13 @@ class MicrophoneRun(Base):
         self._load()
         return _pictures(self._graphs)
 
+    def sounds(self):
+        """Where this run's tone came from, in words."""
+        if source_of(self._csv_path) == COMPUTER:
+            return f"tone from {FROM_THE_COMPUTER}"
+        body, _ = self._body_and_hz()
+        return f"{body}'s voice"
+
     def files_for_git(self):
         """{path on the branch: text}: the levels and the waveforms."""
         folder = FOLDER_NAME
@@ -658,6 +771,7 @@ class MicrophoneRun(Base):
             states["download every raw read"] = leaves.html(
                 path, "download every raw read", download_link(self.samples_path)
             )
+        leaf("tone", self.sounds())
         leaf("verdict", self.verdict())
         for key, picture in self.pictures():
             states[f"picture of {key}"] = leaves.image(path, f"picture of {key}", picture)
