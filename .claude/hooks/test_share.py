@@ -19,7 +19,7 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
-REVIEW_SINCE = "2026-12-08T14:30:00+01:00"
+REVIEW_SINCE = "2026-12-16T16:00:00+01:00"
 REVIEW_PROMPTS = 50
 REVIEW_BUDGET = 0.10
 
