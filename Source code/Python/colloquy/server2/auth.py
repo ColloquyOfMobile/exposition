@@ -1,6 +1,9 @@
-"""HTTP Basic authentication for the installation, including direct commands."""
+"""HTTP Basic authentication for the installation, including direct commands.
+
+Requests from the server's own machine (loopback) need no password."""
 from base64 import b64encode
 from hmac import compare_digest
+from ipaddress import ip_address
 from pathlib import Path
 from secrets import token_urlsafe
 
@@ -16,11 +19,26 @@ def load_password(path: Path) -> str:
     return password
 
 
+def is_from_this_computer(environ) -> bool:
+    """A loopback source address: the browser is on the server's own machine.
+
+    Only `localhost`/`127.0.0.1` counts. The laptop opened at its own network
+    address arrives from that address and is asked like any other device."""
+    try:
+        address = ip_address(environ.get("REMOTE_ADDR", ""))
+    except ValueError:
+        return False
+    mapped = getattr(address, "ipv4_mapped", None)
+    return (mapped or address).is_loopback
+
+
 def protected(app, password: str):
     expected = b64encode(f"operator:{password}".encode("utf-8"))
 
     def request(environ, start_response):
         scheme, _, token = environ.pop("HTTP_AUTHORIZATION", "").partition(" ")
+        if is_from_this_computer(environ):
+            return app(environ, start_response)
         if scheme.lower() == "basic" and compare_digest(token.encode(), expected):
             return app(environ, start_response)
         start_response("401 Unauthorized", [

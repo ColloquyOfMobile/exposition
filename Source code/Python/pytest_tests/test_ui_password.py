@@ -47,3 +47,20 @@ def test_authenticated_live_request_passes_through(listener):
     respond = Mock()
     assert listener._application(environ, respond) == [b"OK"]
     listener.wsgi.assert_called_once_with({"PATH_INFO": "/live/app"}, respond)
+
+
+@pytest.mark.parametrize("address", ["127.0.0.1", "127.0.0.2", "::1", "::ffff:127.0.0.1"])
+def test_this_computer_needs_no_password(listener, address):
+    environ = {"PATH_INFO": "/shutdown", "REMOTE_ADDR": address}
+    respond = Mock()
+    assert listener._application(environ, respond) == [b"OK"]
+    listener.wsgi.assert_called_once()
+
+
+@pytest.mark.parametrize("address", ["192.168.1.20", "10.0.0.5", "fe80::1", "::ffff:192.168.1.20", "", "nonsense"])
+def test_other_addresses_still_sign_in(listener, address):
+    environ = {"PATH_INFO": "/shutdown", "REMOTE_ADDR": address}
+    respond = Mock()
+    listener._application(environ, respond)
+    listener.wsgi.assert_not_called()
+    assert respond.call_args.args[0] == "401 Unauthorized"

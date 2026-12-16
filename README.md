@@ -8,8 +8,12 @@ On first start each installation generates an eight-character password in
 `ui-password.txt` beside `main.py`. Git ignores this file. To change the
 password, edit that single line and restart the application.
 
-Sign in before starting motion. Every route on port 8087 requires the
-password, including Emergency Stop. Use a trusted network because HTTP
+A browser on the same computer as the server, opened at
+<http://localhost:8087/>, needs no password. Opening the computer's own network
+address instead asks for it, like any other device.
+
+Sign in before starting motion. From any other device, every route on port
+8087 requires the password, including Emergency Stop. Use a trusted network because HTTP
 Basic sends credentials without encryption over plain HTTP. The hardware-free
 mock on localhost port 8088 remains open.
 
