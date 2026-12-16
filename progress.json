@@ -93,6 +93,12 @@
       "note": "2026-12-03: not needed - both females work; the two faults were the NeoPixel pulse and the 10 K loads, common to both.",
       "note at": "2026-12-03T14:57:54"
     },
+    "hear each speaker through a jumper": {
+      "done": true,
+      "done at": "2026-12-16T09:14:15",
+      "note": "",
+      "note at": ""
+    },
     "meter the bare backplane unpowered": {
       "done": true,
       "done at": "2026-11-24T15:01:44",
