@@ -1523,6 +1523,39 @@ STEPS = (
     ),
     _hear_a_microphone("female1"),
     _microphone_on_the_bench("female1", FEMALE_CONNECTORS[0][1]),
+    # 2026-12-16: on the bench, her re-pinned cable heard (run 14h31).
+    Step(
+        "back in the room: hear female1 again",
+        "the microphones",
+        "On the bench (2026-12-16, 14:31) female1's holder on **her own "
+        "cable, re-pinned straight** (TJ's had `GND` in the middle, see "
+        "'straighten the microphone cables') rested at 1.23 V and heard a "
+        "1 kHz tone at 120-330 mV, 0 mV in its gaps. Now the room's half: "
+        "her harness, back in her body.\n\n"
+        f"**1. Remount.** {POWER_OFF} Jumpers off `J5`. The holder back in "
+        "female1 on her re-pinned cable, the cable on her base board's "
+        "`J3 MICROPHONE`. The backplane back in the rack as at 'back in the "
+        "rack': every harness on its own connector, the U2D2's lead, the "
+        "servo lead, the Teensy's USB to the laptop. The jumper on `JV1` "
+        "pins 1-3 for her voice, as at 'hear each speaker through a "
+        "jumper'.\n\n"
+        "**2. Where it rests.** Power up. `M1` on the backplane's bottom "
+        "row against `AGND`: **about 1.23 V**. Write it in the note. "
+        "0.87 V again: the fault is in what the bench left out - her "
+        "harness, or her base board if it was not on the bench.\n\n"
+        "**3. Her voice, heard.** Press `test teensy: start recording "
+        "female1's microphone` below, as at 'hear female1 on her "
+        "microphone': her 1 kHz, 3 s every 6 s, for a minute. **HEARD** "
+        "(8x its silence) with the pin at 1.23 V: female1's sound channel "
+        "works in the room. Keep the run (`add the last run of female1's "
+        "microphone to git`) and the verdict in the note.",
+        tool="test teensy",
+        presses=(
+            "start recording female1's microphone",
+            "stop recording female1's microphone",
+            "add the last run of female1's microphone to git",
+        ),
+    ),
     # 2026-12-16: the cause of female1's flat 0.87 V, found after the
     # bench step heard her holder straight on J5.
     Step(
@@ -1536,9 +1569,9 @@ STEPS = (
         "2 `+5V`, 3 `OUT`** (their copper). So the cable must be straight, "
         "pin 1 to pin 1, and TJ's are not: found 2026-12-16 on female1, "
         "whose pin sat at a flat 0.87 V in the room while her holder "
-        "heard on the bench.\n\n"
-        "For each body's microphone cable (female2's, broken, is the next "
-        "step), **both ends unplugged**, meter it:\n\n"
+        "heard on the bench; her cable re-pinned and heard the same day.\n\n"
+        "For each other body's microphone cable (female2's, broken, is the "
+        "next step), **both ends unplugged**, meter it:\n\n"
         "- write which pin at the board end beeps to which pin at the "
         "microphone end;\n"
         "- re-pin the microphone end's JST EH housing (lift each crimp's "
@@ -1546,7 +1579,7 @@ STEPS = (
         "- each conductor against the other two, at one end: **silence**. "
         "Above all `+5V` against `OUT`: 5 V on `OUT` reaches that body's "
         "`M` pin and, through its 4.7 K, the Teensy (`shields` section 4a).\n\n"
-        "Write the five findings in the note. Then, powered, `M1`-`M5` on "
+        "Write the four findings in the note. Then, powered, `M1`-`M5` on "
         "the backplane's bottom row against `AGND`: about 1.23 V, as at "
         "'mount the microphones'. A holder that was powered through a "
         "crossed cable is heard again before it is trusted (female1's was, "
