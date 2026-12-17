@@ -10,8 +10,14 @@
     "back in the room: hear female1 again": {
       "done": false,
       "done at": "",
+      "note": "",
+      "note at": "2026-12-17T12:59:50"
+    },
+    "back in the room: hear female2": {
+      "done": false,
+      "done at": "",
       "note": "2026-12-17: the backplane is mounted again in the rack, and female1's base board too (unplugged). Female1's speaker cable broke while doing it - to be repaired.\nSo this step is done on **female2** instead: the microphone with its cable from female1 (the cable heard on the bench at 'bench: female1's microphone straight on J5') mounted on female2.\nFemale2's own broken microphone cable is on the bench for repair ('repair the broken cable').",
-      "note at": "2026-12-17T11:56:58"
+      "note at": "2026-12-17T12:59:50"
     },
     "bench: a female's harness and base board": {
       "done": false,
