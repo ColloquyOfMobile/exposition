@@ -78,7 +78,7 @@ MISSES_ALLOWED = 10
 CAPTURE_TIMEOUT = 2.0
 # The bodies with a recorder on the page. One per microphone wired and
 # worth listening to; add a body when its microphone is in.
-MICROPHONE_BODIES = ("female1",)
+MICROPHONE_BODIES = ("female1", "female2")
 # A MAX9814 at rest, at its pin (`mount the microphones`).
 REST_VOLTS = 1.23
 

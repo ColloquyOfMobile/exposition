@@ -1523,37 +1523,47 @@ STEPS = (
     ),
     _hear_a_microphone("female1"),
     _microphone_on_the_bench("female1", FEMALE_CONNECTORS[0][1]),
-    # 2026-12-16: on the bench, her re-pinned cable heard (run 14h31).
+    # 2026-12-16: on the bench, female1's re-pinned cable heard (run
+    # 14h31). 2026-12-17: female1's speaker cable broke while remounting,
+    # so the room's half is done on female2, with female1's holder and
+    # cable (female2's own cable is on the bench, 'repair the broken
+    # cable'). The key was "back in the room: hear female1 again"; its
+    # note was moved to this one.
     Step(
-        "back in the room: hear female1 again",
+        "back in the room: hear female2",
         "the microphones",
-        "On the bench (2026-12-16, 14:31) female1's holder on **her own "
+        "On the bench (2026-12-16, 14:31) female1's holder on **her "
         "cable, re-pinned straight** (TJ's had `GND` in the middle, see "
         "'straighten the microphone cables') rested at 1.23 V and heard a "
-        "1 kHz tone at 120-330 mV, 0 mV in its gaps. Now the room's half: "
-        "her harness, back in her body.\n\n"
-        f"**1. Remount.** {POWER_OFF} Jumpers off `J5`. The holder back in "
-        "female1 on her re-pinned cable, the cable on her base board's "
-        "`J3 MICROPHONE`. The backplane back in the rack as at 'back in the "
-        "rack': every harness on its own connector, the U2D2's lead, the "
-        "servo lead, the Teensy's USB to the laptop. The jumper on `JV1` "
-        "pins 1-3 for her voice, as at 'hear each speaker through a "
-        "jumper'.\n\n"
-        "**2. Where it rests.** Power up. `M1` on the backplane's bottom "
+        "1 kHz tone at 120-330 mV, 0 mV in its gaps. Now the room's half, "
+        "on **female2**: female1's speaker cable broke while she was "
+        "remounted (2026-12-17), and female2's own microphone cable is on "
+        "the bench ('repair the broken cable'). So female2's speaker sounds "
+        "and female2's base hears it, through female1's holder and "
+        "cable.\n\n"
+        f"**1. Remount.** {POWER_OFF} Jumpers off `J5`. Female1's holder in "
+        "female2, facing her speaker, on female1's re-pinned cable, the "
+        "cable on female2's base board's `J3 MICROPHONE`. The backplane "
+        "back in the rack as at 'back in the rack': every harness on its "
+        "own connector, the U2D2's lead, the servo lead, the Teensy's USB "
+        "to the laptop. The jumper on `JV2` pins 1-3 for female2's voice, "
+        "as at 'hear each speaker through a jumper'.\n\n"
+        "**2. Where it rests.** Power up. `M2` on the backplane's bottom "
         "row against `AGND`: **about 1.23 V**. Write it in the note. "
-        "0.87 V again: the fault is in what the bench left out - her "
-        "harness, or her base board if it was not on the bench.\n\n"
+        "0.87 V: a crossed cable or a fault in female2's harness or base "
+        "board (the bench never had them). 0 V: the cable is not on `J3`.\n\n"
         "**3. Her voice, heard.** Press `test teensy: start recording "
-        "female1's microphone` below, as at 'hear female1 on her "
-        "microphone': her 1 kHz, 3 s every 6 s, for a minute. **HEARD** "
-        "(8x its silence) with the pin at 1.23 V: female1's sound channel "
-        "works in the room. Keep the run (`add the last run of female1's "
-        "microphone to git`) and the verdict in the note.",
+        "female2's microphone` below, as at 'hear female1 on her "
+        f"microphone': her {audio.VOICES['female2']['hz']} Hz, 3 s every "
+        "6 s, for a minute, captured on Teensy pin 15. **HEARD** (8x its "
+        "silence) with the pin at 1.23 V: female2's sound channel works in "
+        "the room. Keep the run (`add the last run of female2's microphone "
+        "to git`) and the verdict in the note.",
         tool="test teensy",
         presses=(
-            "start recording female1's microphone",
-            "stop recording female1's microphone",
-            "add the last run of female1's microphone to git",
+            "start recording female2's microphone",
+            "stop recording female2's microphone",
+            "add the last run of female2's microphone to git",
         ),
     ),
     # 2026-12-16: the cause of female1's flat 0.87 V, found after the
