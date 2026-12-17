@@ -1,0 +1,12 @@
+# Male voices test
+# A manual test: each male's voice heard on female2's microphone, the two face to face.
+# Her holder mounted where it stays; the voices and the microphone through the Teensy
+# (teensy_check firmware 12, picked and flashed on 'test teensy').
+
+0 'turn male1 in front of female2': female2 and male1 turn to their origins, and the bar turns to where the calibration table has the two meet. Torque stays on.
+30 All three have arrived and stop there. male1 stands in front of female2, his speaker facing her microphone.
+35 'start recording male1's voice on female2's microphone': male1 sounds his 160 Hz for three seconds, then is silent for three, while female2's microphone listens.
+95 After a minute the run ends by itself, ten tones heard or not.
+100 'turn male2 in front of female2': the bar turns on until male2 faces her, male2 at his origin.
+130 male2 arrived. 'start recording male2's voice on female2's microphone': his 400 Hz, three seconds every six, for a minute.
+190 The run ends by itself. Everything stays where it is, torque on.

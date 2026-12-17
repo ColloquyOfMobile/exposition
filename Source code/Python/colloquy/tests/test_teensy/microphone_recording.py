@@ -41,6 +41,13 @@ out of the speakers of the machine running this (`test_goertzel_ear`'s
 amplifier, harness or voice of hers in the chain, as on the bench with
 the holder wired straight to the backplane's connector. The file's
 header says which; the name and everything after are the same.
+
+**Another body's voice** (2026-12-17). A recorder may sound one body
+and listen on another (`VOICES_ON_MICROPHONES`): a male's voice heard on
+female2's microphone, the pair face to face (`test male voices` turns
+them). Its runs are `<date> <voice> to <body>.csv`, judged at the
+voice's pitch; a body's own runs never list them. It has no tone from
+this computer: that one is her own microphone's question.
 """
 from datetime import datetime
 from pathlib import Path
@@ -79,6 +86,8 @@ CAPTURE_TIMEOUT = 2.0
 # The bodies with a recorder on the page. One per microphone wired and
 # worth listening to; add a body when its microphone is in.
 MICROPHONE_BODIES = ("female1", "female2")
+# (voice, microphone): one body sounding, another listening, face to face.
+VOICES_ON_MICROPHONES = (("male1", "female2"), ("male2", "female2"))
 # A MAX9814 at rest, at its pin (`mount the microphones`).
 REST_VOLTS = 1.23
 
@@ -134,12 +143,48 @@ def clipped(samples):
     return sum(1 for s in samples if s <= 0 or s >= sketch.SENSOR_FULL_SCALE)
 
 
-def run_file_name(at, body):
-    return file_name(at)[:-4] + f" {body}.csv"
+def heard(body, voice=None):
+    """What a recorder listens to, in words: `female2's microphone`, or
+    `male1's voice on female2's microphone`."""
+    if voice is None or voice == body:
+        return f"{body}'s microphone"
+    return f"{voice}'s voice on {body}'s microphone"
 
 
-def header_lines(started, body, hz, port, status_line, source=VOICE):
-    sounds = f"{body}'s voice" if source == VOICE else f"{FROM_THE_COMPUTER} (a sine)"
+def guide_links(body, voice=None):
+    """A recorder's presses as a guide's step names them: start, stop,
+    add."""
+    what = heard(body, voice)
+    return (
+        f"start recording {what}",
+        f"stop recording {what}",
+        f"add the last run of {what} to git",
+    )
+
+
+def run_suffix(body, voice=None):
+    """How a run's file name ends: ` female2`, or ` male1 to female2`."""
+    if voice is None or voice == body:
+        return f" {body}"
+    return f" {voice} to {body}"
+
+
+def parties(stem):
+    """(voice, microphone) out of a run's name; the voice is the
+    microphone's own when the name has no `to`."""
+    words = stem.split(" ")
+    if len(words) >= 3 and words[-2] == "to":
+        return words[-3], words[-1]
+    return words[-1], words[-1]
+
+
+def run_file_name(at, body, voice=None):
+    return file_name(at)[:-4] + run_suffix(body, voice) + ".csv"
+
+
+def header_lines(started, body, hz, port, status_line, source=VOICE, voice=None):
+    voice = voice or body
+    sounds = f"{voice}'s voice" if source == VOICE else f"{FROM_THE_COMPUTER} (a sine)"
     return [
         f"# microphone recording, {body}, started {started:%Y-%m-%d %H:%M:%S}",
         f"# {sounds} at {hz} Hz every {CYCLE:.0f} s, {body}'s microphone raw (no analyser)",
@@ -315,15 +360,18 @@ class MicrophoneRecording(BaseThread):
 
     scenario_names = ("microphone-recording",)
 
-    def __init__(self, owner, body, results_branch):
+    def __init__(self, owner, body, results_branch, voice=None):
         super().__init__(owner=owner)
         self._body = body
         self._number = BODIES.index(body) + 1
+        self._voice = voice or body
+        self._voice_number = BODIES.index(self._voice) + 1
         self._branch = results_branch
-        self._recordings = MicrophoneRecordings(owner=self, body=body)
+        self._recordings = MicrophoneRecordings(owner=self, body=body, voice=self._voice)
         self[self._recordings.name] = self._recordings
         self[self.add_link] = self.add_the_last_run_to_git
-        self[self.computer_link] = self.start_with_the_computer_s_tone
+        if self.offers_the_computer_s_tone:
+            self[self.computer_link] = self.start_with_the_computer_s_tone
         self._source = VOICE
         self._tone = Tone()
         self._tone_off_at = None
@@ -342,22 +390,38 @@ class MicrophoneRecording(BaseThread):
         self._outcome = None
 
     @property
+    def what(self):
+        """What it listens to, in words (`heard`)."""
+        return heard(self._body, self._voice)
+
+    @property
     def name(self):
-        return f"record {self._body}'s microphone"
+        return f"record {self.what}"
 
     @property
     def start_link(self):
         """A guide's way to `start` (not the node's own name: `press`
         would call the node)."""
-        return f"start recording {self._body}'s microphone"
+        return guide_links(self._body, self._voice)[0]
 
     @property
     def stop_link(self):
-        return f"stop recording {self._body}'s microphone"
+        return guide_links(self._body, self._voice)[1]
+
+    @property
+    def guide_add_link(self):
+        """A guide's way to `add_link`."""
+        return guide_links(self._body, self._voice)[2]
 
     @property
     def add_link(self):
         return "add the last run to git"
+
+    @property
+    def offers_the_computer_s_tone(self):
+        """Only a body's own microphone: the computer's tone asks whether
+        her microphone hears at all, whoever stands in front of it."""
+        return self._voice == self._body
 
     @property
     def computer_link(self):
@@ -378,8 +442,12 @@ class MicrophoneRecording(BaseThread):
         return self._body
 
     @property
+    def voice(self):
+        return self._voice
+
+    @property
     def hz(self):
-        return pitch_of(self._number)
+        return pitch_of(self._voice_number)
 
     @property
     def teensy(self):
@@ -393,6 +461,11 @@ class MicrophoneRecording(BaseThread):
         return self._start(VOICE)
 
     def start_with_the_computer_s_tone(self, request=None):
+        if not self.offers_the_computer_s_tone:
+            raise Refused(Reason(
+                f"'{self.name}' sounds {self._voice}'s voice only",
+                (Step(f"For the tone from this computer, press it under 'record {self._body}'s microphone'."),),
+            ))
         return self._start(COMPUTER)
 
     def _start(self, source):
@@ -441,10 +514,11 @@ class MicrophoneRecording(BaseThread):
             return
         started = datetime.now()
         SAMPLES_FOLDER.mkdir(parents=True, exist_ok=True)
-        self._path = RESULTS_FOLDER / run_file_name(started, self._body)
+        self._path = RESULTS_FOLDER / run_file_name(started, self._body, self._voice)
         self._file = self._path.open("w", encoding="utf-8", newline="\n")
         for line in header_lines(
-            started, self._body, self.hz, self.teensy.com_port.chosen, status_line, self._source
+            started, self._body, self.hz, self.teensy.com_port.chosen, status_line, self._source,
+            self._voice,
         ):
             self._file.write(line + "\n")
         self._samples_file = (SAMPLES_FOLDER / self._path.name).open("w", encoding="utf-8", newline="\n")
@@ -492,10 +566,10 @@ class MicrophoneRecording(BaseThread):
         if self._source == COMPUTER:
             self._sound_from_the_computer()
             return
-        said = self.teensy._ask(self._handler, f"t {self._number}")
+        said = self.teensy._ask(self._handler, f"t {self._voice_number}")
         at = self._elapsed()
         self._next_tone += CYCLE
-        if not said.startswith(f"tone {self._number}"):
+        if not said.startswith(f"tone {self._voice_number}"):
             self._file.write(mark_line(at, "tone refused") + "\n")
             return
         self._tone_on(at)
@@ -582,7 +656,7 @@ class MicrophoneRecording(BaseThread):
         run = self._last_run()
         if run is None:
             raise Refused(Reason(
-                f"no run of {self._body}'s microphone on this machine yet",
+                f"no run of {self.what} on this machine yet",
                 (Step("Press 'start' first."),),
             ))
         return self._branch.add(run.files_for_git(), f"{FOLDER_NAME} {run.name}")
@@ -593,7 +667,8 @@ class MicrophoneRecording(BaseThread):
     def snapshot_children(self):
         children = {self._recordings.name: self._recordings}
         if not self.is_started:
-            children[self.computer_link] = self[self.computer_link]
+            if self.offers_the_computer_s_tone:
+                children[self.computer_link] = self[self.computer_link]
             children[self.add_link] = self[self.add_link]
         return self._with_scenarios(children)
 
@@ -628,10 +703,10 @@ class MicrophoneRecording(BaseThread):
         the next `start` (`start` is her voice; the other press says so)."""
         if self.is_started and self._source == COMPUTER:
             return f"{FROM_THE_COMPUTER}, a sine"
-        if self.is_started:
-            return f"{self._body}'s voice"
+        if self.is_started or not self.offers_the_computer_s_tone:
+            return f"{self._voice}'s voice"
         return (
-            f"{self._body}'s voice (`start`) or {FROM_THE_COMPUTER} "
+            f"{self._voice}'s voice (`start`) or {FROM_THE_COMPUTER} "
             f"(`{self.computer_link}`)"
         )
 
@@ -653,9 +728,10 @@ class MicrophoneRecordings(Base):
     """Every run of one body's microphone, newest first, rescanned on every
     request."""
 
-    def __init__(self, owner, body):
+    def __init__(self, owner, body, voice=None):
         super().__init__(owner=owner)
         self._body = body
+        self._voice = voice or body
         self._children = {}
 
     @property
@@ -667,8 +743,12 @@ class MicrophoneRecordings(Base):
         if not RESULTS_FOLDER.is_dir():
             return {}
         found = {}
-        for csv_path in sorted(RESULTS_FOLDER.glob(f"* {self._body}.csv"), reverse=True):
+        pattern = f"*{run_suffix(self._body, self._voice)}.csv"
+        for csv_path in sorted(RESULTS_FOLDER.glob(pattern), reverse=True):
             key = csv_path.stem
+            # `* female2.csv` also finds `... male1 to female2.csv`.
+            if parties(key) != (self._voice, self._body):
+                continue
             found[key] = self._children.get(key) or MicrophoneRun(owner=self, csv_path=csv_path)
         self._children = found
         return dict(found)
@@ -707,11 +787,12 @@ class MicrophoneRun(Base):
         return self._csv_path.parent / "samples" / self._csv_path.name
 
     def _body_and_hz(self):
-        body = self.name.rsplit(" ", 1)[-1]
+        """(the voice, its pitch): what the run's level is measured at."""
+        voice, _ = parties(self.name)
         try:
-            return body, pitch_of(BODIES.index(body) + 1)
+            return voice, pitch_of(BODIES.index(voice) + 1)
         except (ValueError, IndexError):
-            return body, None
+            return voice, None
 
     def _load(self):
         try:

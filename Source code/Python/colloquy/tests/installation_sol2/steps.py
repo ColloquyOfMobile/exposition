@@ -1226,6 +1226,57 @@ def _the_bar():
     )
 
 
+def _males_on_female2():
+    """2026-12-17: once female2 heard her own voice in the room, each male
+    brought in front of her and heard on her microphone. Its holder is
+    mounted where it stays; `test male voices` turns them, `test teensy`'s
+    recorders sound and listen."""
+    tool = "test male voices"
+    slot = {male: audio.BODIES.index(male) + 1 for male in ("male1", "male2")}
+    hz = {male: audio.VOICES[male]["hz"] for male in ("male1", "male2")}
+    return Step(
+        "hear each male on female2's microphone",
+        "the microphones",
+        "Female2 heard her own voice on her microphone; now **each male's**, "
+        "the two face to face as they meet in the piece. Each male has a "
+        "different speaker, so each is heard on its own.\n\n"
+        f"**1. Her microphone where it stays.** {POWER_OFF} The holder on "
+        "female2 fixed at its **final place**, facing out as it will in the "
+        "piece (still on female1's cable while hers is on the bench, "
+        "'repair the broken cable'). A jumper on pins 1-3 of "
+        f"`JV{slot['male1']}` (male1) and `JV{slot['male2']}` (male2), as at "
+        "'hear each speaker through a jumper'; `JV2`'s can stay. Power both "
+        f"back up together; the servo supply on too. On {TEST_TEENSY}, "
+        "`firmware` 12 or later.\n\n"
+        f"**2. Male1 in front of her.** Press `{tool}: turn male1 in front "
+        "of female2`: female2 and male1 turn to their origins and the bar to "
+        "where the calibration table has the two meet "
+        f"(`{tool}: turning` says the angle). It stops by itself when all "
+        "three have arrived. Look: **is male1 in front of female2, his "
+        "speaker facing her microphone?** Write it in the note with the "
+        "angle. If it is male2 who faces her, the table's two female2 "
+        "entries are swapped (TJ's model says so, `simulation > top view`): "
+        "write that, and do not change the table here.\n\n"
+        f"**3. Male1's voice.** Press `{tool}: start recording male1's voice "
+        f"on female2's microphone`: his {hz['male1']} Hz, 3 s every 6 s, for "
+        "a minute, heard on her pin. **HEARD** (8x its silence) with the pin "
+        "at about 1.23 V: male1's voice reaches her. Keep the run (`add the "
+        "last run of male1's voice on female2's microphone to git`) and the "
+        "verdict in the note.\n\n"
+        f"**4. Male2, the same.** `{tool}: turn male2 in front of female2`, "
+        "look and note, then `start recording male2's voice on female2's "
+        f"microphone` ({hz['male2']} Hz) and keep the run.\n\n"
+        "Leave the holder where it is during a run: on the bench the level "
+        "followed the holder in the hand, so a moved holder is a different "
+        "measurement. **NOT heard**: his speaker with `play maleN's speaker` "
+        f"on {TEST_TEENSY} (was it heard at 'hear each speaker through a "
+        "jumper'?), then his jumper. **Nothing turning?** "
+        f"`{tool}: log`, and `{tool}: add the log to the note` puts it in "
+        "this step's note.",
+        tool=tool,
+    )
+
+
 STEPS = (
     # --- where things stand -------------------------------------------
     Step(
@@ -1576,6 +1627,7 @@ STEPS = (
             "add the last run of female2's microphone to git",
         ),
     ),
+    _males_on_female2(),
     # 2026-12-16: the cause of female1's flat 0.87 V, found after the
     # bench step heard her holder straight on J5.
     Step(

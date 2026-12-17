@@ -60,7 +60,7 @@ from colloquy.ui import leaves
 from ..bench_com_port import BenchComPort
 from . import checks, first_run, sketch
 from ..results_branch import ResultsBranch
-from .microphone_recording import MICROPHONE_BODIES, MicrophoneRecording
+from .microphone_recording import MICROPHONE_BODIES, VOICES_ON_MICROPHONES, MicrophoneRecording, guide_links
 from .sensor_recording import SensorRecording
 
 # USB serial ignores the rate, but pyserial wants one.
@@ -208,6 +208,13 @@ class TestTeensy(BaseThread):
         self._microphones = [
             MicrophoneRecording(owner=self, body=body, results_branch=self._results_branch)
             for body in MICROPHONE_BODIES
+        ] + [
+            # A male's voice on a female's microphone, the two face to
+            # face (`test male voices` turns them).
+            MicrophoneRecording(
+                owner=self, body=body, results_branch=self._results_branch, voice=voice
+            )
+            for voice, body in VOICES_ON_MICROPHONES
         ]
         for microphone in self._microphones:
             self[microphone.name] = microphone
@@ -1006,6 +1013,7 @@ class TestTeensy(BaseThread):
             f"stop recording {body}'s microphone",
             f"add the last run of {body}'s microphone to git",
         )),
+        *(link for voice, body in VOICES_ON_MICROPHONES for link in guide_links(body, voice)),
     )
 
     def _microphone_links(self):
@@ -1013,9 +1021,10 @@ class TestTeensy(BaseThread):
         links = {}
         for microphone in self._microphones:
             links[microphone.start_link] = (microphone, "start")
-            links[microphone.computer_start_link] = (microphone, "start from the computer")
+            if microphone.offers_the_computer_s_tone:
+                links[microphone.computer_start_link] = (microphone, "start from the computer")
             links[microphone.stop_link] = (microphone, "stop")
-            links[f"add the last run of {microphone.body}'s microphone to git"] = (microphone, "add")
+            links[microphone.guide_add_link] = (microphone, "add")
         return links
 
     def offered_presses(self):
@@ -1097,7 +1106,7 @@ class TestTeensy(BaseThread):
             if microphone.is_started or microphone.has_run or microphone.readings()[2:]:
                 for label, text in microphone.readings():
                     if label not in ("board", "what it does"):
-                        found.append((f"{microphone.body}'s microphone: {label}", text))
+                        found.append((f"{microphone.what}: {label}", text))
         if self._ran_at is not None:
             found.append(("last run", self._ran_at.strftime("%Y-%m-%d %H:%M:%S")))
         for check in self._checks:

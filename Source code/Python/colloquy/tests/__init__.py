@@ -24,6 +24,7 @@ from .test_teensy import TestTeensy
 from .test_females_together import TestFemalesTogether
 from .test_males_together import TestMalesTogether
 from .test_bar_origin import TestBarOrigin
+from .test_male_voices import TestMaleVoices
 from .installation_sol2 import InstallationSol2
 
 from .group import TestGroup
@@ -154,6 +155,9 @@ class Tests(Base):
         # The bar's origin set where it was placed by hand, then checked:
         # bar, female1 and male1 at their origins, the pair lit. A sol2 step.
         self.test_bar_origin = TestBarOrigin(owner=manual, teensy=self.test_teensy)
+        # Each male turned in front of female2 and his voice heard on her
+        # microphone, through the Teensy's recorders. A sol2 step.
+        self.test_male_voices = TestMaleVoices(owner=manual, teensy=self.test_teensy)
         # Not a thread: a guide through putting PCB solution 2 in, its
         # record shared through git. See installation_sol2/.
         self.installation_sol2 = InstallationSol2(owner=manual)
@@ -192,6 +196,7 @@ class Tests(Base):
                 self.test_females_together,
                 self.test_males_together,
                 self.test_bar_origin,
+                self.test_male_voices,
                 self.installation_sol2,
             ),
             # Nothing bench-only here, and `test audio at 12v` is why it
