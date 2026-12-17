@@ -1229,9 +1229,12 @@ def _the_bar():
 def _males_on_female2():
     """2026-12-17: once female2 heard her own voice in the room, each male
     brought in front of her and heard on her microphone. Its holder is
-    mounted where it stays; `test male voices` turns them, `test teensy`'s
-    recorders sound and listen."""
+    mounted where it stays. The bodies and the bar are turned by hand (the
+    person's choice); `test male voices` lights female2 with one male at a
+    time so it is seen which is which, and `test teensy`'s recorders sound
+    and listen."""
     tool = "test male voices"
+    u2d2 = page("drivers/u2d2", "drivers > u2d2")
     slot = {male: audio.BODIES.index(male) + 1 for male in ("male1", "male2")}
     hz = {male: audio.VOICES[male]["hz"] for male in ("male1", "male2")}
     return Step(
@@ -1246,33 +1249,36 @@ def _males_on_female2():
         "'repair the broken cable'). A jumper on pins 1-3 of "
         f"`JV{slot['male1']}` (male1) and `JV{slot['male2']}` (male2), as at "
         "'hear each speaker through a jumper'; `JV2`'s can stay. Power both "
-        f"back up together; the servo supply on too. On {TEST_TEENSY}, "
-        "`firmware` 12 or later.\n\n"
-        f"**2. Male1 in front of her.** Press `{tool}: turn male1 in front "
-        "of female2`: female2 and male1 turn to their origins and the bar to "
-        "where the calibration table has the two meet "
-        f"(`{tool}: turning` says the angle). It stops by itself when all "
-        "three have arrived. Look: **is male1 in front of female2, his "
-        "speaker facing her microphone?** Write it in the note with the "
-        "angle. If it is male2 who faces her, the table's two female2 "
-        "entries are swapped (TJ's model says so, `simulation > top view`): "
-        "write that, and do not change the table here.\n\n"
+        f"back up together. On {TEST_TEENSY}, `firmware` 10 or later for the "
+        "lights, 12 or later for the recordings.\n\n"
+        f"**2. Male1 in front of her, by hand.** Press `{tool}: light male1`: "
+        "female2 and male1 light dim white, his up-ring on the bar with him, "
+        "for five minutes (press again for more; "
+        f"`{tool}: lights off` darkens them). The lit male is male1. With the "
+        f"torque off on the bar, female2 and male1 (`torque enabled` to 0 "
+        f"under {u2d2}), turn them by hand until **male1 is in front of "
+        "female2, his speaker facing her microphone**. Keep the servo "
+        "supply on, so each servo keeps counting its turns, and the bar's "
+        "cables slack: if they wind round it, turn it back the other way. "
+        "Write in the note where the bar is (`angle` under `bar`).\n\n"
         f"**3. Male1's voice.** Press `{tool}: start recording male1's voice "
         f"on female2's microphone`: his {hz['male1']} Hz, 3 s every 6 s, for "
         "a minute, heard on her pin. **HEARD** (8x its silence) with the pin "
         "at about 1.23 V: male1's voice reaches her. Keep the run (`add the "
         "last run of male1's voice on female2's microphone to git`) and the "
         "verdict in the note.\n\n"
-        f"**4. Male2, the same.** `{tool}: turn male2 in front of female2`, "
-        "look and note, then `start recording male2's voice on female2's "
-        f"microphone` ({hz['male2']} Hz) and keep the run.\n\n"
-        "Leave the holder where it is during a run: on the bench the level "
-        "followed the holder in the hand, so a moved holder is a different "
-        "measurement. **NOT heard**: his speaker with `play maleN's speaker` "
-        f"on {TEST_TEENSY} (was it heard at 'hear each speaker through a "
-        "jumper'?), then his jumper. **Nothing turning?** "
-        f"`{tool}: log`, and `{tool}: add the log to the note` puts it in "
-        "this step's note.",
+        f"**4. Male2, the same.** `{tool}: light male2`, turn male2 in front "
+        "of her by hand, note the bar's angle, then `start recording male2's "
+        f"voice on female2's microphone` ({hz['male2']} Hz) and keep the "
+        "run.\n\n"
+        "Light first, then record: a recording holds the Teensy's lead for "
+        "its minute, and the light stays on through it. Leave the holder "
+        "where it is during a run: on the bench the level followed the "
+        "holder in the hand, so a moved holder is a different measurement. "
+        f"**NOT heard**: his speaker with `play maleN's speaker` on "
+        f"{TEST_TEENSY} (was it heard at 'hear each speaker through a "
+        "jumper'?), then his jumper. **Afterwards**, torque back on (`torque "
+        f"enabled` to 1 under {u2d2}) before anything turns them.",
         tool=tool,
     )
 

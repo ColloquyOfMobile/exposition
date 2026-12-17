@@ -1,22 +1,19 @@
-"""`test male voices`: each male turned in front of female2 and his voice
-heard on her microphone, through `test teensy`'s recorders.
+"""`test male voices`: female2 lit with one male at a time, so the person
+turning them by hand sees which is which, and each male's voice heard on
+her microphone through `test teensy`'s recorders.
 
-The shared behaviour is held by test_females_together.py; this holds what
-the turn changes, the recorder sounding one body and listening on another,
-and the step. Per conftest: called unbound on doubles, or on a built
-`TestTeensy` with a fake lead.
+Per conftest: called on doubles, or on a built `TestTeensy` with a fake
+lead.
 """
 from types import SimpleNamespace
 
 import pytest
 
 from colloquy.drivers.audio import VOICES
-from colloquy.refusal import Refused
+from colloquy.refusal import Reason, Refused
 from colloquy.tests.installation_sol2 import TOOL_PRESSES, steps
-from colloquy.tests.test_females_together import ADD_LOG
-from colloquy.tests.test_females_together import TestFemalesTogether as Together
 from colloquy.tests.test_male_voices import (
-    FEMALE, MALES, RECORDING_PRESSES, TestMaleVoices as MaleVoices, turn_link,
+    FEMALE, LIGHTS_OFF, MALES, RECORDING_PRESSES, TestMaleVoices as MaleVoices, light_link,
 )
 from colloquy.tests.test_teensy import TestTeensy as Teensy
 from colloquy.tests.test_teensy import microphone_recording as mic
@@ -26,139 +23,93 @@ from test_microphone_recording import Clock, capture_line, recorder_with, sine
 STEP = "hear each male on female2's microphone"
 
 
-# --- the turn ------------------------------------------------------------------
+# --- the lights ----------------------------------------------------------------
 
 
-class Axis:
-    def __init__(self, name, log):
-        self.name = name
-        self._log = log
-        self.dxl = SimpleNamespace(init_hardware=lambda: log.append(("init", name)))
-        self.goal = None
-        self.is_moving = False
+class FakeTeensy:
+    def __init__(self, offered=()):
+        self.said = []
+        self.refuses = None
+        self.offered = offered
+        self.pressed = []
 
-    def turn_to_origin(self):
-        self._log.append(("home", self.name))
-        self.goal = 0
+    def light_the_pair(self, female, male, lit):
+        self.said.append((female, male, lit))
+        return self.refuses
+
+    def offered_presses(self):
+        return self.offered
+
+    def readings(self):
+        return [("can talk", "yes"), ("led", "x"),
+                ("male1's voice on female2's microphone: verdict", "HEARD")]
+
+    def press(self, name):
+        self.pressed.append(name)
+        return "started"
 
 
-def fake(meetings=None):
-    meetings = meetings or {("male1", FEMALE): 64.453, ("male2", FEMALE): 246.094}
-    log = []
-    bar = Axis("bar", log)
-    bar.meeting_angle = lambda male, female: meetings[(male, female)]
+def tool(teensy=None):
+    return MaleVoices(owner=None, teensy=teensy or FakeTeensy())
 
-    def meet(male, female):
-        log.append(("meet", male, female))
-        bar.goal = meetings[(male, female)]
 
-    bar.set_male_in_front_of_female = meet
-    females = [Axis(name, log) for name in ("female1", "female2", "female3")]
-    males = [Axis(name, log) for name in ("male1", "male2")]
-    node = SimpleNamespace(
-        is_started=True,
-        drivers=SimpleNamespace(is_started=False, bar=bar, females=females, males=males),
-        lines=[],
-        _male="male1",
-        _checked_at=0.0,
-        stopped=[],
+def test_each_light_press_lights_female2_and_that_male():
+    teensy = FakeTeensy()
+    node = tool(teensy)
+
+    said = node[light_link("male2")]()
+
+    assert teensy.said == [(FEMALE, "male2", True)]
+    assert "female2 and male2 lit" in said and "in 5 min" in said
+    assert dict(node.readings())["lights"].startswith("female2 and male2 lit")
+
+    node[LIGHTS_OFF]()
+    assert teensy.said[-1][2] is False
+    assert dict(node.readings())["lights"] == "dark"
+
+
+def test_a_refused_light_is_raised():
+    teensy = FakeTeensy()
+    teensy.refuses = Reason("the Teensy's port is not open", ())
+
+    with pytest.raises(Refused, match="not open"):
+        tool(teensy)[light_link("male1")]()
+
+
+def test_the_teensy_lights_female2_with_a_male_by_body_number():
+    sent = []
+    teensy = SimpleNamespace(_send=lambda command, expected: sent.append(command))
+    Teensy.light_the_pair(teensy, FEMALE, "male1", True)
+    Teensy.light_the_pair(teensy, FEMALE, "male2", True)
+    assert sent == ["p a 2 4", "p a 2 5"]
+
+
+def test_while_recording_only_the_recording_is_offered():
+    idle = tool(FakeTeensy(offered=(RECORDING_PRESSES[0], RECORDING_PRESSES[2])))
+    assert idle.offered_presses() == (
+        light_link("male1"), light_link("male2"), LIGHTS_OFF,
+        RECORDING_PRESSES[0], RECORDING_PRESSES[2],
     )
-    node._note = node.lines.append
-    node.stop = lambda: node.stopped.append(True)
-    node._female = lambda: MaleVoices._female(node)
-    node._male_named = lambda name: MaleVoices._male_named(node, name)
-    node.meeting = lambda: MaleVoices.meeting(node)
-    node._arrived = lambda: Together._arrived(node)
-    return node, log
+    busy = tool(FakeTeensy(offered=(RECORDING_PRESSES[1],)))
+    assert busy.offered_presses() == (RECORDING_PRESSES[1],)
 
 
-def test_a_turn_brings_the_male_to_female2_by_the_table():
-    node, log = fake()
-
-    MaleVoices.setup(node)
-
-    assert [axis.name for axis in node._moving] == ["bar", "female2", "male1"]
-    assert ("meet", "male1", FEMALE) in log
-    assert node.drivers.bar.goal == 64.453
-    assert node._female().goal == 0 and node._male_named("male1").goal == 0
-    assert node._male_named("male2").goal is None
-    # Each servo initialised before it is moved.
-    assert log.index(("init", "bar")) < log.index(("meet", "male1", FEMALE))
-    assert any("64.453" in line for line in node.lines)
-
-
-def test_a_silent_servo_is_left_out_and_the_rest_turn():
-    node, _ = fake()
-
-    def silent():
-        raise RuntimeError("There is no status packet")
-
-    node._male_named("male1").dxl.init_hardware = silent
-
-    MaleVoices.setup(node)
-
-    assert [axis.name for axis in node._moving] == ["bar", "female2"]
-    assert any("male1 left out" in line and "J7" in line for line in node.lines)
-
-
-def test_arrival_ends_the_run_once_and_asks_the_person_to_look():
-    node, _ = fake()
-    MaleVoices.setup(node)
-    node._moving[0].is_moving = True
-
-    MaleVoices.loop(node)
-    assert node.stopped == [] and node._arrived_at is None
-
-    node._moving[0].is_moving = False
-    node._checked_at = 0.0
-    MaleVoices.loop(node)
-    assert node.stopped == [True] and node._arrived_at is not None
-    assert sum("arrived" in line for line in node.lines) == 1
-
-    # Arrival says so; setdown moves nothing and adds nothing.
-    MaleVoices.setdown(node)
-    assert node._female().goal == 0 and not any("stopped;" in line for line in node.lines)
-
-
-def test_a_turn_that_never_arrives_is_left_where_it_is(monkeypatch):
-    from colloquy.tests import test_male_voices
-
-    node, log = fake()
-    MaleVoices.setup(node)
-    node._moving[0].is_moving = True
-    node._started_at -= test_male_voices.ARRIVAL_TIMEOUT + 1
-    log.clear()
-
-    MaleVoices.loop(node)
-    MaleVoices.setdown(node)
-
-    assert node.stopped == [True]
-    assert log == []  # nothing turned back
-    assert any("left where they are" in line for line in node.lines)
-
-
-def test_there_is_no_bare_start():
-    with pytest.raises(Refused, match="which male"):
-        MaleVoices.start_command(SimpleNamespace())
-
-
-def test_a_turn_while_turning_is_refused():
-    node, _ = fake()
-    node._refuse = lambda press, reason: Together._refuse(node, press, reason)
-    node.set_origins_press = "unused"
-
-    with pytest.raises(Refused, match="still being turned"):
-        MaleVoices.turn(node, "male2")
+def test_it_never_runs_and_shows_only_its_own_readings():
+    node = tool()
+    assert node.is_started is False
+    labels = [label for label, _ in node.readings()]
+    assert labels == ["lights", "can talk", "male1's voice on female2's microphone: verdict"]
 
 
 def test_recording_presses_go_to_the_teensy():
     sent = []
-    node = SimpleNamespace(_teensy=SimpleNamespace(press=lambda name: sent.append(name) or "started"))
+    teensy = FakeTeensy()
+    node = tool(teensy)
 
     for press in RECORDING_PRESSES:
-        assert MaleVoices.press(node, press) == "started"
+        assert node.press(press) == "started"
 
-    assert sent == list(RECORDING_PRESSES)
+    assert teensy.pressed == list(RECORDING_PRESSES)
 
 
 def test_the_recording_presses_are_the_teensy_s():
@@ -262,12 +213,13 @@ def test_the_step_follows_female2_heard_and_carries_the_test():
     assert steps.KEYS.index(STEP) == steps.KEYS.index("back in the room: hear female2") + 1
     assert step.tool == "test male voices"
     assert set(TOOL_PRESSES[step.tool]) == {
-        turn_link("male1"), turn_link("male2"), "stop", *RECORDING_PRESSES, ADD_LOG,
+        light_link("male1"), light_link("male2"), LIGHTS_OFF, *RECORDING_PRESSES,
     }
-    for press in (turn_link("male1"), turn_link("male2"), RECORDING_PRESSES[0]):
+    for press in (light_link("male1"), light_link("male2"), RECORDING_PRESSES[0]):
         assert press in step.text
     # The males' own slots get the jumper: slot N is body N.
     assert "`JV4` (male1)" in step.text and "`JV5` (male2)" in step.text
     assert "160 Hz" in step.text and "400 Hz" in step.text
-    # The table's female2 entries are the disputed ones: looked at, not changed.
-    assert "swapped" in step.text and "do not change the table" in step.text
+    # Turned by hand: torque off first, back on after.
+    assert "by hand" in step.text and "torque enabled" in step.text
+    assert "turn male1 in front of female2`" not in step.text

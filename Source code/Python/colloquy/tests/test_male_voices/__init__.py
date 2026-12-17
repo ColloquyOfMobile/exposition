@@ -2,225 +2,138 @@
 # Source code/Python/colloquy/tests/test_male_voices/__init__.py
 
 """`test male voices`: each male's voice heard on female2's microphone,
-the two face to face, in `test females together`'s shape (its log, its
-refusals, its bus handling).
+the two face to face.
 
 Made 2026-12-17, once female2's own voice had been heard on her
 microphone in the room ('back in the room: hear female2'). Her holder is
-then mounted where it stays, and each male is brought in front of her:
+then mounted where it stays, and each male is brought in front of her
+**by hand** (the person's choice, 2026-12-17: nothing here turns a
+servo). So this is not a thread, only presses through `test teensy`'s
+lead:
 
-- **`turn male1 in front of female2`** / **`turn male2 ...`**: female2
-  and that male turn to their origins and the bar to where the
-  calibration table has the two meet (`Bar.set_male_in_front_of_female`,
-  `interaction_origins`). The run ends by itself once all three have
-  arrived, or after `ARRIVAL_TIMEOUT`; nothing turns back, torque stays
-  on. `stop` ends it early, everything where it is.
+- **`light male1`** / **`light male2`**: female2 and that male lit dim
+  white together, his up-ring on the bar with him (`teensy_check` 10's
+  `p a 2 <m>`, held `PAIR_HOLD_MS`, five minutes), so the person sees
+  which male is which while turning them. `lights off` darkens them.
 - **`start recording maleN's voice on female2's microphone`** and the
-  rest: `test teensy`'s recorders (`VOICES_ON_MICROPHONES`), forwarded
-  through its lead: the male's pitch, 3 s every 6 s for a minute, heard
-  on female2's microphone and judged at his pitch.
+  rest: `test teensy`'s recorders (`VOICES_ON_MICROPHONES`): the male's
+  pitch, 3 s every 6 s for a minute, heard on female2's microphone and
+  judged at his pitch.
 
-The table's female2 entries are the ones TJ's model disagrees with (the
-males swapped, `simulation > top view`): whether the right male ended in
-front of her is for the person to see, and to write in the note.
+Light first, then record: a recording holds the lead for its minute.
 """
 from time import time
 
-from colloquy.refusal import Reason, Refused, Step
+from colloquy.base import Base
+from colloquy.refusal import Refused
+from colloquy.ui import leaves
 
-from ..test_females_together import ADD_LOG, TestFemalesTogether, failure
+from ..test_teensy import sketch
 from ..test_teensy.microphone_recording import VOICES_ON_MICROPHONES, guide_links
 
 FEMALE = "female2"
 MALES = tuple(voice for voice, body in VOICES_ON_MICROPHONES if body == FEMALE)
-# A full bar crossing takes ~32 s (CLAUDE.md, HOMING_TIMEOUT's reason).
-ARRIVAL_TIMEOUT = 60
-MOTION_CHECK_SECONDS = 0.2
+LIGHTS_OFF = "lights off"
 
 
-def turn_link(male):
-    return f"turn {male} in front of {FEMALE}"
+def light_link(male):
+    return f"light {male}"
 
 
 # The recorders' presses, as `test teensy` names them, in step order.
 RECORDING_PRESSES = tuple(link for male in MALES for link in guide_links(FEMALE, male))
 
 
-class TestMaleVoices(TestFemalesTogether):
-    scenario_names = ("male-voices-test",)
+class TestMaleVoices(Base):
+    """Lights and recordings for the step; nothing of its own runs."""
 
-    servo_word = "three"
-    pronoun = "him"
+    GUIDE_PRESSES = (*(light_link(male) for male in MALES), LIGHTS_OFF, *RECORDING_PRESSES)
 
-    GUIDE_PRESSES = (
-        *(turn_link(male) for male in MALES),
-        "stop",
-        *RECORDING_PRESSES,
-        ADD_LOG,
-    )
-
-    _male = None  # the male the last turn brought, or None
-    _arrived_at = None  # when all three were there
+    # Its group lists which of its tests are running (`TestGroup`) and
+    # asks every one: this one never runs, the recorders are the Teensy's.
+    is_started = False
 
     def __init__(self, owner, teensy):
-        super().__init__(owner=owner, teensy=teensy)
-        # Nothing here sets an origin: the bodies' and the bar's are
-        # their own steps'.
-        self._dict.pop(self.set_origins_press, None)
-        self._started_at = 0.0
+        super().__init__(owner=owner)
+        self._teensy = teensy
+        self._lit = None  # (male, when) while a light press holds them
         for male in MALES:
-            self[turn_link(male)] = self._turner(male)
+            self[light_link(male)] = self._lighter(male)
+        self[LIGHTS_OFF] = self.lights_off
 
     @property
     def name(self):
         return "test male voices"
 
-    # --- which servos ---------------------------------------------------
+    # --- the lights -----------------------------------------------------
 
-    def _female(self):
-        return next(f for f in self.drivers.females if f.name == FEMALE)
+    def _lighter(self, male):
+        def light(request=None):
+            return self.light(male)
 
-    def _male_named(self, name):
-        return next(m for m in self.drivers.males if m.name == name)
+        return light
 
-    def _bodies(self):
-        """Nothing that turns here may be driven meanwhile."""
-        return [self.drivers.bar, self._female(), *(self._male_named(m) for m in MALES)]
+    def light(self, male):
+        """female2 and this male lit, his bar up-ring with him; nothing
+        moves."""
+        said = self._teensy.light_the_pair(FEMALE, male, True)
+        if said is not None:
+            raise Refused(said)
+        self._lit = (male, time())
+        return self._lit_reading()
 
-    def _axes(self):
-        """The bar, female2 and the male being turned to her; both males
-        before any turn (what the page reads)."""
-        males = [self._male] if self._male else list(MALES)
-        return [self.drivers.bar, self._female(), *(self._male_named(m) for m in males)]
+    def lights_off(self, request=None):
+        said = self._teensy.light_the_pair(FEMALE, None, False)
+        self._lit = None
+        if said is not None:
+            raise Refused(said)
+        return "dark"
 
-    def _light(self, lit):
-        return None  # nothing lit: the Teensy's lead is the recorder's
-
-    # --- turning ------------------------------------------------------
-
-    def _turner(self, male):
-        def turn(request=None):
-            return self.turn(male)
-
-        return turn
-
-    def turn(self, male):
-        press = turn_link(male)
-        if self.is_started:
-            self._refuse(press, Reason(
-                f"{self._male} is still being turned - wait, or press 'stop'",
-                (Step("It ends by itself once all three have arrived."),),
-            ))
-        self._male = male
-        said = self._start()
-        self._note(f"{press}: {said}")
-        return said
-
-    def start_command(self, request=None):
-        """No bare `start`: which male is the question."""
-        raise Refused(Reason(
-            "say which male to turn in front of female2",
-            tuple(Step(f"Press '{turn_link(male)}'.") for male in MALES),
-        ))
-
-    def meeting(self):
-        """Where the table has the turned male meet female2, in degrees of
-        the bar, or None."""
-        if self._male is None:
+    def _lit_reading(self):
+        """Who is lit now, or None. Never raises."""
+        if self._lit is None:
             return None
-        return self.drivers.bar.meeting_angle(self._male, FEMALE)
-
-    def setup(self):
-        self._arrived_at = None
-        self._started_at = time()
-        self._checked_at = 0.0
-        self._moving = []
-        bar = self.drivers.bar
-        moves = (
-            (bar, lambda: bar.set_male_in_front_of_female(self._male, FEMALE)),
-            (self._female(), self._female().turn_to_origin),
-            (self._male_named(self._male), self._male_named(self._male).turn_to_origin),
+        male, at = self._lit
+        try:
+            left = sketch.pair_hold_seconds() - (time() - at)
+        except Exception:  # noqa: BLE001 - a render must not raise
+            return f"{FEMALE} and {male} lit"
+        if left <= 0:
+            return f"{FEMALE} and {male} were lit; dark again - press '{light_link(male)}' for more"
+        return (
+            f"{FEMALE} and {male} lit, his up-ring on the bar with him; dark by "
+            f"themselves in {left / 60:.0f} min ({left:.0f} s)"
         )
-        for axis, move in moves:
-            try:
-                axis.dxl.init_hardware()
-                move()
-            except Exception as error:  # noqa: BLE001 - one servo must not stop the rest
-                self._note(f"{axis.name} left out: {failure(error)}")
-                continue
-            self._moving.append(axis)
-        self._note(
-            f"turning {self._male} in front of {FEMALE}: the bar to "
-            f"{self.meeting()}\N{DEGREE SIGN}, {FEMALE} and {self._male} to their origins "
-            f"({', '.join(axis.name for axis in self._moving) or 'none answered'})"
-        )
-        if not self._moving:
-            self.stop()
-
-    def loop(self):
-        now = time()
-        if now - self._checked_at < MOTION_CHECK_SECONDS:
-            return
-        self._checked_at = now
-        if self._arrived():
-            self._arrived_at = now
-            self._note(
-                f"arrived: is {self._male} in front of {FEMALE}, his speaker "
-                "facing her microphone? Write it in the note"
-            )
-            self.stop()
-        elif now - self._started_at > ARRIVAL_TIMEOUT:
-            self._note(f"not all arrived after {ARRIVAL_TIMEOUT} s - left where they are")
-            self.stop()
-
-    def setdown(self):
-        if self._arrived_at is None:
-            self._note("stopped; everything stays where it is, torque on")
-
-    def _stop_without_joining(self, why):
-        self._note(why)
-        self.stop()
-        return "stopping: everything stays where it is, torque on"
 
     # --- for a guide's step -------------------------------------------
 
     def offered_presses(self):
-        if self.is_started:
-            return ("stop", ADD_LOG)
         try:
-            recording = set(self._teensy.offered_presses())
+            teensy = set(self._teensy.offered_presses())
         except Exception:  # noqa: BLE001 - a render must not raise
-            recording = set()
-        offered = [turn_link(male) for male in MALES]
-        offered += [press for press in RECORDING_PRESSES if press in recording]
-        return (*offered, ADD_LOG)
+            return ()
+        recording = [press for press in RECORDING_PRESSES if press in teensy]
+        if any(press.startswith("stop recording") for press in recording):
+            return tuple(recording)  # the lead is the recorder's
+        lights = [light_link(male) for male in MALES] + [LIGHTS_OFF]
+        return (*lights, *recording)
 
     def press(self, name):
         if name in RECORDING_PRESSES:
             return self._teensy.press(name)
-        if name not in self.GUIDE_PRESSES or name == ADD_LOG:
+        if name not in self.GUIDE_PRESSES:
             return f"refused: {name!r} is not offered to a guide"
-        if name == "stop":
-            return self._stop_without_joining("stop pressed")
         return self[name]()
 
     def readings(self):
-        """The turn, the servos, then the recorders' state. Never raises."""
-        found = [
-            (label, text)
-            for label, text in super().readings()
-            if label not in ("swaying", "sways", "strips")
-        ]
-        if self._male is not None:
-            where = "turning" if self.is_started else "last turned"
-            found.insert(1, (where, (
-                f"{self._male} in front of {FEMALE}: the table has them meet at "
-                f"{self.meeting()}\N{DEGREE SIGN} of the bar"
-            )))
+        """(label, text) for this page and the step. Never raises."""
+        found = []
+        lit = self._lit_reading()
+        found.append(("lights", lit or "dark"))
         try:
             teensy = self._teensy.readings()
         except Exception as error:  # noqa: BLE001 - a render must not raise
-            teensy = [("teensy", f"not read - {error}")]
+            teensy = [("can talk", f"not read - {error}")]
         prefixes = tuple(f"{male}'s voice on {FEMALE}'s microphone" for male in MALES)
         found += [(label, text) for label, text in teensy
                   if label.startswith(prefixes) or label == "can talk"]
@@ -232,21 +145,12 @@ class TestMaleVoices(TestFemalesTogether):
         except Exception:  # noqa: BLE001 - a render must not raise
             return []
 
-    @staticmethod
-    def _axis_reading(axis):
-        try:
-            return (
-                f"origin {axis.dxl_origin.get()}, "
-                f"angle {axis.angle.get():.1f}\N{DEGREE SIGN}"
-            )
-        except Exception as error:  # noqa: BLE001 - a render must not raise
-            return f"not read - {error}"
-
     def _snapshot_if_opened(self, path):
         states = super()._snapshot_if_opened(path)
-        states.pop("start", None)
-        states.pop(self.set_origins_press, None)
-        if not self.is_started:
-            for male in MALES:
-                states[turn_link(male)] = self[turn_link(male)]
+        leaf = leaves.into(states, path)
+        for label, text in self.readings():
+            leaf(label, text)
+        for name in self.offered_presses():
+            if name in self:
+                states[name] = self[name]
         return states
