@@ -1558,7 +1558,17 @@ STEPS = (
         "6 s, for a minute, captured on Teensy pin 15. **HEARD** (8x its "
         "silence) with the pin at 1.23 V: female2's sound channel works in "
         "the room. Keep the run (`add the last run of female2's microphone "
-        "to git`) and the verdict in the note.",
+        "to git`) and the verdict in the note.\n\n"
+        "**Heard (2026-12-17, 13:17).** Run `2026_12_17_13h_17min_13s "
+        "female2` on `test-results`: the pin rested at 1.275 V on every "
+        "capture, nothing clipped. Her tone came out at 140-890 mV at "
+        "2.5 kHz and about 0.1 mV in its gaps, 1,400x to 6,400x its "
+        "silence. The waveform is a clean 2500 Hz sine, 0.73-1.82 V. The "
+        "level followed the holder, held by hand: about 150 mV and "
+        "350 mV with it set down farther off and turned away (the first "
+        "and last cycles), 700-890 mV with it held in front of her "
+        "speaker (the middle of the run). So the run proves her channel "
+        "works, not how loud she is at the holder's mounted place.",
         tool="test teensy",
         presses=(
             "start recording female2's microphone",
