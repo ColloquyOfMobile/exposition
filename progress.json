@@ -7,6 +7,12 @@
       "note": "2026-12-03: female1 and female2 checked again: NeoPixels and sensors work.",
       "note at": "2026-12-03T14:57:54"
     },
+    "back in the room: hear female1 again": {
+      "done": false,
+      "done at": "",
+      "note": "2026-12-17: the backplane is mounted again in the rack, and female1's base board too (unplugged). Female1's speaker cable broke while doing it - to be repaired.\nSo this step is done on **female2** instead: the microphone with its cable from female1 (the cable heard on the bench at 'bench: female1's microphone straight on J5') mounted on female2.\nFemale2's own broken microphone cable is on the bench for repair ('repair the broken cable').",
+      "note at": "2026-12-17T11:56:58"
+    },
     "bench: a female's harness and base board": {
       "done": false,
       "done at": "2026-12-01T16:23:59",
@@ -189,6 +195,12 @@
       "done at": "2026-11-27T10:38:10",
       "note": "",
       "note at": ""
+    },
+    "repair the broken cable": {
+      "done": false,
+      "done at": "",
+      "note": "2026-12-17: female2's broken microphone cable is on the bench for repair.",
+      "note at": "2026-12-17T11:56:58"
     },
     "servo supply through J7": {
       "done": true,
