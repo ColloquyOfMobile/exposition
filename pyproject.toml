@@ -142,11 +142,13 @@ markers = ["slow: left out by --fast (see conftest.SLOW)"]
 # testpaths only applies from the repository root. From "Source code/Python"
 # pytest walked the archived "#" folders and scripts/ instead and gave 12
 # import errors on top of a passing suite, and every such run was then run
-# again from the root (test review, 2026-12-16: a fifth of test time). The
+# again from the root (test review, 2026-12-16: a fifth of test time).
+# colloquy/ holds the hardware tests' own test_*.py modules, which pytest
+# imported from there (and warned about their TestResults class). The
 # first nine entries are pytest's own defaults, which this list replaces.
 norecursedirs = [
     "*.egg", ".*", "_darcs", "build", "CVS", "dist", "node_modules", "venv", "{arch}",
-    "#*", "scripts", "__pycache__",
+    "#*", "scripts", "__pycache__", "colloquy",
 ]
 
 [tool.coverage.run]
