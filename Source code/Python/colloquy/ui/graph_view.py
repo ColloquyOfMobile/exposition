@@ -94,6 +94,11 @@ on it and that is how the tree draws a thing you can act on.
 a little noise, from a fixed seed, shaped like the light-sensor logs the
 real graphs draw. Generated once and held, so paging around it is paging
 around one dataset rather than a new one each time.
+
+**The x axis says seconds unless told otherwise.** `x_label=` is a
+function from an x value and the decimals `_decimals` chose to the tick's
+text. `test male speakers` draws a frequency response with x the log of
+the pitch and labels the ticks back in Hz (`log_hz_label`).
 """
 import math
 from functools import partial
@@ -153,6 +158,20 @@ MARK_LABEL_GAP = 10
 SERIES_COLOURS = (
     "#1f77b4", "#ff7f0e", "#2ca02c", "#d62728", "#9467bd", "#8c564b",
 )
+
+
+def seconds_label(value, decimals):
+    """The x axis's tick text by default: seconds."""
+    return f"{value:.{decimals}f}s"
+
+
+def log_hz_label(value, decimals):
+    """A tick of an axis whose x is log10 of a pitch, in Hz, to two
+    significant figures (`100 Hz`, `1.6 kHz`)."""
+    hz = 10 ** value
+    if hz >= 1000:
+        return f"{hz / 1000:.2g} kHz"
+    return f"{float(f'{hz:.2g}'):g} Hz"
 
 
 class Columns:
@@ -266,9 +285,10 @@ class Marks(Base):
 class GraphView(Base):
     """One or more lines, drawn as SVG, paged through with links."""
 
-    def __init__(self, owner, points=None, series=None, marks=None, name="graph"):
+    def __init__(self, owner, points=None, series=None, marks=None, name="graph", x_label=None):
         super().__init__(owner=owner)
         self._name = name
+        self._x_label = x_label or seconds_label
         self._series = self._as_series(points, series)
         self._marks = sorted(marks or (), key=lambda mark: mark[0])
         self._full_y = None       # scanned once, on first draw
@@ -802,7 +822,7 @@ class GraphView(Base):
             )
             parts.append(
                 f'<text x="{x:.1f}" y="{HEIGHT - 10}" text-anchor="middle" '
-                f'fill="currentColor" fill-opacity="0.7">{seconds:.{decimals}f}s</text>'
+                f'fill="currentColor" fill-opacity="0.7">{escape(self._x_label(seconds, decimals))}</text>'
             )
 
         # Before the lines, so a reading is never hidden under a note

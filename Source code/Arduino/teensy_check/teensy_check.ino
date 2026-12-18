@@ -63,6 +63,11 @@
 // is the point: `test teensy > record female1's microphone` plays her
 // voice and listens to it.
 //
+// Firmware 13 adds `t <n> <hz>`: any pitch from SWEEP_MIN_HZ to
+// SWEEP_MAX_HZ on slot n's tone pin, for SPEAKER_MS, as `t <n>` does its
+// body's own. For `test male speakers`, which steps a male's voice through
+// the band the microphones can hear and draws what female2's hears of it.
+//
 // Board: Teensy 4.1, USB Type "Serial", CPU speed 600 MHz (the defaults).
 //
 // One line in, one line out, over USB serial (the baud rate is ignored -
@@ -97,6 +102,8 @@
 //                                    dim white, for PAIR_HOLD_MS)
 //   t <n>      -> tone <n> <hz>     (body n's pitch on slot n's tone pin
 //                                    for SPEAKER_MS, then silence)
+//   t <n> <hz> -> tone <n> <hz>     (any pitch, SWEEP_MIN_HZ to
+//                                    SWEEP_MAX_HZ, on slot n, SPEAKER_MS)
 //   t 0        -> tone off
 //   m <n>      -> mic <n> <count> <us> <v1> ... (body n's microphone pin,
 //                                    <count> raw 10-bit reads of 3.3 V,
@@ -107,7 +114,7 @@
 //   s          -> sensors <a> <b> ... (the eleven photosensor pins, in
 //                                    SENSOR_PINS order, raw 10-bit counts
 //                                    of 3.3 V at the pin)
-//   anything else -> error commands: ? | e <text> | b | l [0-5] | t [0-5] | m [1-5] | p [0-5|f|m] [k] | p a <f> <m> | d [1-5] | s
+//   anything else -> error commands: ? | e <text> | b | l [0-5] | t [0-5] [hz] | m [1-5] | p [0-5|f|m] [k] | p a <f> <m> | d [1-5] | s
 //
 // No greeting on boot: a Teensy does not reboot when its port is opened
 // (no DTR reset, unlike a Mega), so a greeting would be missed every time.
@@ -122,7 +129,7 @@
 
 #include <Adafruit_NeoPixel.h>
 
-#define FIRMWARE_VERSION 12
+#define FIRMWARE_VERSION 13
 #define BOARD_NAME "teensy41"
 #define LED_PIN 13
 #define HEARTBEAT_MS 500
@@ -143,6 +150,10 @@ static const uint8_t TONE_PINS[] = {2, 4, 5, 6, 28};
 // the test holds this line to it. `t <n>` sounds one for SPEAKER_MS.
 static const uint16_t SPEAKER_HZ[] = {1000, 2500, 6250, 160, 400};
 #define SPEAKER_MS 3000
+// `t <n> <hz>`: up to half the microphones' MIC_RATE_HZ, the most a
+// capture can say anything about.
+#define SWEEP_MIN_HZ 20
+#define SWEEP_MAX_HZ 10000
 
 // Each body's raw microphone (mic direct), body order. From the adapter's
 // copper; the test holds this line to `shields_pinout.connections()`.
@@ -473,6 +484,20 @@ static void handle(const char *command) {
     Serial.print(speaking);
     Serial.print(' ');
     Serial.println(SPEAKER_HZ[speaking - 1]);
+  } else if (command[0] == 't' && command[1] == ' ' && command[2] >= '1' &&
+             command[2] <= '0' + (char)TONE_SLOTS && command[3] == ' ' &&
+             atoi(command + 4) >= SWEEP_MIN_HZ &&
+             atoi(command + 4) <= SWEEP_MAX_HZ) {
+    stopSpeaking();
+    toneMode = TONES_OFF;
+    speaking = command[2] - '0';
+    speakingAt = millis();
+    int hz = atoi(command + 4);
+    tone(TONE_PINS[speaking - 1], hz);
+    Serial.print("tone ");
+    Serial.print(speaking);
+    Serial.print(' ');
+    Serial.println(hz);
   } else if (command[0] == 'l' && command[1] == '\0') {
     stopSpeaking();
     toneMode = TONES_CHASE;
@@ -555,7 +580,7 @@ static void handle(const char *command) {
              command[2] <= '0' + (char)MIC_BODIES && command[3] == '\0') {
     reportMicrophone(command[2] - '0');
   } else {
-    Serial.println("error commands: ? | e <text> | b | l [0-5] | t [0-5] | m [1-5] | p [0-5|f|m] [k] | p a <f> <m> | d [1-5] | s");
+    Serial.println("error commands: ? | e <text> | b | l [0-5] | t [0-5] [hz] | m [1-5] | p [0-5|f|m] [k] | p a <f> <m> | d [1-5] | s");
   }
 }
 

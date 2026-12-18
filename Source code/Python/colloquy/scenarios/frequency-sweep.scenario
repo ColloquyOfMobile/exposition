@@ -1,0 +1,14 @@
+# Frequency sweep
+# A male's speaker stepped through the band the microphones hear, heard on female2's microphone, raw: no
+# analyser and no filter. Nothing moves and nothing lights; the male, turned by hand to face her, sings
+# twenty pitches one after the other, each followed by a short silence.
+# Sketch: Source code/Arduino/teensy_check/ (13 or later). Pick the Teensy under 'com port' first.
+# Before the cards: a jumper on the male's voice slot, pins 1-3, carries the tone to his speaker.
+
+0 No servo is commanded and no NeoPixel changes.
+0 The chosen lead is opened and the board is asked what it is. Anything but teensy_check 13 or later stops the run there.
+0 **The male sings 100 Hz**, a low hum. A third of a second later her microphone is captured three times at that pitch.
+0.8 He goes quiet for half a second, and she is captured twice more: the room's own level at that pitch.
+1.5 **He sings 130 Hz**, then 160, 200, 250 ... each a third of an octave above the last, each heard with the tone and without.
+15 Around a kilohertz, halfway up: the pitches the females' voices use come next.
+30 **The last pitch, 8 kHz**, a thin whistle, then silence. The page draws the level heard at each pitch, with the tone and in silence, every voice's pitch marked on it.

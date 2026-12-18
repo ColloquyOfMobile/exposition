@@ -74,6 +74,18 @@ class ResultsBranch:
     def _finish(self, report):
         self._report = report
 
+    def read(self, path):
+        """The text of `path` on the branch here and on origin's, as
+        (local or None, origin's or None). Never raises: a file nobody
+        has added yet, or no git at all, is None."""
+        found = []
+        for ref in (LOCAL_REF, REMOTE_REF):
+            try:
+                found.append(self._git.run("show", f"{ref}:{path}"))
+            except Exception:  # noqa: BLE001 - a render reads this
+                found.append(None)
+        return tuple(found)
+
     # --- the worker's half (synchronous) --------------------------------
 
     def _tip(self, ref):

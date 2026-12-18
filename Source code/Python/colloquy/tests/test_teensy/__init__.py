@@ -62,6 +62,8 @@ from . import checks, first_run, sketch
 from ..results_branch import ResultsBranch
 from .microphone_recording import MICROPHONE_BODIES, VOICES_ON_MICROPHONES, MicrophoneRecording, guide_links
 from .sensor_recording import SensorRecording
+from .frequency_sweep import SWEEP_MALES, FrequencySweep
+from .frequency_sweep import guide_links as sweep_links
 
 # USB serial ignores the rate, but pyserial wants one.
 BAUDRATE = 115200
@@ -218,6 +220,14 @@ class TestTeensy(BaseThread):
         ]
         for microphone in self._microphones:
             self[microphone.name] = microphone
+        # Each male's speaker swept on female2's microphone (`test male
+        # speakers` lights them and draws the two side by side).
+        self._sweeps = [
+            FrequencySweep(owner=self, male=male, results_branch=self._results_branch)
+            for male in SWEEP_MALES
+        ]
+        for sweep in self._sweeps:
+            self[sweep.name] = sweep
 
         self._commands = {
             "ask the board": self.ask_the_board,
@@ -425,7 +435,16 @@ class TestTeensy(BaseThread):
 
     @property
     def _recorders(self):
-        return [self._recorder, *self._microphones]
+        return [self._recorder, *self._microphones, *self._sweeps]
+
+    @property
+    def results_branch(self):
+        """Where this test's runs are kept in git (`test-results`)."""
+        return self._results_branch
+
+    def sweep_of(self, male):
+        """The `FrequencySweep` of one male's speaker."""
+        return next(sweep for sweep in self._sweeps if sweep.male == male)
 
     def _busy_recorder(self, asker=None):
         """A recorder holding the lead, other than `asker`, as a Reason."""
@@ -976,6 +995,8 @@ class TestTeensy(BaseThread):
         children[self._recorder.name] = self._recorder
         for microphone in self._microphones:
             children[microphone.name] = microphone
+        for sweep in self._sweeps:
+            children[sweep.name] = sweep
         # A step not yet done offers its `done`; one just pressed is still
         # drawn (so the press visibly took) but has nothing left to press.
         steps = first_run.visible(self._first_run_done, time())
@@ -1014,6 +1035,7 @@ class TestTeensy(BaseThread):
             f"add the last run of {body}'s microphone to git",
         )),
         *(link for voice, body in VOICES_ON_MICROPHONES for link in guide_links(body, voice)),
+        *(link for male in SWEEP_MALES for link in sweep_links(male)),
     )
 
     def _microphone_links(self):
@@ -1025,13 +1047,17 @@ class TestTeensy(BaseThread):
                 links[microphone.computer_start_link] = (microphone, "start from the computer")
             links[microphone.stop_link] = (microphone, "stop")
             links[microphone.guide_add_link] = (microphone, "add")
+        for sweep in self._sweeps:
+            links[sweep.start_link] = (sweep, "start")
+            links[sweep.stop_link] = (sweep, "stop")
+            links[sweep.guide_add_link] = (sweep, "add sweep")
         return links
 
     def offered_presses(self):
         """Which of GUIDE_PRESSES make sense now, as this page offers them."""
         if self._recorder.is_started:
             return (STOP_RECORDING,)
-        for microphone in self._microphones:
+        for microphone in [*self._microphones, *self._sweeps]:
             if microphone.is_started:
                 return (microphone.stop_link,)
         if self.is_started:
@@ -1083,6 +1109,8 @@ class TestTeensy(BaseThread):
             return microphone.stop()
         if does == "add":
             return microphone.add_the_last_run_to_git()
+        if does == "add sweep":
+            return microphone.add_the_last_sweep_to_git()
         return self[name]()
 
     def readings(self):
@@ -1107,6 +1135,11 @@ class TestTeensy(BaseThread):
                 for label, text in microphone.readings():
                     if label not in ("board", "what it does"):
                         found.append((f"{microphone.what}: {label}", text))
+        for sweep in self._sweeps:
+            if sweep.is_started or sweep.has_run:
+                for label, text in sweep.readings():
+                    if label not in ("board", "what it does"):
+                        found.append((f"sweep of {sweep.what}: {label}", text))
         if self._ran_at is not None:
             found.append(("last run", self._ran_at.strftime("%Y-%m-%d %H:%M:%S")))
         for check in self._checks:

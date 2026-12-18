@@ -39,6 +39,7 @@ from ..test_females_together import ADD_LOG, TestFemalesTogether
 from ..test_males_together import TestMalesTogether
 from ..test_bar_origin import TestBarOrigin
 from ..test_male_voices import TestMaleVoices
+from ..test_male_speakers import TestMaleSpeakers
 from ..test_teensy import TestTeensy
 from . import pictures, progress, steps
 from .shared import SharedRecord, now
@@ -52,6 +53,7 @@ TOOL_PRESSES = {
     "test males together": TestMalesTogether.GUIDE_PRESSES,
     "test bar origin": TestBarOrigin.GUIDE_PRESSES,
     "test male voices": TestMaleVoices.GUIDE_PRESSES,
+    "test male speakers": TestMaleSpeakers.GUIDE_PRESSES,
 }
 
 

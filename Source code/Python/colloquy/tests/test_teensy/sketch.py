@@ -87,6 +87,15 @@ def speaker_seconds():
     return _seconds("SPEAKER_MS")
 
 
+def sweep_hz_range():
+    """(lowest, highest): the pitches `t <n> <hz>` takes (firmware 13)."""
+    return int(_define("SWEEP_MIN_HZ")), int(_define("SWEEP_MAX_HZ"))
+
+
+# `t <n> <hz>`, any pitch, exists from teensy_check 13.
+FIRST_VERSION_WITH_ANY_PITCH = 13
+
+
 def chase_seconds():
     """How long a whole `l` lasts: each slot alone, then all together."""
     return tone_step_seconds() * len(tone_pins()) + tone_all_seconds()

@@ -375,7 +375,7 @@ def _wider_pulse(body, connector):
         "WS2812B alike.\n\n"
         f"{POWER_OFF}\n\n"
         f"1. On {TEST_TEENSY}: `flash firmware`, then `ask the board`: it "
-        "must say `firmware=12` (6 was the first to send these pulses; "
+        "must say `firmware=13` (6 was the first to send these pulses; "
         "every later one keeps them).\n"
         f"2. The failing setup again: backplane `{connector}` → the long "
         f"lead (the one that failed) → `female base` `J7`, a strip on its "
@@ -1283,6 +1283,58 @@ def _males_on_female2():
     )
 
 
+def _male_speakers_swept():
+    """2026-12-18: a copy of 'hear each male on female2's microphone' with
+    a sweep in place of the one pitch: the two males' speakers differ (a
+    big open one, a small enclosed one) and no filters are fitted, so each
+    is stepped through the band and drawn, one graph per speaker. Turned
+    by hand again; `test male speakers` lights the pair and says which
+    speaker is whose, `test teensy`'s sweeps sound and listen."""
+    tool = "test male speakers"
+    u2d2 = page("drivers/u2d2", "drivers > u2d2")
+    return Step(
+        "sweep each male's speaker on female2's microphone",
+        "the microphones",
+        "The same set-up as the step before, but each male sings **twenty "
+        "pitches**, a third of an octave apart, from 100 Hz to 8 kHz (every "
+        "voice's pitch among them), and female2's microphone is captured at "
+        "each with him singing and silent. Out comes one graph per speaker: "
+        "the **big open** one and the **small enclosed** one. No filters "
+        "are fitted: the slot's jumper (pins 1-3) takes the Teensy's square "
+        "straight to his speaker, and the level is read at each pitch's "
+        "fundamental.\n\n"
+        f"**1. As before.** Her microphone where it stays, the jumpers on "
+        f"`JV4` (male1) and `JV5` (male2), torque off on the bar, female2 "
+        f"and both males (`torque enabled` to 0 under {u2d2}), servo supply "
+        f"on. On {TEST_TEENSY}, `firmware` **13 or later** (13 sounds any "
+        "pitch): press `flash firmware` there if it says older.\n\n"
+        "**2. Which speaker is whose.** Look at the two males and press "
+        f"`{tool}: male1 has the big open speaker` or `{tool}: male2 has the "
+        "big open speaker`: the other has the small enclosed one. It is "
+        "kept in git (`test-results`), so the graphs are named for the "
+        "speaker on every machine; press the other one to correct it.\n\n"
+        f"**3. Male1.** `{tool}: light male1`, turn him in front of female2 "
+        "by hand, his speaker facing her microphone, then `start the sweep "
+        "of male1's speaker on female2's microphone`: about half a minute, "
+        "from a low hum to a thin whistle. Keep it with `add the last sweep "
+        "of male1's speaker on female2's microphone to git`.\n\n"
+        f"**4. Male2, the same.** `{tool}: light male2`, turn him in front "
+        "of her, `start the sweep of male2's speaker on female2's "
+        "microphone`, and keep it with `add the last sweep of male2's "
+        "speaker on female2's microphone to git`.\n\n"
+        "The two graphs appear below, one per speaker: the level heard at "
+        "each pitch with him singing and in silence, in dB, each voice's "
+        "pitch marked. A pitch is heard where the two lines stand apart "
+        "(8x, about 18 dB). The microphone's gain control turns down for a "
+        "loud pitch, so the top of a curve is flattened; a pitch that reads "
+        "low is low. Keep the holder and the male where they are during a "
+        "sweep. Write in the note where each speaker is loud, and where it "
+        "is not heard at all. **Afterwards**, torque back on (`torque "
+        f"enabled` to 1 under {u2d2}).",
+        tool=tool,
+    )
+
+
 STEPS = (
     # --- where things stand -------------------------------------------
     Step(
@@ -1634,6 +1686,7 @@ STEPS = (
         ),
     ),
     _males_on_female2(),
+    _male_speakers_swept(),
     # 2026-12-16: the cause of female1's flat 0.87 V, found after the
     # bench step heard her holder straight on J5.
     Step(
