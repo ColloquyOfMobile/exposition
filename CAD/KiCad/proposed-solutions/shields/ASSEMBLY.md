@@ -1,5 +1,9 @@
 # Assembly
 
+For the [R4 card with on-board adjustment](voice-thomas/onboard/README.md),
+use its own Gerbers, parts list and calibration table. The fixed voice
+populations below apply to R3.
+
 One Thomas RC voice PCB is used for both Mega and Teensy. Default population
 is female1: R1=R2=1K2 and C1=C2=150nF. The five body BOMs and thirteen pitch
 BOMs are in voice-thomas/variants; variants.csv lists all values and windows.

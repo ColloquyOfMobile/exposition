@@ -1,0 +1,10 @@
+Reference,Per card,Five cards,Part,Mounting
+RV1,1,5,Alps Alpine RK09L1240019 dual 10k linear 20mm shaft,Front vertical solder six pins and both anchor tabs
+Knob,1,5,10mm OD maximum 6mm D shaft 4.5mm across flat,Fit above bushing
+R1 R2,2,10,1k 1% 0.25W metal film,Axial DIN0207 7.62mm
+R3,1,5,100k 1% 0.25W metal film,Axial DIN0207 7.62mm
+R4 R5,2,10,3k 1% 0.25W metal film,Axial DIN0207 7.62mm
+C1 C2,2,10,Matched film 5% >=50V per table,5mm pitch 7x6.5mm maximum body
+JV1,1,5,2x3 socket 2.54mm key position 6,Underside
+TP4 TP5,2,10,Single test pin 2.54mm,Front
+H1,1,5,M3 fastener and spacer,Match actual seated connector height

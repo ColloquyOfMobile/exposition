@@ -23,8 +23,9 @@ and [Teensy](<../../../../Source code/Python/colloquy/server2/static/hardware/sh
 
 The active filter is obsolete. One voice layout supports all five Thomas
 populations and thirteen new-pitch populations. See ASSEMBLY.md and its BOMs.
-For a single knob that varies both RC stages on each R3 board, use the
-[adjustable voice wiring and calibration table](voice-thomas/adjustable/README.md).
+For a knob directly on each card, use the [R4 voice PCB, Gerbers and
+five-card fit drawing](voice-thomas/onboard/README.md). The [panel-wired
+retrofit](voice-thomas/adjustable/README.md) applies only to existing R3 boards.
 The old active voice and bare-chip analyser files are clearly archived under
 ../../old-reference/superseded-shields/ and are not current build inputs.
 
