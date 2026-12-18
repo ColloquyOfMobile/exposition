@@ -1,0 +1,15 @@
+# Print two. PCB slot centre at (0,0), frame bolt outward along +Y.
+units("mm")
+mic_offset = 15
+mic_base = 4
+mic_height = 7.6
+mic_af = 7.4
+mic_frame_d = 7
+_foot = box(20,31,mic_base,at=(0,7.5,0),z0=0) | bevel(vertical,4,segs=8)
+_pad = cyl(5.8,mic_height-3,segs=80,z0=3)
+_nut = cyl(mic_af/sqrt(3),4.6,segs=6,z0=-1)
+mic_mount = _foot | add(_pad)
+  | cut(_nut)
+  | cut(cyl(2.25,10,segs=64,z0=-1))
+  | cut(cyl(mic_frame_d/2,10,segs=80,at=(0,mic_offset,0),z0=-1))
+  | color(0.08,0.42,0.48)

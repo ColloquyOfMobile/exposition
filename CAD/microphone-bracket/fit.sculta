@@ -1,0 +1,8 @@
+# Optional reference scene after mic-mount. Export only mic_mount for printing.
+mic_second = mic_mount | rot(0,0,180) | move(0,-50,0)
+_slot = box(6.5,5.5,4,z0=7) | add([cyl(2.75,4,at=(x,0,0),z0=7) for x in [-3.25,3.25]])
+mic_board = box(32,62,1.6,at=(0,-25,0),z0=7.6) | cut(_slot) | cut(_slot,at=(0,-50,0)) | color(0.13,0.28,0.17)
+mic_rail = box(25.4,110,25.4,at=(0,-25,0),z0=-25.4)
+ | cut(box(6.48,112,8,at=(0,-25,0),z0=-7))
+ | cut(box(14.36,112,5,at=(0,-25,0),z0=-7.21))
+ | color(0.59,0.64,0.69)
