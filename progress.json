@@ -111,6 +111,12 @@
       "note": "2026-12-03: not needed - both females work; the two faults were the NeoPixel pulse and the 10 K loads, common to both.",
       "note at": "2026-12-03T14:57:54"
     },
+    "hear each male on female2's microphone": {
+      "done": true,
+      "done at": "2026-12-18T11:12:37",
+      "note": "",
+      "note at": ""
+    },
     "hear each speaker through a jumper": {
       "done": true,
       "done at": "2026-12-16T09:14:15",
