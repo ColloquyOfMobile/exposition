@@ -1,37 +1,38 @@
-# Microphone Rev C rail adapter
+# One-piece 90° microphone mount
 
-Print **two identical feet** from [mic-mount.stl](mic-mount.stl) per board.
-Each is 20 × 31 × 7.6 mm. Print the large flat face down, hex pocket
-against the bed. Try PETG, 0.2 mm layers and four walls. Check the pocket
-roof for sag and test the nut fit before printing a batch.
+Print **one** [mic-mount.stl](mic-mount.stl) per Rev C board.
+The 62 mm edge runs along the rail. The component side faces outward,
+perpendicular to the mounting face. Flip the bracket end for end on the
+rail to face the other way.
 
-![Two feet with their rail holes facing out](fit.png)
+![Rear view of the PCB on the rail](fit.png)
 
-## Fit and assembly
+## Print and fit
 
-1. Seat a standard M4 nut (7 mm across flats, 3.2 mm thick) in each
-   underside recess (7.4 across flats × 3.6 deep). Hold it in place
-   while attaching the board. The groove below cannot retain a loose nut.
-2. Point the large holes away from each other. Centre each 11.6 mm boss
-   under a PCB slot. Use M4 × 10 screws with 10 mm OD × 1 mm thick
-   insulating washers. Check that each screw engages the nut and stays
-   flush or recessed at the rail face. The nominal stack is 10.2 mm.
-3. Slide two matching T-nuts into the same rail groove, 80 mm apart.
-   Bolt the exposed tabs down through the 7 mm holes. Allow 96 mm of
-   clear rail. For 1/4-20 T-nuts use matching 1/4-20 screws with bearing
-   diameter 12–14 mm. Select length for the 4 mm tab and actual T-nut
-   depth. Verify thread, engagement and bottom clearance on site.
-4. Check solder tails (3.6 mm above the tabs), cable clearance, washer
-   seating and retention before movement. The feet replace the proposed
-   5 mm spacers and raise the board another 2.6 mm. This is a fit
-   prototype. No physical load or vibration test has been performed.
+- Print the 62 × 24 mm base flat on the bed with the two ribs up.
+  Overall size is 62 × 28 × 27.5 mm. Try PETG, 0.2 mm layers and four
+  perimeters. Check the horizontal 4.5 mm bores for sag.
+- Set two T-nuts 23 mm apart in one groove. Check their lengths allow
+  this spacing. The base is 4 mm thick with 7 mm holes. Use matching
+  rail screws (1/4-20 only if confirmed), bearing OD 12–14 mm. Each
+  axis is 8 mm from the nearest rib. Verify engagement and bottom
+  clearance before tightening.
+- Centre the board slots on the uprights, 22 mm above the rail face.
+  Fit two M4 × 16 screws from the component side with 10 mm OD × 1 mm
+  insulating washers. Hold standard M4 nuts against the rib side using
+  an open-ended wrench. The stack is 1 + 1.6 + 8 + 3.2 = 13.8 mm.
+  Check the nuts seat flat and secure the fasteners against vibration.
+- Check the 6 mm lower edge clearance to the rail face, solder tails,
+  module, cables and full motion envelope before operation. The board
+  back sits 3.3 mm beyond the side of the centred rail. No physical
+  fit, vibration or load test has been performed.
 
 ## Dimensions checked
 
 The [production design](../KiCad/proposed-solutions/shields/microphone-flex/microphone-flex.kicad_pcb)
 is 32 × 62 × 1.6 mm. H1/H2 at (60,56) and (60,106) have 12 × 5.5 mm
-slots. A 6.35 mm shank cannot pass through that width. Each foot moves
-the rail bolt 15 mm outward along the groove, keeping the 50 mm PCB pitch.
+slots. A 6.35 mm shank cannot pass through that width. The two
+uprights retain the 50 mm PCB pitch independently of the rail bolts.
 
 In the local ColloquyWorkingModel2020.06.20.3dm (inches), end-section
 vertices on Males::8020::detail solid (972aa503-d604-4c5c-884b-6585d51ee04e)
@@ -44,4 +45,4 @@ does not establish the installed T-nut thread.
 Evaluate mic-mount.sculta in Sculta and export mic_mount alone for
 STL or STEP. Then evaluate fit.sculta for the simplified rail and bare
 board scene. The scene omits hardware and components. Sculta reported
-a closed manifold and contact at both bosses and both rail seats.
+a closed manifold and contact with both the rail and board.

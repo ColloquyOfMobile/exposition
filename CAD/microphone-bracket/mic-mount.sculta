@@ -1,15 +1,14 @@
-# Print two. PCB slot centre at (0,0), frame bolt outward along +Y.
+# Single right-angle mount. X follows the rail, Z is the print direction.
 units("mm")
-mic_offset = 15
-mic_base = 4
-mic_height = 7.6
-mic_af = 7.4
+mic_pitch = 50
+mic_rail_pitch = 23
 mic_frame_d = 7
-_foot = box(20,31,mic_base,at=(0,7.5,0),z0=0) | bevel(vertical,4,segs=8)
-_pad = cyl(5.8,mic_height-3,segs=80,z0=3)
-_nut = cyl(mic_af/sqrt(3),4.6,segs=6,z0=-1)
-mic_mount = _foot | add(_pad)
-  | cut(_nut)
-  | cut(cyl(2.25,10,segs=64,z0=-1))
-  | cut(cyl(mic_frame_d/2,10,segs=80,at=(0,mic_offset,0),z0=-1))
-  | color(0.08,0.42,0.48)
+mic_pcb_d = 4.5
+_base = box(62,24,4,z0=0) | bevel(vertical,3,segs=8)
+# Section in (-Z,Y). Integral 45 degree rib and relieved PCB seat.
+_post = extrude2d([(-3,-6),(-3,12),(-12.5,12),(-16.5,16),(-27.5,16),(-27.5,9),(-26.5,8),(-17,8)],-5.5,5.5) | rot(0,90,0)
+_post = _post | cut(cyl(mic_pcb_d/2,14,axis=y,segs=64,at=(0,12,22)))
+mic_mount = _base
+ | add([_post | move(i*mic_pitch/2,0,0) for i in [-1,1]])
+ | cut([cyl(mic_frame_d/2,6,segs=80,at=(i*mic_rail_pitch/2,0,0),z0=-1) for i in [-1,1]])
+ | color(0.08,0.42,0.48)
