@@ -95,6 +95,29 @@ def sweep_hz_range():
 # `t <n> <hz>`, any pitch, exists from teensy_check 13.
 FIRST_VERSION_WITH_ANY_PITCH = 13
 
+# `n <n> <hz> <bits>`, a pattern sung, and `m <n> <count>`, a shorter
+# capture, exist from teensy_check 14.
+FIRST_VERSION_WITH_PATTERNS = 14
+
+
+def pattern_bit_seconds():
+    """How long `n` holds each bit of its pattern."""
+    return _seconds("PATTERN_BIT_MS")
+
+
+def pattern_cycle_seconds():
+    """How often `n` starts its pattern again: the burst, then silence."""
+    return _seconds("PATTERN_CYCLE_MS")
+
+
+def pattern_hold_seconds():
+    """How long `n` sings before it goes silent by itself."""
+    return _seconds("PATTERN_HOLD_MS")
+
+
+def pattern_max_bits():
+    return int(_define("PATTERN_MAX_BITS"))
+
 
 def chase_seconds():
     """How long a whole `l` lasts: each slot alone, then all together."""

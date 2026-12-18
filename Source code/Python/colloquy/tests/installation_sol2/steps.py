@@ -375,7 +375,7 @@ def _wider_pulse(body, connector):
         "WS2812B alike.\n\n"
         f"{POWER_OFF}\n\n"
         f"1. On {TEST_TEENSY}: `flash firmware`, then `ask the board`: it "
-        "must say `firmware=13` (6 was the first to send these pulses; "
+        "must say `firmware=14` (6 was the first to send these pulses; "
         "every later one keeps them).\n"
         f"2. The failing setup again: backplane `{connector}` → the long "
         f"lead (the one that failed) → `female base` `J7`, a strip on its "
@@ -1391,6 +1391,53 @@ def _male_speakers_at_five_pitches():
     )
 
 
+def _male1_patterns_heard():
+    """2026-12-18: male1 was heard on female2's microphone at all five
+    pitches; now his *patterns*, read as a female reads light, and female2
+    lit when she reads one (`test sound patterns`, teensy_check 14)."""
+    tool = "test sound patterns"
+    u2d2 = page("drivers/u2d2", "drivers > u2d2")
+    start, stop, add = (
+        "start sending male1's patterns to female2",
+        "stop sending male1's patterns to female2",
+        "add the last run of male1's patterns to git",
+    )
+    return Step(
+        "female2 reads male1's patterns by sound",
+        "the microphones",
+        "In the piece a male sends his **pattern** - who he is and what he "
+        "wants, ten bits of 200 ms in a 2 s burst every 4.35 s - and a "
+        "female reads it. Here **male1 sings it** (a 1 is his note, a 0 "
+        "silence, at 880 Hz, one of the five pitches) and "
+        "**female2 reads it on her microphone** with the rule she reads "
+        "light by. **She lights when she reads one**, and goes dark after "
+        "a cycle she could not.\n\n"
+        f"**1. As before.** Her microphone where it stays, the jumper on "
+        f"`JV4` (male1), torque off on the bar, female2 and male1 "
+        f"(`torque enabled` to 0 under {u2d2}), servo supply on. On "
+        f"{TEST_TEENSY}, `firmware` **14 or later** (14 sings a pattern): "
+        "press `flash firmware` there if it says older.\n\n"
+        f"**2. Male1 in front of her.** `{tool}: light male1`, turn him in "
+        "front of female2 by hand, his speaker facing her microphone, as "
+        "at the sweeps.\n\n"
+        f"**3. The patterns.** Press `{start}`. The lights go dark, then, "
+        "for about 48 s:\n\n"
+        "- **two silent cycles**: the first measures her silence at the "
+        "pitch, the second must read nothing - **she stays dark**;\n"
+        "- **his three patterns** (`O`, `P`, `O+P`), three cycles each: "
+        "short notes over two seconds, then silence. **She lights as each "
+        "burst ends** and stays lit while the next is read.\n\n"
+        "The page counts each cycle as right, WRONG (another pattern read), "
+        "MISSED or FALSE (read in silence), and draws the level she heard "
+        f"with each cycle marked. Keep it with `{add}`. Write in the note "
+        "the verdict and whether her light followed it. Keep the holder and "
+        "male1 where they are during a run. **Afterwards**, torque back on "
+        f"(`torque enabled` to 1 under {u2d2}).",
+        tool=tool,
+        presses=("light male1", "lights off", start, stop, add),
+    )
+
+
 STEPS = (
     # --- where things stand -------------------------------------------
     Step(
@@ -1744,6 +1791,7 @@ STEPS = (
     _males_on_female2(),
     _male_speakers_swept(),
     _male_speakers_at_five_pitches(),
+    _male1_patterns_heard(),
     # 2026-12-16: the cause of female1's flat 0.87 V, found after the
     # bench step heard her holder straight on J5.
     Step(

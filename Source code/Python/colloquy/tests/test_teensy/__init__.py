@@ -64,6 +64,8 @@ from .microphone_recording import MICROPHONE_BODIES, VOICES_ON_MICROPHONES, Micr
 from .sensor_recording import SensorRecording
 from .frequency_sweep import PITCH_SETS, SWEEP_MALES, THIRD_OCTAVES, FrequencySweep
 from .frequency_sweep import guide_links as sweep_links
+from .pattern_hearing import PATTERN_MALES, PatternHearing
+from .pattern_hearing import guide_links as pattern_links
 
 # USB serial ignores the rate, but pyserial wants one.
 BAUDRATE = 115200
@@ -230,6 +232,14 @@ class TestTeensy(BaseThread):
         ]
         for sweep in self._sweeps:
             self[sweep.name] = sweep
+        # Each male's patterns sung to female2, read on her microphone
+        # (`test sound patterns` lights them and draws the runs).
+        self._patterns = [
+            PatternHearing(owner=self, male=male, results_branch=self._results_branch)
+            for male in PATTERN_MALES
+        ]
+        for run in self._patterns:
+            self[run.name] = run
 
         self._commands = {
             "ask the board": self.ask_the_board,
@@ -437,7 +447,7 @@ class TestTeensy(BaseThread):
 
     @property
     def _recorders(self):
-        return [self._recorder, *self._microphones, *self._sweeps]
+        return [self._recorder, *self._microphones, *self._sweeps, *self._patterns]
 
     @property
     def results_branch(self):
@@ -448,6 +458,10 @@ class TestTeensy(BaseThread):
         """The `FrequencySweep` of one male's speaker over one set of
         pitches."""
         return next(sweep for sweep in self._sweeps if sweep.male == male and sweep.pitches == pitches)
+
+    def patterns_of(self, male):
+        """The `PatternHearing` of one male's patterns on female2."""
+        return next(run for run in self._patterns if run.male == male)
 
     def _busy_recorder(self, asker=None):
         """A recorder holding the lead, other than `asker`, as a Reason."""
@@ -1000,6 +1014,8 @@ class TestTeensy(BaseThread):
             children[microphone.name] = microphone
         for sweep in self._sweeps:
             children[sweep.name] = sweep
+        for run in self._patterns:
+            children[run.name] = run
         # A step not yet done offers its `done`; one just pressed is still
         # drawn (so the press visibly took) but has nothing left to press.
         steps = first_run.visible(self._first_run_done, time())
@@ -1039,6 +1055,7 @@ class TestTeensy(BaseThread):
         )),
         *(link for voice, body in VOICES_ON_MICROPHONES for link in guide_links(body, voice)),
         *(link for pitches in PITCH_SETS for male in SWEEP_MALES for link in sweep_links(male, pitches)),
+        *(link for male in PATTERN_MALES for link in pattern_links(male)),
     )
 
     def _microphone_links(self):
@@ -1054,13 +1071,17 @@ class TestTeensy(BaseThread):
             links[sweep.start_link] = (sweep, "start")
             links[sweep.stop_link] = (sweep, "stop")
             links[sweep.guide_add_link] = (sweep, "add sweep")
+        for run in self._patterns:
+            links[run.start_link] = (run, "start")
+            links[run.stop_link] = (run, "stop")
+            links[run.guide_add_link] = (run, "add patterns")
         return links
 
     def offered_presses(self):
         """Which of GUIDE_PRESSES make sense now, as this page offers them."""
         if self._recorder.is_started:
             return (STOP_RECORDING,)
-        for microphone in [*self._microphones, *self._sweeps]:
+        for microphone in [*self._microphones, *self._sweeps, *self._patterns]:
             if microphone.is_started:
                 return (microphone.stop_link,)
         if self.is_started:
@@ -1114,6 +1135,8 @@ class TestTeensy(BaseThread):
             return microphone.add_the_last_run_to_git()
         if does == "add sweep":
             return microphone.add_the_last_sweep_to_git()
+        if does == "add patterns":
+            return microphone.add_the_last_run_to_git()
         return self[name]()
 
     def readings(self):
@@ -1143,6 +1166,11 @@ class TestTeensy(BaseThread):
                 for label, text in sweep.readings():
                     if label not in ("board", "what it does"):
                         found.append((f"{sweep.label}: {label}", text))
+        for run in self._patterns:
+            if run.is_started or run.has_run:
+                for label, text in run.readings():
+                    if label not in ("board", "what it does"):
+                        found.append((f"{run.label}: {label}", text))
         if self._ran_at is not None:
             found.append(("last run", self._ran_at.strftime("%Y-%m-%d %H:%M:%S")))
         for check in self._checks:

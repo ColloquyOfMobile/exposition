@@ -68,6 +68,17 @@
 // body's own. For `test male speakers`, which steps a male's voice through
 // the band the microphones can hear and draws what female2's hears of it.
 //
+// Firmware 14 adds `n <n> <hz> <bits>`, a male's light pattern sung: slot
+// n sounds hz for each `1` of bits, PATTERN_BIT_MS a bit, from the start
+// of every PATTERN_CYCLE_MS, silent the rest (light_pattern_timing.py: TJ's
+// 200 ms bits, 2 s burst, every 4.35 s; the silence frames the message).
+// It repeats until `n 0` (or any `t`/`l`), at most PATTERN_HOLD_MS. The
+// square is toggled from its own IntervalTimer, so a capture holding the
+// loop does not move a bit's edge. And `m <n> <count>`: a shorter capture
+// (from 2 reads), so a listener can take several in one bit. For `test
+// sound patterns`: male1 sings, female2's microphone hears, the host reads
+// the pattern as a female reads light and lights her when it does.
+//
 // Board: Teensy 4.1, USB Type "Serial", CPU speed 600 MHz (the defaults).
 //
 // One line in, one line out, over USB serial (the baud rate is ignored -
@@ -105,16 +116,22 @@
 //   t <n> <hz> -> tone <n> <hz>     (any pitch, SWEEP_MIN_HZ to
 //                                    SWEEP_MAX_HZ, on slot n, SPEAKER_MS)
 //   t 0        -> tone off
+//   n <n> <hz> <bits> -> pattern <n> <hz> <bits> (bits, 1 to
+//                                    PATTERN_MAX_BITS of 0/1, sung on slot n
+//                                    at hz, PATTERN_BIT_MS a bit, once every
+//                                    PATTERN_CYCLE_MS, for PATTERN_HOLD_MS)
+//   n 0        -> pattern off
 //   m <n>      -> mic <n> <count> <us> <v1> ... (body n's microphone pin,
 //                                    <count> raw 10-bit reads of 3.3 V,
 //                                    the first to the last <us> apart)
+//   m <n> <count> -> the same, <count> reads (2 to MIC_SAMPLES)
 //   p 0       -> pixels off        (and any data line held, low)
 //   d <n>      -> data <n> high     (body n's data line held high for
 //                                    DATA_HOLD_MS, for a meter; then low)
 //   s          -> sensors <a> <b> ... (the eleven photosensor pins, in
 //                                    SENSOR_PINS order, raw 10-bit counts
 //                                    of 3.3 V at the pin)
-//   anything else -> error commands: ? | e <text> | b | l [0-5] | t [0-5] [hz] | m [1-5] | p [0-5|f|m] [k] | p a <f> <m> | d [1-5] | s
+//   anything else -> error commands: ? | e <text> | b | l [0-5] | t [0-5] [hz] | n [0-5] [hz] [bits] | m [1-5] [count] | p [0-5|f|m] [k] | p a <f> <m> | d [1-5] | s
 //
 // No greeting on boot: a Teensy does not reboot when its port is opened
 // (no DTR reset, unlike a Mega), so a greeting would be missed every time.
@@ -129,7 +146,7 @@
 
 #include <Adafruit_NeoPixel.h>
 
-#define FIRMWARE_VERSION 13
+#define FIRMWARE_VERSION 14
 #define BOARD_NAME "teensy41"
 #define LED_PIN 13
 #define HEARTBEAT_MS 500
@@ -154,6 +171,12 @@ static const uint16_t SPEAKER_HZ[] = {1000, 2500, 6250, 160, 400};
 // capture can say anything about.
 #define SWEEP_MIN_HZ 20
 #define SWEEP_MAX_HZ 10000
+// `n`: a male's pattern on a voice, on TJ's clock (the test holds these to
+// light_pattern_timing.py). Patterns are 10 bits; room for a longer one.
+#define PATTERN_BIT_MS 200
+#define PATTERN_CYCLE_MS 4350
+#define PATTERN_HOLD_MS 120000
+#define PATTERN_MAX_BITS 16
 
 // Each body's raw microphone (mic direct), body order. From the adapter's
 // copper; the test holds this line to `shields_pinout.connections()`.
@@ -213,6 +236,35 @@ static unsigned long toneStartedAt = 0;
 static unsigned toneHeld = 0;  // 1..TONE_SLOTS while TONES_HOLD
 static unsigned speaking = 0;  // 1..TONE_SLOTS while `t` sounds a slot
 static unsigned long speakingAt = 0;
+
+// `n`: the pattern sounding, written before the timer starts and only read
+// by its interrupt.
+static IntervalTimer patternTimer;
+static unsigned patterning = 0;  // 1..TONE_SLOTS while `n` sings a slot
+static uint8_t patternPin = 0;
+static char patternBits[PATTERN_MAX_BITS + 1];
+static unsigned patternLength = 0;
+static volatile unsigned long patternStartedAt = 0;
+static volatile bool patternHigh = false;
+
+// Half a period of the pattern's pitch: the square's next edge, if the bit
+// now is a 1; held low through a 0 and through the silence.
+static void patternTick() {
+  unsigned long into = (millis() - patternStartedAt) % PATTERN_CYCLE_MS;
+  unsigned bit = into / PATTERN_BIT_MS;
+  bool sounding = bit < patternLength && patternBits[bit] == '1';
+  patternHigh = sounding ? !patternHigh : false;
+  digitalWriteFast(patternPin, patternHigh ? HIGH : LOW);
+}
+
+static void stopPattern() {
+  if (patterning != 0) {
+    patternTimer.end();
+    digitalWrite(patternPin, LOW);
+    patternHigh = false;
+    patterning = 0;
+  }
+}
 
 static Adafruit_NeoPixel strips[PIXEL_BODIES] = {
   Adafruit_NeoPixel(PIXEL_COUNTS[0], PIXEL_PINS[0], NEO_GRBW + NEO_KHZ800),
@@ -395,6 +447,12 @@ static void reportStatus() {
   } else {
     Serial.print("off");
   }
+  Serial.print(" pattern=");
+  if (patterning != 0) {
+    Serial.print(patterning);
+  } else {
+    Serial.print("off");
+  }
   Serial.print(" pixels=");
   if (femalesLit) {
     Serial.println("females");
@@ -421,15 +479,15 @@ static void reportSensors() {
   Serial.println();
 }
 
-// `m <n>`: one capture of body n's microphone, paced by micros().
-static void reportMicrophone(unsigned body) {
+// `m <n> [count]`: one capture of body n's microphone, paced by micros().
+static void reportMicrophone(unsigned body, unsigned count) {
   static uint16_t samples[MIC_SAMPLES];
   const uint8_t pin = MIC_PINS[body - 1];
   const uint32_t period = 1000000UL / MIC_RATE_HZ;
   uint32_t next = micros();
   uint32_t first = next;
   uint32_t last = next;
-  for (unsigned i = 0; i < MIC_SAMPLES; i++) {
+  for (unsigned i = 0; i < count; i++) {
     while ((int32_t)(micros() - next) < 0) {
     }
     if (i == 0) {
@@ -442,23 +500,50 @@ static void reportMicrophone(unsigned body) {
   Serial.print("mic ");
   Serial.print(body);
   Serial.print(' ');
-  Serial.print(MIC_SAMPLES);
+  Serial.print(count);
   Serial.print(' ');
   Serial.print(last - first);
-  for (unsigned i = 0; i < MIC_SAMPLES; i++) {
+  for (unsigned i = 0; i < count; i++) {
     Serial.print(' ');
     Serial.print(samples[i]);
   }
   Serial.println();
 }
 
-// Whatever `t` is sounding, silenced; its pin back to the tone LEDs.
+// Whatever `t` or `n` is sounding, silenced; its pin back to the tone LEDs.
 static void stopSpeaking() {
+  stopPattern();
   if (speaking != 0) {
     noTone(TONE_PINS[speaking - 1]);
     digitalWrite(TONE_PINS[speaking - 1], LOW);
     speaking = 0;
   }
+}
+
+// `n <slot> <hz> <bits>`, from <hz>: sing it, or false (nothing changed) if
+// the pitch or the bits are not ones it takes.
+static bool startPattern(unsigned slot, const char *args) {
+  int hz = atoi(args);
+  const char *bits = strchr(args, ' ');
+  if (hz < SWEEP_MIN_HZ || hz > SWEEP_MAX_HZ || bits == NULL) {
+    return false;
+  }
+  bits++;
+  size_t length = strlen(bits);
+  if (length < 1 || length > PATTERN_MAX_BITS || strspn(bits, "01") != length) {
+    return false;
+  }
+  stopSpeaking();
+  toneMode = TONES_OFF;
+  memcpy(patternBits, bits, length + 1);
+  patternLength = length;
+  patternPin = TONE_PINS[slot - 1];
+  patternHigh = false;
+  digitalWrite(patternPin, LOW);
+  patterning = slot;
+  patternStartedAt = millis();
+  patternTimer.begin(patternTick, 500000.0f / hz);
+  return true;
 }
 
 static void handle(const char *command) {
@@ -498,6 +583,17 @@ static void handle(const char *command) {
     Serial.print(speaking);
     Serial.print(' ');
     Serial.println(hz);
+  } else if (command[0] == 'n' && command[1] == ' ' && command[2] == '0' &&
+             command[3] == '\0') {
+    stopSpeaking();
+    Serial.println("pattern off");
+  } else if (command[0] == 'n' && command[1] == ' ' && command[2] >= '1' &&
+             command[2] <= '0' + (char)TONE_SLOTS && command[3] == ' ' &&
+             startPattern(command[2] - '0', command + 4)) {
+    Serial.print("pattern ");
+    Serial.print(patterning);
+    Serial.print(' ');
+    Serial.println(command + 4);
   } else if (command[0] == 'l' && command[1] == '\0') {
     stopSpeaking();
     toneMode = TONES_CHASE;
@@ -578,9 +674,13 @@ static void handle(const char *command) {
     reportSensors();
   } else if (command[0] == 'm' && command[1] == ' ' && command[2] >= '1' &&
              command[2] <= '0' + (char)MIC_BODIES && command[3] == '\0') {
-    reportMicrophone(command[2] - '0');
+    reportMicrophone(command[2] - '0', MIC_SAMPLES);
+  } else if (command[0] == 'm' && command[1] == ' ' && command[2] >= '1' &&
+             command[2] <= '0' + (char)MIC_BODIES && command[3] == ' ' &&
+             atoi(command + 4) >= 2 && atoi(command + 4) <= MIC_SAMPLES) {
+    reportMicrophone(command[2] - '0', atoi(command + 4));
   } else {
-    Serial.println("error commands: ? | e <text> | b | l [0-5] | t [0-5] [hz] | m [1-5] | p [0-5|f|m] [k] | p a <f> <m> | d [1-5] | s");
+    Serial.println("error commands: ? | e <text> | b | l [0-5] | t [0-5] [hz] | n [0-5] [hz] [bits] | m [1-5] [count] | p [0-5|f|m] [k] | p a <f> <m> | d [1-5] | s");
   }
 }
 
@@ -632,8 +732,8 @@ static unsigned toneLedsLit() {
 static void driveToneLeds() {
   unsigned lit = toneLedsLit();
   for (unsigned i = 0; i < TONE_SLOTS; i++) {
-    if (speaking == i + 1) {
-      continue;  // tone() has this pin
+    if (speaking == i + 1 || patterning == i + 1) {
+      continue;  // tone() or the pattern's timer has this pin
     }
     digitalWrite(TONE_PINS[i], (lit >> i) & 1 ? HIGH : LOW);
   }
@@ -644,6 +744,9 @@ void loop() {
   driveLed();
   if (speaking != 0 && millis() - speakingAt >= SPEAKER_MS) {
     stopSpeaking();
+  }
+  if (patterning != 0 && millis() - patternStartedAt >= PATTERN_HOLD_MS) {
+    stopPattern();
   }
   driveToneLeds();
   if (dataHeld != 0 && millis() - dataHeldAt >= DATA_HOLD_MS) {

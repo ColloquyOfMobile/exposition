@@ -26,6 +26,7 @@ from .test_males_together import TestMalesTogether
 from .test_bar_origin import TestBarOrigin
 from .test_male_voices import TestMaleVoices
 from .test_male_speakers import TestMaleSpeakers
+from .test_sound_patterns import TestSoundPatterns
 from .installation_sol2 import InstallationSol2
 
 from .group import TestGroup
@@ -162,6 +163,9 @@ class Tests(Base):
         # The same pair, each male's speaker swept through the band on her
         # microphone, one graph per speaker. A sol2 step.
         self.test_male_speakers = TestMaleSpeakers(owner=manual, teensy=self.test_teensy)
+        # The same pair, male1 singing his patterns and female2 lit when
+        # her microphone reads one. A sol2 step.
+        self.test_sound_patterns = TestSoundPatterns(owner=manual, teensy=self.test_teensy)
         # Not a thread: a guide through putting PCB solution 2 in, its
         # record shared through git. See installation_sol2/.
         self.installation_sol2 = InstallationSol2(owner=manual)
@@ -202,6 +206,7 @@ class Tests(Base):
                 self.test_bar_origin,
                 self.test_male_voices,
                 self.test_male_speakers,
+                self.test_sound_patterns,
                 self.installation_sol2,
             ),
             # Nothing bench-only here, and `test audio at 12v` is why it

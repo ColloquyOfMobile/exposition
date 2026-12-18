@@ -6,7 +6,7 @@ from colloquy.light_pattern_timing import BIT_DURATION, BITS, CYCLE_DURATION
 from threading import Lock
 from collections import deque
 from time import time
-from bisect import bisect_left
+from colloquy.pattern_matching import match
 from colloquy.ui import leaves
 
 
@@ -129,69 +129,16 @@ class ReadPattern(BaseThread):
         print(f"Set down {self=}")
 
     def _try_match(self):
-        """
-        Try different start-time offsets (rather than sample-count offsets,
-        which drift out of sync with real bit boundaries once the loop
-        can't sustain `sample_rate` exactly), bin each candidate's samples
-        by majority vote per step, then compare to every LIGHT_PATTERNS
-        entry and rotation. Return (male, drive) on success.
-        """
-        buf = list(self.sample_buffer)
-        if not buf:
-            return None
-
-        timestamps = [t for t, _bit in buf]
-        bits = [bit for _t, bit in buf]
-        t_end = timestamps[-1]
-        needed_duration = self.step_duration * self.steps
-        sub_step = self.step_duration / self.offset_substeps
-
-        # For each start-time offset inside one step (handles unknown alignment)
-        for offset_index in range(self.offset_substeps):
-            t0 = t_end - needed_duration - offset_index * sub_step
-
-            candidate = []
-            for i in range(self.steps):
-                bin_start = t0 + i * self.step_duration
-                bin_end = bin_start + self.step_duration
-                lo = bisect_left(timestamps, bin_start)
-                hi = bisect_left(timestamps, bin_end)
-                if hi <= lo:
-                    candidate = None
-                    break
-                bin_bits = bits[lo:hi]
-                avg = sum(bin_bits) / len(bin_bits)
-                candidate.append(1 if avg > 0.5 else 0)
-
-            if candidate is None:
-                continue
-
-            # compare candidate to every pattern a male can actually send,
-            # and all rotations. The gap between bursts is what really
-            # settles the phase - a window that straddles the silence reads
-            # dark where the pattern says lit and fails - but she can still
-            # start sampling mid-burst, and the patterns carry no start
-            # marker of their own (all eight open on the same 1,1,0,0), so
-            # every rotation is still worth testing. TJ covers the same
-            # ground one alignment per tick through his circular buffer.
-            for male, patterns in self.colloquy.readable_light_patterns.items():
-                for drive, ref in patterns.items():
-                    ref_list = list(ref)
-                    # test every circular rotation of reference (pattern is periodic)
-                    for rot in range(self.steps):
-                        if rot == 0:
-                            rotated = ref_list
-                        else:
-                            rotated = ref_list[-rot:] + ref_list[:-rot]
-
-                        mismatches = sum(
-                            1 for a, b in zip(candidate, rotated) if a != b
-                        )
-
-                        if mismatches <= self.max_mismatches:
-                            return (male, drive)
-
-        return None
+        """The (male, drive) the buffer holds, or None: `pattern_matching.
+        match`, the rule `test sound patterns` reads sound by too."""
+        return match(
+            list(self.sample_buffer),
+            self.colloquy.readable_light_patterns,
+            step_duration=self.step_duration,
+            steps=self.steps,
+            offset_substeps=self.offset_substeps,
+            max_mismatches=self.max_mismatches,
+        )
 
     @property
     def snapshot_children(self):
