@@ -62,7 +62,7 @@ from . import checks, first_run, sketch
 from ..results_branch import ResultsBranch
 from .microphone_recording import MICROPHONE_BODIES, VOICES_ON_MICROPHONES, MicrophoneRecording, guide_links
 from .sensor_recording import SensorRecording
-from .frequency_sweep import SWEEP_MALES, FrequencySweep
+from .frequency_sweep import PITCH_SETS, SWEEP_MALES, THIRD_OCTAVES, FrequencySweep
 from .frequency_sweep import guide_links as sweep_links
 
 # USB serial ignores the rate, but pyserial wants one.
@@ -222,8 +222,10 @@ class TestTeensy(BaseThread):
             self[microphone.name] = microphone
         # Each male's speaker swept on female2's microphone (`test male
         # speakers` lights them and draws the two side by side).
+        # One per set of pitches (`frequency_sweep.PITCH_SETS`).
         self._sweeps = [
-            FrequencySweep(owner=self, male=male, results_branch=self._results_branch)
+            FrequencySweep(owner=self, male=male, results_branch=self._results_branch, pitches=pitches)
+            for pitches in PITCH_SETS
             for male in SWEEP_MALES
         ]
         for sweep in self._sweeps:
@@ -442,9 +444,10 @@ class TestTeensy(BaseThread):
         """Where this test's runs are kept in git (`test-results`)."""
         return self._results_branch
 
-    def sweep_of(self, male):
-        """The `FrequencySweep` of one male's speaker."""
-        return next(sweep for sweep in self._sweeps if sweep.male == male)
+    def sweep_of(self, male, pitches=THIRD_OCTAVES):
+        """The `FrequencySweep` of one male's speaker over one set of
+        pitches."""
+        return next(sweep for sweep in self._sweeps if sweep.male == male and sweep.pitches == pitches)
 
     def _busy_recorder(self, asker=None):
         """A recorder holding the lead, other than `asker`, as a Reason."""
@@ -1035,7 +1038,7 @@ class TestTeensy(BaseThread):
             f"add the last run of {body}'s microphone to git",
         )),
         *(link for voice, body in VOICES_ON_MICROPHONES for link in guide_links(body, voice)),
-        *(link for male in SWEEP_MALES for link in sweep_links(male)),
+        *(link for pitches in PITCH_SETS for male in SWEEP_MALES for link in sweep_links(male, pitches)),
     )
 
     def _microphone_links(self):
@@ -1139,7 +1142,7 @@ class TestTeensy(BaseThread):
             if sweep.is_started or sweep.has_run:
                 for label, text in sweep.readings():
                     if label not in ("board", "what it does"):
-                        found.append((f"sweep of {sweep.what}: {label}", text))
+                        found.append((f"{sweep.label}: {label}", text))
         if self._ran_at is not None:
             found.append(("last run", self._ran_at.strftime("%Y-%m-%d %H:%M:%S")))
         for check in self._checks:

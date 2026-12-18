@@ -35,11 +35,18 @@ sweep is a curve, and each capture is measured where it is taken.
 
 **The graph**: the median level with the tone and in silence at each
 pitch, in dB re 1 mV, x the log of the pitch, each voice's pitch marked.
+
+**Two sets of pitches** (`PITCH_SETS`), each a sweep of its own per male
+with its own presses and files: `THIRD_OCTAVES` above, and `FIVE_PITCHES`
+(510, 880, 1590, 2860, 5340 Hz, the user's list for the sol2 step after
+the first sweep, 2026-12-18), whose runs sit in a `five pitches` folder
+under the first's so neither lists the other's.
 """
 import math
 from datetime import datetime
 from pathlib import Path
 from statistics import median
+from typing import NamedTuple
 
 import serial
 
@@ -65,6 +72,21 @@ SWEEP_HZ = (
     100, 130, 160, 200, 250, 320, 400, 500, 630, 800, 1000,
     1250, 1600, 2000, 2500, 3150, 4000, 5000, 6250, 8000,
 )
+
+
+class Pitches(NamedTuple):
+    """One set of pitches a male is swept through."""
+    # Before "sweep" in every press and label: "" or "five-pitch ".
+    prefix: str
+    hz: tuple
+    # Under RESULTS_FOLDER (and FOLDER_NAME on git); "" for the folder
+    # itself.
+    folder: str
+
+
+THIRD_OCTAVES = Pitches("", SWEEP_HZ, "")
+FIVE_PITCHES = Pitches("five-pitch ", (510, 880, 1590, 2860, 5340), "five pitches")
+PITCH_SETS = (THIRD_OCTAVES, FIVE_PITCHES)
 # A pitch's first captures wait this long: the speaker starts, the
 # MAX9814's gain control settles.
 ON_SETTLE = 0.3
@@ -85,13 +107,23 @@ def what(male):
     return f"{male}'s speaker on {FEMALE}'s microphone"
 
 
-def guide_links(male):
+def guide_links(male, pitches=THIRD_OCTAVES):
     """A sweep's presses as a guide's step names them: start, stop, add."""
+    sweep = f"{pitches.prefix}sweep"
     return (
-        f"start the sweep of {what(male)}",
-        f"stop the sweep of {what(male)}",
-        f"add the last sweep of {what(male)} to git",
+        f"start the {sweep} of {what(male)}",
+        f"stop the {sweep} of {what(male)}",
+        f"add the last {sweep} of {what(male)} to git",
     )
+
+
+def folder_of(pitches):
+    """Where a set's runs are kept on this machine."""
+    return RESULTS_FOLDER / pitches.folder if pitches.folder else RESULTS_FOLDER
+
+
+def git_folder_of(pitches):
+    return f"{FOLDER_NAME}/{pitches.folder}" if pitches.folder else FOLDER_NAME
 
 
 def run_suffix(male):
@@ -110,11 +142,11 @@ def male_of(stem):
     return None
 
 
-def header_lines(started, male, port, status_line):
+def header_lines(started, male, port, status_line, hz=SWEEP_HZ):
     return [
         f"# frequency sweep, {male}'s speaker on {FEMALE}'s microphone, "
         f"started {started:%Y-%m-%d %H:%M:%S}",
-        f"# {len(SWEEP_HZ)} pitches {SWEEP_HZ[0]}-{SWEEP_HZ[-1]} Hz; each {ON_CAPTURES} captures "
+        f"# {len(hz)} pitches {', '.join(map(str, hz))} Hz; each {ON_CAPTURES} captures "
         f"with the tone, {OFF_CAPTURES} without; {FEMALE}'s microphone raw (no analyser, no filter)",
         f"# port {port}, board said: {status_line}",
         "# level mV: amplitude at the row's pitch at the Teensy pin; rms mV: the whole capture",
@@ -217,18 +249,19 @@ def graph(owner, rows, title):
 # --- the run -----------------------------------------------------------------
 
 class FrequencySweep(BaseThread):
-    """`start`: every pitch of SWEEP_HZ on one male's slot, heard on
-    female2's microphone; `add the last sweep to git` keeps it."""
+    """`start`: every pitch of one set (`Pitches`) on one male's slot,
+    heard on female2's microphone; `add the last sweep to git` keeps it."""
 
     scenario_names = ("frequency-sweep",)
 
-    def __init__(self, owner, male, results_branch):
+    def __init__(self, owner, male, results_branch, pitches=THIRD_OCTAVES):
         super().__init__(owner=owner)
         self._male = male
+        self._pitches = pitches
         self._voice_number = BODIES.index(male) + 1
         self._number = BODIES.index(FEMALE) + 1
         self._branch = results_branch
-        self._runs = SweepRuns(owner=self, male=male)
+        self._runs = SweepRuns(owner=self, male=male, pitches=pitches)
         self[self._runs.name] = self._runs
         self[self.add_link] = self.add_the_last_sweep_to_git
         # How a pause is waited out; a test swaps in its own clock.
@@ -247,24 +280,33 @@ class FrequencySweep(BaseThread):
         return self._male
 
     @property
+    def pitches(self):
+        return self._pitches
+
+    @property
     def what(self):
         return what(self._male)
 
     @property
+    def label(self):
+        """How `test teensy`'s readings name this sweep."""
+        return f"{self._pitches.prefix}sweep of {self.what}"
+
+    @property
     def name(self):
-        return f"sweep {self.what}"
+        return f"{self._pitches.prefix}sweep {self.what}"
 
     @property
     def start_link(self):
-        return guide_links(self._male)[0]
+        return guide_links(self._male, self._pitches)[0]
 
     @property
     def stop_link(self):
-        return guide_links(self._male)[1]
+        return guide_links(self._male, self._pitches)[1]
 
     @property
     def guide_add_link(self):
-        return guide_links(self._male)[2]
+        return guide_links(self._male, self._pitches)[2]
 
     @property
     def add_link(self):
@@ -316,10 +358,11 @@ class FrequencySweep(BaseThread):
             )
             return
         started = datetime.now()
-        RESULTS_FOLDER.mkdir(parents=True, exist_ok=True)
-        self._path = RESULTS_FOLDER / run_file_name(started, self._male)
+        folder = folder_of(self._pitches)
+        folder.mkdir(parents=True, exist_ok=True)
+        self._path = folder / run_file_name(started, self._male)
         self._file = self._path.open("w", encoding="utf-8", newline="\n")
-        for line in header_lines(started, self._male, self.teensy.com_port.chosen, status_line):
+        for line in header_lines(started, self._male, self.teensy.com_port.chosen, status_line, self._pitches.hz):
             self._file.write(line + "\n")
         self._started = self._clock()
 
@@ -332,10 +375,11 @@ class FrequencySweep(BaseThread):
         if self._file is None:
             self.stop()
             return
-        if self._index >= len(SWEEP_HZ):
-            self._finish(f"swept {len(SWEEP_HZ)} pitches in {self._elapsed():.0f} s")
+        hz_list = self._pitches.hz
+        if self._index >= len(hz_list):
+            self._finish(f"swept {len(hz_list)} pitches in {self._elapsed():.0f} s")
             return
-        hz = SWEEP_HZ[self._index]
+        hz = hz_list[self._index]
         try:
             said = self.teensy._ask(self._handler, f"t {self._voice_number} {hz}")
             if not said.startswith(f"tone {self._voice_number} {hz}"):
@@ -394,7 +438,7 @@ class FrequencySweep(BaseThread):
             self._handler.close()
         self._handler = None
         if self._outcome is None and self._path is not None:
-            self._outcome = f"stopped after {self._index} of {len(SWEEP_HZ)} pitches"
+            self._outcome = f"stopped after {self._index} of {len(self._pitches.hz)} pitches"
 
     # --- keeping a run ---------------------------------------------------
 
@@ -408,11 +452,16 @@ class FrequencySweep(BaseThread):
             return runs[self._path.stem]
         return next(iter(runs.values()), None)
 
+    def seconds(self):
+        """About how long a sweep takes: each pitch's settles, and its
+        captures at about 0.15 s each."""
+        return len(self._pitches.hz) * (ON_SETTLE + OFF_SETTLE + 0.15 * (ON_CAPTURES + OFF_CAPTURES))
+
     def add_the_last_sweep_to_git(self, request=None):
         if self.is_started:
             raise Refused(Reason(
                 "still sweeping - wait for the sweep to end",
-                (Step("It stops by itself after the last pitch, in about half a minute."),),
+                (Step(f"It stops by itself after the last pitch, in about {self.seconds():.0f} s."),),
             ))
         run = self.last_run()
         if run is None:
@@ -420,7 +469,7 @@ class FrequencySweep(BaseThread):
                 f"no sweep of {self.what} on this machine yet",
                 (Step("Press 'start' first."),),
             ))
-        return self._branch.add(run.files_for_git(), f"{FOLDER_NAME} {run.name}")
+        return self._branch.add(run.files_for_git(), f"{git_folder_of(self._pitches)} {run.name}")
 
     # --- the page --------------------------------------------------------
 
@@ -435,13 +484,13 @@ class FrequencySweep(BaseThread):
         found = [
             ("board", f"the Teensy on {self.teensy.com_port.chosen or 'no port chosen'}"),
             ("what it does", (
-                f"{len(SWEEP_HZ)} pitches from {SWEEP_HZ[0]} to {SWEEP_HZ[-1]} Hz on {self._male}'s "
+                f"{len(self._pitches.hz)} pitches ({', '.join(map(str, self._pitches.hz))} Hz) on {self._male}'s "
                 f"slot, each heard {ON_CAPTURES} times on {FEMALE}'s microphone with the tone and "
                 f"{OFF_CAPTURES} without"
             )),
         ]
         if self.is_started and self._started is not None:
-            found.append(("sweeping", f"pitch {self._index + 1} of {len(SWEEP_HZ)}, {self._elapsed():.0f} s"))
+            found.append(("sweeping", f"pitch {self._index + 1} of {len(self._pitches.hz)}, {self._elapsed():.0f} s"))
             if self._latest is not None:
                 hz, state, level = self._latest
                 found.append(("now", f"{hz} Hz, tone {state}: {level:.1f} mV"))
@@ -469,9 +518,10 @@ class FrequencySweep(BaseThread):
 class SweepRuns(Base):
     """Every sweep of one male, newest first, rescanned on every request."""
 
-    def __init__(self, owner, male):
+    def __init__(self, owner, male, pitches=THIRD_OCTAVES):
         super().__init__(owner=owner)
         self._male = male
+        self._pitches = pitches
         self._children = {}
 
     @property
@@ -480,14 +530,15 @@ class SweepRuns(Base):
 
     @property
     def snapshot_children(self):
-        if not RESULTS_FOLDER.is_dir():
+        folder = folder_of(self._pitches)
+        if not folder.is_dir():
             return {}
         found = {}
-        for csv_path in sorted(RESULTS_FOLDER.glob(f"*{run_suffix(self._male)}.csv"), reverse=True):
+        for csv_path in sorted(folder.glob(f"*{run_suffix(self._male)}.csv"), reverse=True):
             key = csv_path.stem
             if male_of(key) != self._male:
                 continue
-            found[key] = self._children.get(key) or SweepRun(owner=self, csv_path=csv_path)
+            found[key] = self._children.get(key) or SweepRun(owner=self, csv_path=csv_path, pitches=self._pitches)
         self._children = found
         return dict(found)
 
@@ -501,9 +552,10 @@ class SweepRuns(Base):
 class SweepRun(Base):
     """One sweep: its verdict, its graph, its download."""
 
-    def __init__(self, owner, csv_path):
+    def __init__(self, owner, csv_path, pitches=THIRD_OCTAVES):
         super().__init__(owner=owner)
         self._csv_path = Path(csv_path)
+        self._pitches = pitches
         self._read_size = None
         self._rows = []
         self._graph = None
@@ -554,7 +606,7 @@ class SweepRun(Base):
             return None
 
     def files_for_git(self):
-        return {f"{FOLDER_NAME}/{self._csv_path.name}": self._csv_path.read_text(encoding="utf-8")}
+        return {f"{git_folder_of(self._pitches)}/{self._csv_path.name}": self._csv_path.read_text(encoding="utf-8")}
 
     @property
     def snapshot_children(self):

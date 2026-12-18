@@ -1332,6 +1332,62 @@ def _male_speakers_swept():
         "is not heard at all. **Afterwards**, torque back on (`torque "
         f"enabled` to 1 under {u2d2}).",
         tool=tool,
+        presses=_male_speaker_presses(""),
+    )
+
+
+def _male_speaker_presses(prefix):
+    """`test male speakers`' lights, which speaker is whose, and one set
+    of sweeps (`prefix` as in `frequency_sweep.Pitches`)."""
+    what = "speaker on female2's microphone"
+    return (
+        "light male1", "light male2", "lights off",
+        "male1 has the big open speaker", "male2 has the big open speaker",
+        *(press for male in ("male1", "male2") for press in (
+            f"start the {prefix}sweep of {male}'s {what}",
+            f"stop the {prefix}sweep of {male}'s {what}",
+            f"add the last {prefix}sweep of {male}'s {what} to git",
+        )),
+    )
+
+
+def _male_speakers_at_five_pitches():
+    """2026-12-18: 'sweep each male's speaker on female2's microphone'
+    again, over the user's five pitches (`frequency_sweep.FIVE_PITCHES`)
+    in place of the twenty third-octaves."""
+    tool = "test male speakers"
+    u2d2 = page("drivers/u2d2", "drivers > u2d2")
+    return Step(
+        "sweep each male's speaker at five pitches on female2's microphone",
+        "the microphones",
+        "The step before, again, over **five pitches**: **510, 880, 1590, "
+        "2860 and 5340 Hz**, lowest first, female2's microphone captured at "
+        "each with him singing and silent. Out comes one graph per speaker, "
+        "the **big open** one and the **small enclosed** one, as before.\n\n"
+        f"**1. As before.** Her microphone where it stays, the jumpers on "
+        f"`JV4` (male1) and `JV5` (male2), torque off on the bar, female2 "
+        f"and both males (`torque enabled` to 0 under {u2d2}), servo supply "
+        f"on. On {TEST_TEENSY}, `firmware` **13 or later**. Which speaker "
+        f"is whose was said at the step before; if not, press `{tool}: "
+        f"male1 has the big open speaker` or `{tool}: male2 has the big "
+        "open speaker`.\n\n"
+        f"**2. Male1.** `{tool}: light male1`, turn him in front of female2 "
+        "by hand, his speaker facing her microphone, then `start the "
+        "five-pitch sweep of male1's speaker on female2's microphone`: "
+        "about ten seconds. Keep it with `add the last five-pitch sweep of "
+        "male1's speaker on female2's microphone to git`.\n\n"
+        f"**3. Male2, the same.** `{tool}: light male2`, turn him in front "
+        "of her, `start the five-pitch sweep of male2's speaker on "
+        "female2's microphone`, and keep it with `add the last five-pitch "
+        "sweep of male2's speaker on female2's microphone to git`.\n\n"
+        "The two graphs appear below, read as at the step before: a pitch "
+        "is heard where the two lines stand apart (8x, about 18 dB). Keep "
+        "the holder and the male where they are during a sweep. Write in "
+        "the note, for each speaker, the level at each of the five "
+        "pitches and which are not heard. **Afterwards**, torque back on "
+        f"(`torque enabled` to 1 under {u2d2}).",
+        tool=tool,
+        presses=_male_speaker_presses("five-pitch "),
     )
 
 
@@ -1687,6 +1743,7 @@ STEPS = (
     ),
     _males_on_female2(),
     _male_speakers_swept(),
+    _male_speakers_at_five_pitches(),
     # 2026-12-16: the cause of female1's flat 0.87 V, found after the
     # bench step heard her holder straight on J5.
     Step(

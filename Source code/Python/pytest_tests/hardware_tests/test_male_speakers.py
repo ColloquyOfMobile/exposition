@@ -13,7 +13,7 @@ from colloquy.drivers.audio import VOICES
 from colloquy.refusal import Refused
 from colloquy.tests.installation_sol2 import TOOL_PRESSES, steps
 from colloquy.tests.test_male_speakers import (
-    SAY_PRESSES, SWEEP_PRESSES, say_link, speaker_title, speakers,
+    ALL_SWEEP_PRESSES, FIVE_PITCH_PRESSES, SAY_PRESSES, SWEEP_PRESSES, say_link, speaker_title, speakers,
 )
 from colloquy.tests.test_male_speakers import (
     TestMaleSpeakers as MaleSpeakers,
@@ -28,6 +28,7 @@ from test_microphone_recording import Clock, capture_line, sine
 from test_teensy import built_node
 
 STEP = "sweep each male's speaker on female2's microphone"
+FIVE_STEP = "sweep each male's speaker at five pitches on female2's microphone"
 
 
 # --- the sketch ----------------------------------------------------------------
@@ -49,6 +50,15 @@ def test_the_sweep_holds_every_voice_on_the_captures_bins():
         assert hz % width == 0
     for voice in VOICES.values():
         assert voice["hz"] in sweep.SWEEP_HZ
+
+
+def test_the_five_pitches_are_on_the_bins_and_in_the_sketch_s_range():
+    width = sketch.mic_rate_hz() / sketch.mic_samples()
+    low, high = sketch.sweep_hz_range()
+    assert sweep.FIVE_PITCHES.hz == (510, 880, 1590, 2860, 5340)
+    for hz in sweep.FIVE_PITCHES.hz:
+        assert hz % width == 0 and low <= hz <= high
+    assert [pitches.prefix for pitches in sweep.PITCH_SETS] == ["", "five-pitch "]
 
 
 # --- the arithmetic ------------------------------------------------------------
@@ -128,13 +138,13 @@ class SweepLead:
         self.closed = True
 
 
-def sweep_with(monkeypatch, tmp_path, lead, clock):
+def sweep_with(monkeypatch, tmp_path, lead, clock, pitches=sweep.THIRD_OCTAVES):
     node, _ = built_node(monkeypatch)
     monkeypatch.setattr(sensor_recording, "TEST_RESULTS", tmp_path)
     monkeypatch.setattr(sweep, "RESULTS_FOLDER", tmp_path / sweep.FOLDER_NAME)
     monkeypatch.setattr(node, "recording_refusal", lambda asker=None: None)
     monkeypatch.setattr(node, "_open", lambda: lead)
-    recorder = node.sweep_of("male1")
+    recorder = node.sweep_of("male1", pitches)
     monkeypatch.setattr(recorder, "_clock", clock)
 
     def wait(seconds):
@@ -177,6 +187,27 @@ def test_a_sweep_sounds_every_pitch_and_hears_each(tmp_path, monkeypatch):
     assert recorder.last_run().picture("big open speaker (male1)").startswith("<svg")
 
 
+def test_a_five_pitch_sweep_keeps_to_its_own_pitches_and_folder(tmp_path, monkeypatch):
+    clock = Clock()
+    lead = SweepLead(clock)
+    node, recorder = sweep_with(monkeypatch, tmp_path, lead, clock, sweep.FIVE_PITCHES)
+
+    run(recorder)
+
+    sounded = [sent for sent in lead.sent if sent.startswith("t 4 ")]
+    assert sounded == ["t 4 510", "t 4 880", "t 4 1590", "t 4 2860", "t 4 5340"]
+    assert recorder._outcome.startswith("swept 5 pitches")
+    files = list((tmp_path / sweep.FOLDER_NAME / "five pitches").glob("*.csv"))
+    assert len(files) == 1 and "510, 880, 1590, 2860, 5340 Hz" in files[0].read_text(encoding="utf-8")
+    assert "5 of 5 pitches heard, 510 to 5340 Hz" in dict(recorder.readings())["verdict"]
+    assert list(recorder.last_run().files_for_git()) == [f"frequency sweep/five pitches/{files[0].name}"]
+    assert recorder.last_run().picture("big open speaker (male1), five pitches").startswith("<svg")
+    # The third-octave sweep of the same male lists none of these.
+    assert node.sweep_of("male1").last_run() is None
+    assert recorder.name == "five-pitch sweep male1's speaker on female2's microphone"
+    assert recorder.start_link == FIVE_PITCH_PRESSES[0]
+
+
 def test_an_older_board_is_refused_before_a_sound(tmp_path, monkeypatch):
     clock = Clock()
     lead = SweepLead(clock, firmware=12)
@@ -192,7 +223,9 @@ def test_the_sweeps_share_the_lead_with_the_recorders(monkeypatch):
     node, _ = built_node(monkeypatch)
     for male in ("male1", "male2"):
         assert node.sweep_of(male) in node._recorders
-    assert set(SWEEP_PRESSES) <= set(Teensy.GUIDE_PRESSES)
+        assert node.sweep_of(male, sweep.FIVE_PITCHES) in node._recorders
+    assert set(ALL_SWEEP_PRESSES) <= set(Teensy.GUIDE_PRESSES)
+    assert set(FIVE_PITCH_PRESSES[::3]) <= set(node.offered_presses())
     assert set(SWEEP_PRESSES[::3] + SWEEP_PRESSES[2::3]) <= set(node.offered_presses())
     monkeypatch.setattr(type(node.sweep_of("male2")), "is_started", property(lambda self: True))
     assert node.offered_presses() == ("stop the sweep of male1's speaker on female2's microphone",)
@@ -250,10 +283,10 @@ class FakeTeensy:
         self.pressed.append(name)
         return "started"
 
-    def sweep_of(self, male):
+    def sweep_of(self, male, pitches=sweep.THIRD_OCTAVES):
         class Sweep:
             def last_run(inner):
-                return self.runs.get(male)
+                return self.runs.get((male, pitches.prefix), self.runs.get(male) if not pitches.prefix else None)
         return Sweep()
 
 
@@ -298,6 +331,21 @@ def test_two_graphs_titled_by_speaker_the_big_one_first():
     ]
 
 
+def test_a_step_draws_only_the_sweeps_it_presses():
+    remote = speakers.dump(speakers.Said("male2", "2026-12-18T09:00:00"))
+    runs = {"male1": FakeRun(), ("male1", "five-pitch "): FakeRun(), ("male2", "five-pitch "): FakeRun()}
+    node = MaleSpeakers(owner=None, teensy=FakeTeensy(FakeBranch(remote=remote), runs=runs))
+
+    assert [label for label, _ in node.pictures(FIVE_PITCH_PRESSES)] == [
+        "big open speaker (male2), five pitches, five-pitch sweep 2026_12_18_10h_00min_00s",
+        "small enclosed speaker (male1), five pitches, five-pitch sweep 2026_12_18_10h_00min_00s",
+    ]
+    assert [label for label, _ in node.pictures(SWEEP_PRESSES)] == [
+        "small enclosed speaker (male1), sweep 2026_12_18_10h_00min_00s",
+    ]
+    assert len(node.pictures()) == 3
+
+
 def test_its_presses_and_readings():
     teensy = FakeTeensy(FakeBranch())
     node = MaleSpeakers(owner=None, teensy=teensy)
@@ -320,8 +368,25 @@ def test_the_step_follows_the_male_voices_and_carries_the_test():
     assert steps.KEYS.index(STEP) == steps.KEYS.index("hear each male on female2's microphone") + 1
     assert step.tool == "test male speakers"
     assert set(TOOL_PRESSES[step.tool]) == {
+        light_link("male1"), light_link("male2"), LIGHTS_OFF, *SAY_PRESSES, *ALL_SWEEP_PRESSES,
+    }
+    assert set(step.presses) == {
         light_link("male1"), light_link("male2"), LIGHTS_OFF, *SAY_PRESSES, *SWEEP_PRESSES,
     }
     for press in (*SAY_PRESSES, light_link("male1"), *SWEEP_PRESSES[::3], *SWEEP_PRESSES[2::3]):
         assert press in step.text
+    assert "13 or later" in step.text and "by hand" in step.text and "torque enabled" in step.text
+
+
+def test_the_five_pitch_step_follows_the_sweep_and_presses_only_its_own():
+    step = steps.STEPS[steps.KEYS.index(FIVE_STEP)]
+    assert steps.KEYS.index(FIVE_STEP) == steps.KEYS.index(STEP) + 1 == 42
+    assert step.tool == "test male speakers"
+    assert set(step.presses) == {
+        light_link("male1"), light_link("male2"), LIGHTS_OFF, *SAY_PRESSES, *FIVE_PITCH_PRESSES,
+    }
+    assert set(step.presses) <= set(TOOL_PRESSES[step.tool])
+    for press in (*SAY_PRESSES, light_link("male1"), *FIVE_PITCH_PRESSES[::3], *FIVE_PITCH_PRESSES[2::3]):
+        assert press in step.text
+    assert "510, 880, 1590, 2860 and 5340 Hz" in step.text
     assert "13 or later" in step.text and "by hand" in step.text and "torque enabled" in step.text

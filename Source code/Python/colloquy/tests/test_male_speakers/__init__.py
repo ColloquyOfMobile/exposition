@@ -20,6 +20,9 @@ hand** and nothing here turns a servo:
 - **`start the sweep of maleN's speaker on female2's microphone`** and
   the rest: `test teensy`'s sweeps (`test_teensy/frequency_sweep.py`,
   teensy_check 13).
+- **`start the five-pitch sweep of ...`** and the rest: the same over
+  `frequency_sweep.FIVE_PITCHES` (510-5340 Hz, five pitches), for the sol2
+  step after the first sweep.
 
 The two graphs - the last sweep of each male - are drawn on this page and
 on the step, titled by his speaker.
@@ -32,7 +35,7 @@ from colloquy.refusal import Reason, Refused, Step
 from colloquy.ui import leaves
 
 from ..test_male_voices import LIGHTS_OFF, MALES, TestMaleVoices, light_link
-from ..test_teensy.frequency_sweep import FEMALE, guide_links
+from ..test_teensy.frequency_sweep import FEMALE, FIVE_PITCHES, PITCH_SETS, THIRD_OCTAVES, guide_links
 from . import speakers
 
 # How long a read of the speakers' record is trusted: a render asks, and
@@ -50,8 +53,17 @@ def now():
 
 
 SAY_PRESSES = tuple(say_link(male) for male in MALES)
-# The sweeps' presses, as `test teensy` names them, in step order.
-SWEEP_PRESSES = tuple(link for male in MALES for link in guide_links(male))
+
+
+def sweep_presses(pitches):
+    """One set's sweep presses, as `test teensy` names them, in step
+    order."""
+    return tuple(link for male in MALES for link in guide_links(male, pitches))
+
+
+SWEEP_PRESSES = sweep_presses(THIRD_OCTAVES)
+FIVE_PITCH_PRESSES = sweep_presses(FIVE_PITCHES)
+ALL_SWEEP_PRESSES = tuple(link for pitches in PITCH_SETS for link in sweep_presses(pitches))
 
 
 def speaker_title(said, male):
@@ -67,7 +79,7 @@ class TestMaleSpeakers(TestMaleVoices):
     runs."""
 
     GUIDE_PRESSES = (
-        *(light_link(male) for male in MALES), LIGHTS_OFF, *SAY_PRESSES, *SWEEP_PRESSES,
+        *(light_link(male) for male in MALES), LIGHTS_OFF, *SAY_PRESSES, *ALL_SWEEP_PRESSES,
     )
 
     def __init__(self, owner, teensy):
@@ -135,14 +147,14 @@ class TestMaleSpeakers(TestMaleVoices):
             teensy = set(self._teensy.offered_presses())
         except Exception:  # noqa: BLE001 - a render must not raise
             return ()
-        sweeping = [press for press in SWEEP_PRESSES if press in teensy]
-        if any(press.startswith("stop the sweep") for press in sweeping):
+        sweeping = [press for press in ALL_SWEEP_PRESSES if press in teensy]
+        if any(press.startswith("stop the ") for press in sweeping):
             return tuple(sweeping)  # the lead is the sweep's
         lights = [light_link(male) for male in MALES] + [LIGHTS_OFF]
         return (*lights, *SAY_PRESSES, *sweeping)
 
     def press(self, name):
-        if name in SWEEP_PRESSES:
+        if name in ALL_SWEEP_PRESSES:
             return self._teensy.press(name)
         if name not in self.GUIDE_PRESSES:
             return f"refused: {name!r} is not offered to a guide"
@@ -155,28 +167,36 @@ class TestMaleSpeakers(TestMaleVoices):
             teensy = self._teensy.readings()
         except Exception as error:  # noqa: BLE001 - a render must not raise
             teensy = [("can talk", f"not read - {error}")]
-        prefixes = tuple(f"sweep of {male}'s speaker on {FEMALE}'s microphone" for male in MALES)
+        prefixes = tuple(
+            f"{pitches.prefix}sweep of {male}'s speaker on {FEMALE}'s microphone"
+            for pitches in PITCH_SETS for male in MALES
+        )
         found += [(label, text) for label, text in teensy
                   if label.startswith(prefixes) or label in ("can talk", "firmware")]
         return found
 
     def pictures(self, presses=()):
-        """The two graphs, each male's last sweep, titled by his speaker:
-        the big open one first once it is known. Never raises."""
+        """Two graphs per set of pitches the step's presses sweep (every
+        set when they name none), each male's last sweep, titled by his
+        speaker: the big open one first once it is known. Never raises."""
         said = self.said()
         males = list(MALES)
         if said is not None:
             males.sort(key=lambda male: male != said.big)
+        sets = [pitches for pitches in PITCH_SETS if set(sweep_presses(pitches)) & set(presses)]
         found = []
-        for male in males:
-            try:
-                run = self._teensy.sweep_of(male).last_run()
-                title = speaker_title(said, male)
-                picture = None if run is None else run.picture(title)
-            except Exception:  # noqa: BLE001 - a render must not raise
-                continue
-            if picture is not None:
-                found.append((f"{title}, sweep {run.name}", picture))
+        for pitches in sets or PITCH_SETS:
+            for male in males:
+                try:
+                    run = self._teensy.sweep_of(male, pitches).last_run()
+                    title = speaker_title(said, male)
+                    if pitches.folder:
+                        title += f", {pitches.folder}"
+                    picture = None if run is None else run.picture(title)
+                except Exception:  # noqa: BLE001 - a render must not raise
+                    continue
+                if picture is not None:
+                    found.append((f"{title}, {pitches.prefix}sweep {run.name}", picture))
         return found
 
     def _snapshot_if_opened(self, path):
