@@ -22,12 +22,19 @@ OFFSET_SUBSTEPS = 10
 
 
 def match(samples, patterns, step_duration=BIT_DURATION, steps=BITS,
-          offset_substeps=OFFSET_SUBSTEPS, max_mismatches=MAX_MISMATCHES):
+          offset_substeps=OFFSET_SUBSTEPS, max_mismatches=MAX_MISMATCHES, rotations=True):
     """The `(male, drive)` whose pattern the last `steps` bits of
     `samples` hold, or None.
 
     `samples`: (seconds, 0 or 1), oldest first. `patterns`: {male: {drive:
     bits}}, as `Colloquy.readable_light_patterns` gives them.
+
+    `rotations=False` compares each pattern only as sent, first bit first:
+    for a listener that waits for the silence to frame a whole burst
+    rather than one that may start mid-burst. Otherwise a burst's start
+    after the gap already reads as a rotated pattern (`test sound
+    patterns`, 2026-12-18: a ringing note's first 1s after the silence
+    read as O, 0.75 s into every burst).
 
     Tries different start-time offsets (rather than sample-count offsets,
     which drift out of sync with real bit boundaries once a loop can't keep
@@ -73,7 +80,7 @@ def match(samples, patterns, step_duration=BIT_DURATION, steps=BITS,
         for male, by_drive in patterns.items():
             for drive, ref in by_drive.items():
                 ref_list = list(ref)
-                for rot in range(steps):
+                for rot in range(steps if rotations else 1):
                     rotated = ref_list if rot == 0 else ref_list[-rot:] + ref_list[:-rot]
                     mismatches = sum(1 for a, b in zip(candidate, rotated) if a != b)
                     if mismatches <= max_mismatches:

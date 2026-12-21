@@ -19,14 +19,27 @@ the square on and off, so nothing the host does moves a bit's edge.
 **Her half is this module.** Short captures of female2's microphone (`m 2
 <LISTEN_SAMPLES>`, 25 ms each, several per bit), each measured at
 `PATTERN_HZ` (Goertzel, `microphone_recording.level_mv`), called a 1 above
-`threshold_mv`, timestamped on this machine's clock - the decoder is never
-told when a burst began. Then `pattern_matching.match`, the rule a female
-reads light by: every offset in a bit, a majority per bit, every pattern
-and rotation, one bit wrong allowed. A read pattern lights female2 (`p
-2`); a cycle that reads nothing darkens her (`p 0`).
+`bit_threshold_mv`, timestamped on this machine's clock - the decoder is
+never told when a burst began. Then `pattern_matching.match`, the rule a
+female reads light by (every offset in a bit, a majority per bit), but
+each pattern only as sent and every bit right (`ROTATIONS`,
+`MAX_MISMATCHES`). A read pattern lights female2 (`p 2`); a cycle that
+reads nothing darkens her (`p 0`).
+
+**Why not the light's rule as it is** (the first two runs, 2026-12-18
+13:19 and 13:21, on `test-results`): a note rang on for about 0.3 s above
+8x her silence (270, 80, 48, 13, 6 mV, one capture apart), so every 1
+spread into the next 0, and the start of a burst after the silence read
+as a rotated O 0.75 s in: 3 of 9 right, all O. A 1 is therefore a capture
+above **half the loudest of the last cycle** (`LOUD_FRACTION`; never under
+8x her silence), which cuts the ring on the first capture after a note,
+and the silence framing a burst is trusted to place it: no rotation, no
+bit wrong (P and O differ by two bits, so one allowed lets a window a bit
+early read the wrong one). Replayed, both runs read 18 of 18 right and
+nothing in silence, for any fraction from a quarter to two thirds.
 
 **The run** (`PLAN`): one silent cycle to measure her silence at the pitch
-(the threshold is `goertzel.HEARD_RATIO` times it), one more silent cycle
+(the floor of the threshold is `goertzel.HEARD_RATIO` times it), one more silent cycle
 in which nothing may be read, then each of the male's three drives (`O`,
 `P`, `O+P`) for `CYCLES_EACH` cycles. Every cycle is an episode with a
 verdict: right, WRONG (another pattern read), MISSED, or FALSE (read in
@@ -84,8 +97,17 @@ PLAN = (None, None, *(drive for drive in DRIVES for _ in range(CYCLES_EACH)))
 # How much of the past the decoder is shown: one pattern and one bit, as
 # `ReadPattern` keeps.
 BUFFER_SECONDS = BIT_DURATION * (BITS + 1)
+# A capture is a 1 above this fraction of the loudest capture of the last
+# cycle (and never under the floor): a note rings on in the room, and the
+# ring falls below half on the first capture after it (2026-12-18 runs).
+LOUD_FRACTION = 0.5
+# Each pattern only as sent, every bit right: the silence frames a burst.
+ROTATIONS = False
+MAX_MISMATCHES = 0
 
-COLUMNS = ("seconds", "level mV", "bit", "mean V", "clipped")
+COLUMNS = ("seconds", "level mV", "bit", "mean V", "clipped", "threshold mV")
+# The first two runs (2026-12-18) had no threshold column.
+OLD_COLUMNS = 5
 
 RIGHT = "right"
 WRONG = "WRONG"
@@ -134,9 +156,17 @@ def episode_verdict(male, sent, found):
 
 
 def threshold_mv(silent_levels):
-    """Above this a capture is a 1: `HEARD_RATIO` times her silence."""
+    """The floor of the threshold: `HEARD_RATIO` times her silence."""
     floor = median(silent_levels) if silent_levels else MIN_FLOOR_MV
     return goertzel.HEARD_RATIO * max(floor, MIN_FLOOR_MV)
+
+
+def bit_threshold_mv(floor, recent_levels):
+    """Above this a capture is a 1: `LOUD_FRACTION` of the loudest of
+    `recent_levels` (the last cycle's, this capture's included), never
+    under `floor`."""
+    loudest = max(recent_levels, default=0.0)
+    return max(floor, LOUD_FRACTION * loudest)
 
 
 def guide_links(male):
@@ -167,15 +197,16 @@ def header_lines(started, male, port, status_line):
         f"# sound patterns, {male} sings to {FEMALE}'s microphone, started {started:%Y-%m-%d %H:%M:%S}",
         f"# {PATTERN_HZ} Hz; bits {BIT_DURATION:.3f} s, every {CYCLE_DURATION:.2f} s; "
         f"plan {' '.join(drive_words(drive).replace('silence', '-') for drive in PLAN)}",
-        f"# captures of {LISTEN_SAMPLES} reads; a capture is a 1 above {goertzel.HEARD_RATIO:g}x "
-        "the first cycle's silence",
+        f"# captures of {LISTEN_SAMPLES} reads; a capture is a 1 above {LOUD_FRACTION:g} of the loudest "
+        f"of the last cycle and {goertzel.HEARD_RATIO:g}x the first cycle's silence; patterns read "
+        f"{'in any rotation' if ROTATIONS else 'as sent'} with {MAX_MISMATCHES} bits wrong",
         f"# port {port}, board said: {status_line}",
         ",".join(COLUMNS),
     ]
 
 
-def row(seconds, level, bit, mean, clips):
-    return f"{seconds:.3f},{level:.3f},{bit},{mean:.4f},{clips}"
+def row(seconds, level, bit, mean, clips, threshold):
+    return f"{seconds:.3f},{level:.3f},{bit},{mean:.4f},{clips},{threshold:.3f}"
 
 
 def mark_line(seconds, label):
@@ -198,7 +229,7 @@ class Episode(NamedTuple):
 
 
 class Run(NamedTuple):
-    rows: list       # (seconds, level mV, bit)
+    rows: list       # (seconds, level mV, bit, threshold mV or None)
     marks: list      # (seconds, label)
     episodes: list   # Episode
     threshold: float  # mV, or None before it was measured
@@ -217,8 +248,9 @@ def read(path):
                     threshold = float(cells[1])
                 elif cells[0] == "# episode" and len(cells) == 5:
                     episodes.append(Episode(int(cells[1]), cells[2], cells[3], cells[4]))
-                elif len(cells) == len(COLUMNS) and not cells[0].startswith(("#", "seconds")):
-                    rows.append((float(cells[0]), float(cells[1]), int(cells[2])))
+                elif len(cells) in (OLD_COLUMNS, len(COLUMNS)) and not cells[0].startswith(("#", "seconds")):
+                    at = float(cells[5]) if len(cells) == len(COLUMNS) else None
+                    rows.append((float(cells[0]), float(cells[1]), int(cells[2]), at))
             except ValueError:
                 continue
     return Run(rows, marks, episodes, threshold)
@@ -248,11 +280,63 @@ def graph(owner, run, title):
     readings marked. None for fewer than two captures."""
     if len(run.rows) < 2:
         return None
-    series = [(f"level at {PATTERN_HZ} Hz (dB re 1 mV)", [(s, decibels(level)) for s, level, _ in run.rows])]
-    if run.threshold is not None:
+    series = [(f"level at {PATTERN_HZ} Hz (dB re 1 mV)", [(s, decibels(level)) for s, level, _, _ in run.rows])]
+    moving = [(s, decibels(at)) for s, _, _, at in run.rows if at is not None]
+    if len(moving) >= 2:
+        series.append(("threshold (dB re 1 mV)", moving))
+    elif run.threshold is not None:
         ends = (run.rows[0][0], run.rows[-1][0])
         series.append(("threshold (dB re 1 mV)", [(s, decibels(run.threshold)) for s in ends]))
     return GraphView(owner=owner, series=series, marks=run.marks, name=f"graph of {title}")
+
+
+class Ear:
+    """Her hearing once her silence is known: each capture's level -> a
+    bit, and the bits -> a pattern read. The run and `replay` both use it,
+    so a saved run can be judged again by the rule as it is now."""
+
+    def __init__(self, floor):
+        self.floor = floor
+        self._recent = []   # (seconds, level), the last cycle
+        self._bits = []     # (seconds, bit), the last BUFFER_SECONDS
+
+    def hear(self, seconds, level):
+        """(bit, threshold) for one capture."""
+        self._recent = [s for s in self._recent if s[0] >= seconds - CYCLE_DURATION] + [(seconds, level)]
+        threshold = bit_threshold_mv(self.floor, [loud for _, loud in self._recent])
+        bit = 1 if level > threshold else 0
+        self._bits = [s for s in self._bits if s[0] >= seconds - BUFFER_SECONDS] + [(seconds, bit)]
+        return bit, threshold
+
+    def read(self):
+        """The (male, drive) the last pattern's worth of bits holds, or
+        None (also while fewer than a pattern's worth are heard)."""
+        if self._bits[-1][0] - self._bits[0][0] < BIT_DURATION * BITS:
+            return None
+        return match(self._bits, patterns(), max_mismatches=MAX_MISMATCHES, rotations=ROTATIONS)
+
+
+def replay(run, male):
+    """A saved `Run` judged again by the `Ear` as it is now: its
+    episodes, from its cycle marks and its levels. Nothing if the run has
+    no threshold (it ended in its first cycle)."""
+    starts = [(s, int(label.split()[1])) for s, label in run.marks if label.startswith("cycle ")]
+    if run.threshold is None or len(starts) < 2:
+        return []
+    ear = Ear(run.threshold)
+    episodes = []
+    for index, (start, cycle) in enumerate(starts[1:], start=1):
+        end = starts[index + 1][0] if index + 1 < len(starts) else float("inf")
+        found = None
+        for seconds, level, _, _ in run.rows:
+            if start <= seconds < end:
+                ear.hear(seconds, level)
+                found = found or ear.read()
+        if end == float("inf") and not any(e for e in run.episodes if e.cycle == cycle):
+            break  # the run stopped in this cycle: not judged
+        sent = PLAN[cycle - 1]
+        episodes.append(Episode(cycle, drive_words(sent), heard_words(found), episode_verdict(male, sent, found)))
+    return episodes
 
 
 # --- the run -----------------------------------------------------------------
@@ -282,14 +366,14 @@ class PatternHearing(BaseThread):
 
     def _reset(self):
         self._cycle = -1
-        self._buffer = []          # (seconds, bit), the last BUFFER_SECONDS
         self._silent = []          # levels of the first cycle
+        self._ear = None           # her hearing, once her silence is known
         self._threshold = None
         self._found = None         # what this cycle read
         self._lit = False
         self._misses = 0
         self._episodes = []
-        self._latest = None        # (level, bit)
+        self._latest = None        # (level, bit, threshold)
 
     @property
     def male(self):
@@ -440,20 +524,16 @@ class PatternHearing(BaseThread):
         self._misses = 0
         seconds = (start + end) / 2
         level = level_mv(capture.samples, PATTERN_HZ, capture.sample_rate)
-        if self._threshold is None:
+        if self._ear is None:
             self._silent.append(level)
-            bit = 0
+            bit, now = 0, 0.0
         else:
-            bit = 1 if level > self._threshold else 0
-            self._buffer.append((seconds, bit))
-            self._buffer = [sample for sample in self._buffer if sample[0] >= seconds - BUFFER_SECONDS]
-        self._latest = (level, bit)
-        self._write(row(seconds, level, bit, mean_volts(capture.samples), clipped(capture.samples)))
-        if self._threshold is None or self._found is not None:
+            bit, now = self._ear.hear(seconds, level)
+        self._latest = (level, bit, now)
+        self._write(row(seconds, level, bit, mean_volts(capture.samples), clipped(capture.samples), now))
+        if self._ear is None or self._found is not None:
             return
-        if self._buffer[-1][0] - self._buffer[0][0] < BIT_DURATION * BITS:
-            return
-        found = match(self._buffer, patterns())
+        found = self._ear.read()
         if found is not None:
             self._found = found
             self._write(mark_line(seconds, f"read {heard_words(found)}"))
@@ -464,6 +544,7 @@ class PatternHearing(BaseThread):
         cycle = self._cycle
         if self._threshold is None:
             self._threshold = threshold_mv(self._silent)
+            self._ear = Ear(self._threshold)
             self._write(threshold_line(self._threshold))
             return
         sent = PLAN[cycle]
@@ -546,10 +627,10 @@ class PatternHearing(BaseThread):
             if self._threshold is None:
                 found.append(("threshold", "measuring her silence (the first cycle)"))
             else:
-                found.append(("threshold", f"{self._threshold:.1f} mV"))
+                found.append(("threshold", f"her silence x {goertzel.HEARD_RATIO:g}: {self._threshold:.1f} mV"))
             if self._latest is not None:
-                level, bit = self._latest
-                found.append(("now", f"{level:.1f} mV, {'a 1' if bit else 'a 0'}"))
+                level, bit, now = self._latest
+                found.append(("now", f"{level:.1f} mV, {'a 1' if bit else 'a 0'} (above {now:.1f} mV is a 1)"))
             found.append((FEMALE, f"lit - she read {heard_words(self._found)}" if self._lit else "dark"))
             if self._episodes:
                 found.append(("so far", verdict(self._episodes)))
@@ -652,6 +733,16 @@ class PatternRun(Base):
             return "nothing readable in this file"
         return verdict(self._run.episodes)
 
+    def read_again(self):
+        """The run judged again by the `Ear` as it is now, or None where
+        that says the same as the run did. Never raises."""
+        try:
+            self._load()
+            again = verdict(replay(self._run, self.male))
+        except Exception:  # noqa: BLE001 - a render must not raise
+            return None
+        return None if again == self.verdict() else again
+
     def picture(self, title):
         """The run drawn under `title`, as an SVG, or None. Never raises."""
         try:
@@ -674,6 +765,9 @@ class PatternRun(Base):
         leaf = leaves.into(states, path)
         states["download"] = leaves.html(path, "download", download_link(self._csv_path))
         leaf("verdict", self.verdict())
+        again = self.read_again()
+        if again is not None:
+            leaf("read again by the rule now", again)
         for episode in self.episodes():
             leaf(f"cycle {episode.cycle}", f"sang {episode.sent}, read {episode.heard}: {episode.verdict}")
         picture = self.picture(f"{self.male}'s patterns on {FEMALE}'s microphone")

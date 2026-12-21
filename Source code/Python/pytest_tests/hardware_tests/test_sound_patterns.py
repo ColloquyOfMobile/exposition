@@ -8,10 +8,12 @@ setup/loop/setdown are called by hand against a fake Teensy that sings on
 a fake clock.
 """
 from math import pi, sin
+from pathlib import Path
 
 import pytest
 
 from colloquy import light_pattern_timing as timing
+from colloquy import pattern_matching
 from colloquy.drivers.female.search.read_pattern import ReadPattern
 from colloquy.tests.installation_sol2 import TOOL_PRESSES, steps
 from colloquy.tests.test_male_voices import LIGHTS_OFF, light_link
@@ -78,6 +80,51 @@ def test_the_threshold_is_a_multiple_of_her_silence_never_of_nothing():
     assert hearing.threshold_mv([0.4, 0.5, 0.6]) == pytest.approx(8 * 0.5)
     assert hearing.threshold_mv([0.0, 0.01]) == pytest.approx(8 * hearing.MIN_FLOOR_MV)
     assert hearing.threshold_mv([]) == pytest.approx(8 * hearing.MIN_FLOOR_MV)
+
+
+def test_a_1_is_half_the_loudest_of_the_last_cycle_never_under_the_floor():
+    assert hearing.bit_threshold_mv(3.0, [1.0, 300.0, 80.0]) == pytest.approx(150.0)
+    assert hearing.bit_threshold_mv(3.0, [1.0, 2.0]) == pytest.approx(3.0)
+    assert hearing.bit_threshold_mv(3.0, []) == pytest.approx(3.0)
+
+
+def test_a_ringing_note_is_cut_on_the_first_capture_after_it():
+    # 2026-12-18 13:19, cycle 4: the end of a note, one capture apart.
+    ear = hearing.Ear(floor=3.0)
+    bits = [ear.hear(i * 0.066, level)[0] for i, level in enumerate((268, 261, 80, 48, 13, 6, 1))]
+    assert bits == [1, 1, 0, 0, 0, 0, 0]
+
+
+def test_a_burst_s_start_after_the_silence_is_no_pattern_as_sent():
+    """The first runs' fault: 0.75 s into a burst, its first note and the
+    ring after it make four 1s after the silence - O rotated, one bit off."""
+    patterns = hearing.patterns()
+    start = [(i * 0.05, 0) for i in range(24)] + [(1.2 + i * 0.05, 1) for i in range(16)]
+    assert pattern_matching.match(start, patterns) == ("male1", ("O",))
+    assert pattern_matching.match(start, patterns, rotations=False) is None
+
+
+RUNS = Path(__file__).parent / "sound_pattern_runs"
+
+
+@pytest.mark.parametrize("name", ["2026_12_18_13h_19min_44s", "2026_12_18_13h_21min_02s"])
+def test_the_first_two_real_runs_read_right_by_the_rule_now(name):
+    """Both read O for every pattern when sung (3 of 9 right); their levels,
+    judged again, read every burst."""
+    run = hearing.read(RUNS / f"{name} male1 to female2.csv")
+    assert hearing.verdict(run.episodes).startswith("3 of 9 patterns read right, 6 WRONG")
+    assert all(at is None for *_, at in run.rows)  # no threshold column then
+    again = hearing.replay(run, "male1")
+    assert [e.verdict for e in again] == ["quiet"] + ["right"] * 9
+    assert hearing.verdict(again) == "9 of 9 patterns read right; nothing read in silence"
+
+
+def test_a_saved_run_s_page_says_how_the_rule_now_reads_it(tmp_path):
+    source = RUNS / "2026_12_18_13h_19min_44s male1 to female2.csv"
+    copy = tmp_path / source.name
+    copy.write_text(source.read_text(encoding="utf-8"), encoding="utf-8")
+    run = hearing.PatternRun(owner=None, csv_path=copy)
+    assert run.read_again() == "9 of 9 patterns read right; nothing read in silence"
 
 
 def test_read_pattern_reads_by_the_same_rule(stub_factory):
