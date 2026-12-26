@@ -1,28 +1,38 @@
 # Troubleshooting
 
-Look first at the terminal where `main.py` runs, then at the log files in `local/logs`. When any part of the software fails, the whole show stops, so the first error matters most.
+Start with the control page. When something did not open at the start, its front page shows `startup problems`, with what to do. When a command cannot run, the page says why and lists the steps to fix it. The logs are on the page under `logs`, and in `local/logs`.
 
-Switch off the 12V and 5V supplies before touching wiring or moving parts, not before: steps 1 and 2 below need the machine on.
+**Do not cut the 12V while the parts are away from their origin: the motors lose their calibration.** First press `hardware > motors > unplug the motors` and wait for the result. See `chatbot/notes/motors.md`.
 
-## One female, male, mirror or the bar no longer turns: what to check, in order
+## One female, male, or the bar no longer turns: what to check, in order
 
-1. Does anything move? If nothing does, check the opening hours of the agenda, then the 12V supply and the U2D2 USB cable.
-2. Read the terminal. `COM ERR: (dxl_id=N)` means that motor N does not answer. `DXL ERR: (dxl_id=N)` means that motor N answers with an error, such as overload or overheating. Motor ids: female1 body 1, mirror 2; female2 body 3, mirror 4; female3 body 5, mirror 6; male1 7; male2 8; bar 9.
-3. If only one motor does not answer: supplies off, check its cable and connector. In the electronic box, 12V and the motor data line go to the females through the D-sub connectors.
-4. If several motors do not answer, the fault is more likely in the shared data line, the 12V supply or the U2D2.
-5. If the motor reports an error: supplies off, check that the part turns freely by hand, then switch on again. Switching off clears a Dynamixel overload error (general Dynamixel knowledge, not from the project).
-6. If it moves but stops in the wrong direction, its origin in `local/parameters.json` is wrong.
+Steps 1 to 4 need the machine on.
 
-A part also stands still, normally, when its drives are satisfied or while it is in a meeting.
+1. Does anything move? If nothing does: is the show started, and is it within the opening hours (`exposition`)? If every motor is silent, check the 12V motor supply on connector J7. The U2D2 answers the computer even when this supply is off.
+2. Look at `startup problems` on the front page, and at the errors on the page of that unit, under `drivers`.
+3. Open the motor under `drivers > u2d2` and press `init hardware`. If it does not answer, the page says so. Motor ids: female1 1, mirror 1 2; female2 3, mirror 2 4; female3 5, mirror 3 6; male1 7; male2 8; bar 9.
+4. If the show stopped on an error, the `exposition` page says where. Correct the cause, then press `clear the errors and start again`.
+5. If a motor does not answer: send the motors home with `unplug the motors`, then switch off the 12V and 5V supplies. Follow the motor cable from the U2D2 to that unit and check every plug, also those of the motors before it: each motor passes the bus on.
+6. A replaced motor comes with id 1. Set the right id with ROBOTIS Dynamixel Wizard.
 
-## Error messages
+A unit also stands still, normally, when both its drives are satisfied or while it is in an exchange. The bar stands still when no male is searching. The mirrors never move during the show.
 
-- `No response from Arduino.`: the Arduino did not answer within 1 second. Check its USB cable and power, and that the right port is set.
-- `Arduino was to long to reboot !`: wrong port, or the sketch is not on the Arduino. It must send "Hello!" after it starts.
-- `could not open port`: wrong port in `local/parameters.json`, or another program uses it (Arduino serial monitor, Dynamixel Wizard).
-- `Calibrate hardware.`: an origin is missing in `local/parameters.json`.
-- `Make sure to define start and end working days!`: a day is on in the agenda without hours.
+## A unit turns but faces the wrong way
 
-## No light or no sound on one unit
+Its origin is wrong: it was measured badly, or the 12V was cut away from home. Set it again under `tests > manual tests`: `test females together`, `test males together` or `test bar origin`.
 
-Use the NeoPixel and speaker tests under "tests" on the control page. If the other units work, the software and the Arduino are fine: check the 5V supply, the cable and the connector of that unit. Each speaker has its own amplifier with a volume potentiometer in the electronic box.
+## No light, no sensor or no sound
+
+- On all units: the link to the Arduino. Check its USB cable and its port in `drivers > arduino > com port`. If the page says the firmware is too old, open `drivers > arduino > flash firmware` and press `flash the board`.
+- With the Teensy adapter fitted instead of the Arduino Mega, lights, sensors and sound do not work in the show: its program is not written yet. See `chatbot/notes/which-electronics.md`.
+- On one unit only: use `tests > manual tests > test neopixels` or `test sensors`. If the other units work, check the cable and connector of that unit.
+
+## A port does not open
+
+- "not on this computer": the USB cable is out, or the port number changed. Choose the port again on the page.
+- Something else holds it: close the Arduino serial monitor, Dynamixel Wizard, or a second copy of the software.
+- The software says port 8087 is taken: another copy is already running.
+
+## The control page only offers board files
+
+The main board is noted as taken out. When it is back in the rack with its USB cables, press `the new PCB is mounted`.

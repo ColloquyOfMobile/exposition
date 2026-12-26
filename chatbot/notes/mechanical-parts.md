@@ -1,6 +1,6 @@
 # Mechanical parts: what the project files contain
 
-The only mechanical drawings are five flat outlines, drawn in FreeCAD and exported as DXF for cutting, in `CAD/Freecad`. Outer dimensions, read from the DXF files (assumed to be in millimetres):
+The mechanical drawings are five flat outlines, drawn in FreeCAD and exported as DXF for cutting, in `CAD/Freecad`. Outer dimensions, read from the DXF files (assumed to be in millimetres):
 
 | Part (plaque, platine) | File | Width x height | Holes and notches |
 |---|---|---|---|
@@ -12,4 +12,8 @@ The only mechanical drawings are five flat outlines, drawn in FreeCAD and export
 
 The corners have a radius of 5.
 
-Not in the project files: materials and thickness, weights, assembly or hanging instructions, screws, bearings, gears, spare parts list, and history of repairs.
+Besides these there is a bracket for the microphones, in `CAD/microphone-bracket`. A model of the whole piece by T. J. McLeish (Rhino) is kept only on the computers it was given to, because it is too big for git.
+
+Gearing: the females, the males and the bar turn three times slower than their motor. The mirrors turn with their motor.
+
+Not in the project files: materials and thickness, weights, assembly or hanging instructions, screws, bearings, which gears are used, and history of repairs.

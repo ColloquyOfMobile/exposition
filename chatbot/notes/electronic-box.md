@@ -1,10 +1,17 @@
-# Wiring of the electronic box
+# Wiring: the connectors and the Arduino pins
 
-Taken from the board file `CAD/KiCad/electronic box/electronic box.kicad_pcb`. This is the board the current software uses (Arduino Mega and U2D2). It is not the TJ Brain board.
+Taken from the board files `CAD/KiCad/old-reference/electronic box/electronic box.kicad_pcb` (the old electronic box) and `CAD/KiCad/proposed-solutions/shields/backplane/backplane.kicad_pcb` (the shields backplane that replaces it), and from the Arduino sketch. This is not the TJ Brain board.
 
 ## D-sub connectors (DA-15) of the electronic box
 
 The four connectors go to different units and are not interchangeable, except J5 and J1, which are wired alike.
+
+The shields backplane has the same four connectors with the same pin numbers, but two kinds of pins carry something else:
+
+- **Speaker pins** (J5 4 and 12, J1 4 and 12, A-J3 5 and 12, B-J4 2, 6, 9 and 14). On the old box they carry the amplified sound: "speaker+" and "speaker-". On the backplane they carry a weak signal for an amplifier placed in the body: "speaker+" becomes "line out" and "speaker-" becomes "audio return". A loudspeaker cannot be connected to them directly there.
+- **State LED pins** (B-J4 1 and 13) are spare signals ("aux") on the backplane.
+
+The lists below give the names of the old box.
 
 ### J5, for female1
 
@@ -80,51 +87,44 @@ The four connectors go to different units and are not interchangeable, except J5
 
 ### Shells, spare pins and motor bus
 
-The metal shells are connected to GND. "spare" pins only go to a pin header (Extra1, Extra2, center/extra1). Connector J7 (JST EH, 3 pins) is the motor bus: 1 GND, 2 +12V, 3 motor data.
+The metal shells are connected to GND on both boards. "spare" pins only go to a pin header (Extra1, Extra2, center/extra1). Connector J7 (JST EH, 3 pins) is the motor bus: 1 GND, 2 +12V, 3 motor data.
 
-## Arduino Mega pins and volume potentiometer of each unit
+## Arduino Mega pins of each unit
+
+These are the pins used by the current sketch, `Source code/Arduino/colloquy_of_mobiles/colloquy_of_mobiles.ino` (firmware 4). The shields backplane is made for them. The old electronic box was drawn for other pins, and only fits this sketch after the cuts and jumpers of `Source code/Python/colloquy/hardware/electronics/DIRTY_REWORK.md`. The pins it was drawn for are in `Source code/Python/colloquy/hardware/electronics/AS_BUILT.md`.
 
 female1:
-- female1 neopixel strip: Arduino pin D6
-- female1 speaker: Arduino pin D11
-- female1 microphone: Arduino pin A0
+- female1 neopixel strip: Arduino pin D14
+- female1 voice: Arduino pin D6, 1000 Hz
+- female1 microphone, through its analyser module: Arduino pin A0
 - female1 photosensor: Arduino pin A5
-- female1 speaker volume: potentiometer RV5 on the board
 
 female2:
 - female2 neopixel strip: Arduino pin D7
-- female2 speaker: Arduino pin D12
-- female2 microphone: Arduino pin A1
+- female2 voice: Arduino pin D46, 2500 Hz
+- female2 microphone, through its analyser module: Arduino pin A1
 - female2 photosensor: Arduino pin A6
-- female2 speaker volume: potentiometer RV3 on the board
 
 female3:
 - female3 neopixel strip: Arduino pin D8
-- female3 speaker: Arduino pin D13
-- female3 microphone: Arduino pin A2
+- female3 voice: Arduino pin D10, 6250 Hz
+- female3 microphone, through its analyser module: Arduino pin A2
 - female3 photosensor: Arduino pin A7
-- female3 speaker volume: potentiometer RV4 on the board
 
 male1:
 - male1 neopixel strip: Arduino pin D9
-- male1 up ring neopixel: Arduino pin D5
-- male1 speaker: Arduino pin D22
-- male1 microphone: Arduino pin A3
-- male1 photosensor A: Arduino pin A8
-- male1 photosensor B: Arduino pin A9
-- male1 photosensor C: Arduino pin A10
-- male1 photosensor D: Arduino pin A11
-- male1 speaker volume: potentiometer RV1 on the board
+- male1 up ring neopixel: Arduino pin D17
+- male1 voice: Arduino pin D11, 160 Hz
+- male1 microphone, through its analyser module: Arduino pin A3
+- male1 photosensors A, B, C, D: Arduino pins A8, A9, A10, A11
 
 male2:
-- male2 neopixel strip: Arduino pin D10
-- male2 up ring neopixel: Arduino pin D4
-- male2 speaker: Arduino pin D23
-- male2 microphone: Arduino pin A4
-- male2 photosensor A: Arduino pin A12
-- male2 photosensor B: Arduino pin A13
-- male2 photosensor C: Arduino pin A14
-- male2 photosensor D: Arduino pin A15
-- male2 speaker volume: potentiometer RV2 on the board
+- male2 neopixel strip: Arduino pin D15
+- male2 up ring neopixel: Arduino pin D16
+- male2 voice: Arduino pin D5, 400 Hz
+- male2 microphone, through its analyser module: Arduino pin A4
+- male2 photosensors A, B, C, D: Arduino pins A12, A13, A14, A15
 
-The Arduino pin of a speaker carries the audio signal to an amplifier on the board. The two speaker wires (speaker+ and speaker-) go from this amplifier to the D-sub connector. The up ring is the ring above a male, called "bar neopixel" on the board. The microphones and the male photosensors are wired, but the current Arduino sketch does not read them.
+All the analyser modules share the strobe on pin D4 and the reset on pin D3.
+
+The up ring is the ring above a male, called "bar neopixel" on the boards. The boards and the sketch do not agree on which up ring belongs to which male: the sketch drives male1's on the wire named "male2/bar neopixel", and male2's on "male1/bar neopixel". If the up rings light on the wrong male, that is the reason.

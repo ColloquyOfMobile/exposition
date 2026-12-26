@@ -197,10 +197,15 @@ Audio tests, each answering a different question:
 
 Directories and files starting with `#` (`# app2/`, `colloquy/# threads/`, `colloquy/tests/# test2.py`) are archived implementations, unimportable by construction. Don't import from them, delete them, or partially resurrect them; missing functionality versus them is not-yet-ported, not a bug.
 
+## The chatbot (`chatbot/`)
+
+A separate tool (`py chatbot/app.py`, port 8010, Ollama) that answers questions about the project from its files; it never touches the hardware. It trusts `chatbot/notes/*.md` and `chatbot/prompt.md` over the code, and people wire and switch things off from its answers: **correct them in the commit that changes what they say** (pins, ports, motor ids, how to power down, which boards can run the piece). `FILES` in `knowledge.py` is what it reads.
+
 ## Git workflow: two computers
 
 The user works from two machines, and the installation's laptop pulls by itself.
 
+- **`main` is the only branch to work on** (since 2026-12-26, when `Refactor` was merged into it). `installation-sol2-progress` and `test-results` are not working branches: the software writes its records to them. Never merge or delete them.
 - **At the start of a session** (and before each new task in a long one): `git status`, `git fetch`, compare `HEAD` to `origin/<branch>`, and pull first if behind (ask if a conflict would result).
 - **Commit after every edit** - small, focused, "why"-style messages matching `git log` - **and push**, unless told otherwise.
 - Unexpected local changes at session start may be the other machine's: stash or commit, never discard, and flag them.

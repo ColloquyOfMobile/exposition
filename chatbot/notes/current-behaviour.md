@@ -1,27 +1,31 @@
 # What the current software does, step by step
 
-This describes the Python code in `Source code/Python/colloquy`. It differs from T. J. McLeish's 2018 version, described in `docs/Q+A_ Colloquy of Mobiles 250530.pdf`.
-
-## Sensing is simulated
-
-During the show the software does not use the photosensors or the microphones. It decides that a female "sees" a male from the motor positions, and that a unit "hears" another from what the software itself is playing. Lights, sounds and movements are real. So a broken photosensor or microphone does not change the show; a wrong motor origin does. Only the photosensor test reads a real sensor. See `light_sensor.py` and `microphone.py`.
+This describes the Python code in `Source code/Python/colloquy/drivers`. It follows T. J. McLeish's 2018 version (`docs/Q+A_ Colloquy of Mobiles 250530.pdf`) closely, with the differences given at the end.
 
 ## Drives
 
-Each male and female has two drives, O (orange) and P (puce), from 0 to 255 (`drives.py`). Every 2 seconds O rises by 2 and P by 3. As soon as one drive reaches 10, the unit starts searching. Below 10 a drive is satisfied. Above 235 for both, the unit wants O or P. Otherwise it wants the higher one. NeoPixel brightness shows the drive level.
+Each male and female has two drives, O (orange) and P (puce), from 0 to 100 (`drive/__init__.py`). Each rises by 1 every 2.4 seconds, so from 0 to 100 in 4 minutes. Below 12.5 a drive is satisfied. Above 75 it is frustrated. When both are frustrated, or equal, the unit wants O and P. Otherwise it wants the higher one. The NeoPixel brightness shows the drive level.
 
 ## From searching to satisfaction
 
-1. Searching: females and males swing left and right, and the bar turns slowly back and forth. The male's ring blinks a pattern of ten steps of 0.5 seconds that tells which male it is and which drive it wants (`male/body_neopixels.py`).
-2. Meeting: a female detects a male when both are near their origin (400 units by default, the "near origin threashold"), the bar is within 1000 units of their meeting position, and they want a drive in common.
-3. Notifying: the female stops searching, turns to her origin and beeps three times.
-4. The male stops searching, turns to his origin and lights his ring steadily (the beam). The bar goes to the meeting position of the pair.
-5. Engaging: the female moves her mirror, up for O and down for P. The male beeps three times about every 5 seconds to encourage her. Each encouragement lowers her drive by 40 (O) or 60 (P). The male's own drive also goes down. The male's check of the mirror (`sensor.engaged` in `male/conversation.py`) is always true, because the method is not called.
-6. Giving up: if nothing happens for 10 seconds, the meeting ends and the drives rise again.
-7. Satisfaction: when the shared drive is below 10, there is a display of 6 seconds. The female flashes orange and puce, the male flashes his ring, both with beeps. Then the drives rise again and it starts over.
+1. Searching: a unit starts searching when either drive is no longer satisfied, and stops when both are. It swings left and right around its origin.
+2. A searching male blinks a pattern of ten steps of 0.2 seconds on his ring, every 4.35 seconds. The pattern says which male he is and what he wants: O, P, or both. The dark pause between two patterns is part of the message.
+3. The bar turns back and forth over its whole travel as long as a male is searching. Nothing aims it: meetings happen by chance.
+4. A searching female reads the light on her photosensor. When she recognises the pattern of a male who wants a drive she wants too, she stops turning.
+5. The exchange (`reinforcement`): she sings his pattern back to him. He stops, lights his ring steadily and sings back. Every round, 4.35 seconds long, lowers the drive they share: by 25 for female1 and female3, 12.5 for female2, 17 for the males.
+6. Giving up: a unit that hears nothing for 10.25 seconds goes back to searching.
+7. Satisfaction: when the shared drive is below 12.5 it is set to 0, and there is a display of 6 seconds. The male plays a rhythm in sound and the female the same rhythm in light. Then the drives rise again.
 
-All sounds are a 300 Hz tone made by the Arduino.
+## What is real and what is not
 
-There are six meeting positions along the bar's travel, one per pair of male and female (`interactions.py`): male1-female1 at 0, male2-female3 at 2200, male1-female2 at 4300, male2-female1 at 6200, male1-female3 at 8400, male2-female2 at 10400 motor units from the bar's origin.
+- Light is real: the females read the males' patterns with their photosensors. A broken photosensor, or one covered or lit by the room, stops that female from finding a male.
+- Hearing is emulated: a unit "hears" what the software knows is being sung. A broken microphone does not change the show.
+- The mirrors do not move during the show. In T. J. McLeish's version the female wiggled her mirror and the male measured the light coming back. Here he listens instead.
 
-The "near origin threashold" on the exposition page sets how often they meet: 400 gives around 100 interactions per hour, lower gives fewer.
+## Voices
+
+male1 sings at 160 Hz, male2 at 400 Hz, female1 at 1000 Hz, female2 at 2500 Hz, female3 at 6250 Hz (`Source code/Python/colloquy/drivers/audio.py`).
+
+## Where males and females meet
+
+Angle of the bar from its origin, from the default settings: male1 meets female1 at 0 degrees, female2 at 64.5, female3 at 126. male2 meets female1 at 181.6, female2 at 246.1, female3 at 304.7. The last one is beyond the bar's travel of 293 degrees, so the moving bar does not reach it. The values used are in `local/params.json`, under "bar", "interaction_origins".

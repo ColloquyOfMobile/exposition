@@ -17,18 +17,41 @@ CACHE = HERE / "cache" / "index.json"
 # The files the chatbot knows, and how each kind is turned into text (see READERS).
 FILES = [
     "README.md",
+    "CLAUDE.md",
     "main.py",
-    "Source code/Python/**/*.py",
-    "Source code/**/*.ino",
-    "Source code/**/*.h",
-    "Source code/**/*.cpp",
-    "Source code/**/*.pdf",
+    "Source code/Python/colloquy/*.py",
+    "Source code/Python/colloquy/drivers/**/*.py",
+    "Source code/Python/colloquy/exposition/**/*.py",
+    "Source code/Python/colloquy/hardware/main_pcb/**/*.py",
+    "Source code/Python/colloquy/hardware/motors/*.py",
+    "Source code/Python/colloquy/repository/*.py",
+    "Source code/Python/colloquy/startup/*.py",
+    "Source code/Python/colloquy/hardware/electronics/AS_BUILT.md",
+    "Source code/Python/colloquy/hardware/electronics/DIRTY_REWORK.md",
+    "Source code/Python/colloquy/hardware/electronics/SHIELDS.md",
+    "Source code/Python/colloquy/tests/installation_sol2/steps.py",
+    "Source code/Python/colloquy/tests/**/*.md",
+    "Source code/Arduino/colloquy_of_mobiles/*.ino",
+    "Source code/Arduino/teensy_check/*.ino",
+    "Source code/Teensy/**/*.ino",
+    "Source code/Teensy/**/*.h",
+    "Source code/Thomas/*.h",
+    "Source code/Thomas/*.cpp",
+    "Source code/Thomas/*.pdf",
     "docs/*.pdf",
-    "CAD/**/README.md",
+    "CAD/KiCad/README.md",
+    "CAD/KiCad/tj_*/README.md",
+    "CAD/KiCad/proposed-solutions/*base v2/README.md",
+    "CAD/KiCad/proposed-solutions/*static v2/README.md",
+    "CAD/KiCad/proposed-solutions/shields/**/README.md",
+    "CAD/microphone-bracket/README.md",
     "CAD/KiCad/generator/brain.py",
     "CAD/KiCad/generator/backplane.py",
     "CAD/KiCad/*/fab/*-bom.csv",
-    "CAD/KiCad/electronic box/*.kicad_pcb",
+    "CAD/KiCad/production/assembly/*/BOM.csv",
+    "CAD/KiCad/old-reference/electronic box/electronic box.kicad_pcb",
+    "CAD/KiCad/proposed-solutions/shields/backplane/backplane.kicad_pcb",
+    "CAD/KiCad/proposed-solutions/shields/teensy-adapter/teensy-adapter.kicad_pcb",
     "CAD/Freecad/*.dxf",
     "chatbot/notes/**/*.md",
     "chatbot/notes/**/*.pdf",
@@ -40,6 +63,11 @@ WORD = re.compile(r"[^\W_]+")
 
 def read_text(path):
     return path.read_text(encoding="utf-8", errors="replace")
+
+
+def read_markdown(path):
+    """The text without the drawings some documents contain."""
+    return re.sub(r"<svg\b.*?</svg>", "", read_text(path), flags=re.DOTALL)
 
 
 def read_pdf(path):
@@ -102,7 +130,7 @@ def read_dxf(path):
     return "\n".join(lines)
 
 
-READERS = {".pdf": read_pdf, ".csv": read_bom, ".kicad_pcb": read_pcb, ".dxf": read_dxf}
+READERS = {".md": read_markdown, ".pdf": read_pdf, ".csv": read_bom, ".kicad_pcb": read_pcb, ".dxf": read_dxf}
 
 
 def split(text, is_markdown=False):
@@ -160,6 +188,8 @@ class Knowledge:
         self.passages = []  # (file, text)
         for path in sorted({path for pattern in FILES for path in ROOT.glob(pattern)}):
             name = path.relative_to(ROOT).as_posix()
+            if "/#" in name:  # an old version, kept for reference
+                continue
             text = READERS.get(path.suffix, read_text)(path)
             passages = [(name, passage) for passage in split(text, path.suffix == ".md") if len(passage) > 40]
             if passages:

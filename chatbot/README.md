@@ -5,7 +5,7 @@ mechanics, electronics, code. It runs entirely on your computer: no account, no 
 no internet connection once it is installed.
 
 It is independent of the installation: it does not use `main.py`, and it reads files only, never
-the hardware. The installation is on port 8000, the chatbot on port 8010.
+the hardware. The installation is on port 8087, the chatbot on port 8010.
 
 ## Install
 
@@ -31,7 +31,7 @@ python chatbot/app.py
 ```
 
 Ollama must be running. On Windows and macOS it starts with the computer. The first start reads the
-whole project, which takes a minute or two. The next ones only read what changed.
+whole project, which takes several minutes. The next ones only read what changed.
 
 | Option | Effect |
 |--------|--------|
@@ -67,10 +67,16 @@ For each question, the chatbot searches the project files for the passages that 
 model answers from those. **Open "Check in the source" under an answer to read these passages.** Restart
 the chatbot after changing files.
 
-* Read: the code, the README files, the PDFs in `docs` and `Source code/Thomas`, the BOMs of the TJ
-  boards, the connections of the electronic box, the FreeCAD drawings (DXF) and `chatbot/notes`.
-* Not read: Blender and FreeCAD files, Gerbers, datasheets, pictures, and the settings and logs of
-  the machine (`local/`).
+* Read: the code of the installation, the Arduino and Teensy sketches in use, the documents about the
+  electronics and the bench tests, the steps of the new board's installation, the README files of the
+  boards in use, the PDFs in `docs` and `Source code/Thomas`, the BOMs, the connections of the old
+  electronic box, the shields backplane and the Teensy adapter, the FreeCAD drawings (DXF) and
+  `chatbot/notes`.
+* Not read: the code of the hardware tests and of the web page, old versions, the documents about
+  boards that were not chosen, Blender and FreeCAD files, Gerbers, datasheets, pictures, and the
+  settings and logs of the machine (`local/`).
+* Not read on purpose, because parts of them describe the code before it was corrected, which would
+  confuse a small model: `CODE_DOCUMENTATION.md` and the scenarios.
 
 The list is at the top of `knowledge.py`.
 
@@ -78,11 +84,11 @@ The list is at the top of `knowledge.py`.
 improve it: a small model answers much better from a clear page than from code. Use lists rather than
 wide tables, and make sure two notes do not contradict each other. The notes there now
 were written from the code, the board file and the drawings. **Correct them when the installation
-changes**, because the chatbot trusts them. Nothing in the project covers assembly, spare parts,
-gear ratios or past repairs, so notes on these would help the most.
+changes**, because the chatbot trusts them. Nothing in the project covers mechanical assembly or past
+repairs, so notes on these would help the most.
 
 `prompt.md` holds its instructions, including which files describe the current installation. Update
-it when the TJ Brain boards replace the electronic box.
+it when the program of the Teensy adapter ("firmware 5") is written, or when other boards are used.
 
 ## Files
 

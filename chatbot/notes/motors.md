@@ -1,23 +1,30 @@
 # Motors: which motor moves what
 
-There are nine Dynamixel motors on one shared bus, connected to the computer by a U2D2 adapter at 57600 baud. From `Source code/Python/parameters.py`:
+There are nine Dynamixel motors on one shared bus, connected to the computer by a U2D2 adapter at 57600 baud. From `Source code/Python/colloquy/params.py`:
 
-| Motor id | Moves | Total travel (motor units) |
+| Motor id | Moves | Total travel, in degrees of the part |
 |---|---|---|
-| 1 | body of female1 | 2000 |
-| 2 | mirror of female1 | 700 |
-| 3 | body of female2 | 2000 |
-| 4 | mirror of female2 | 700 |
-| 5 | body of female3 | 2000 |
-| 6 | mirror of female3 | 700 |
-| 7 | body of male1 | 1500 |
-| 8 | body of male2 | 1500 |
-| 9 | bar | 10000 |
+| 1 | body of female1 | 58.6 |
+| 2 | mirror 1 | 81.2 |
+| 3 | body of female2 | 58.6 |
+| 4 | mirror 2 | 81.2 |
+| 5 | body of female3 | 58.6 |
+| 6 | mirror 3 | 81.2 |
+| 7 | body of male1 | 58.6 |
+| 8 | body of male2 | 58.6 |
+| 9 | bar | 293 |
 
-Bodies and mirrors swing half of the travel to each side of their origin (`MovingPart` in `Source code/Python/colloquy/moving_part.py`). The bar turns from its origin to origin + 10000 and back (`BarDriver` in `Source code/Python/colloquy/bar/bar.py`).
+Bodies and mirrors swing half of the travel to each side of their origin, so 29.3 degrees each side for a body. The bar turns from its origin to 293 degrees and back, about half a minute each way.
 
-In degrees, at the motor shaft and assuming the usual 4096 units per turn of Dynamixel X motors: females about 176 degrees in all (88 to each side), males about 132 (66 to each side), mirrors about 62 (31 to each side), bar about 2.4 turns. The project files do not say whether there are gears between motor and part.
+Gearing: the females, the males and the bar turn three times slower than their motor (1:3). The mirrors turn with their motor (`Source code/Python/colloquy/drivers/angle/conversion.py`). The motors count 4096 units per turn.
 
-Speed: the "profile velocity" is 40 for bodies and mirrors (`Source code/Python/colloquy/dxl.py`) and 16 for the bar.
+The mirrors are not switched on at the start and do not move during the show. The males have no mirror. The project files do not give the exact Dynamixel model.
 
-The males have no mirror motor. The project files do not give the exact Dynamixel model.
+## Before cutting the 12V: send the motors home
+
+A motor forgets how many turns it has made when it loses power. If the 12V is cut while the parts are away from their origin, above all the bar, their calibration is lost and must be measured again on the machine. So, before switching off the 12V or unplugging the motors, do one of these on the control page:
+
+- `hardware > motors > unplug the motors`: stops the movements, sends everything home and releases the motors. The control page keeps running. When the motors are plugged in again, press `the motors are back`.
+- `Server > shutdown`: the same, then stops the software.
+
+Both can take a minute and a half. Read the result: it says if a part did not reach its origin. EMERGENCY STOP does not send the parts home.
