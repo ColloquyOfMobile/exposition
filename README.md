@@ -10,6 +10,11 @@ Colloquy of Mobiles for exposition in ZKM
 - `CAD/KiCad/electronic box`: the previous centralised board (Arduino Mega + U2D2).
 - `Source code/Teensy/tj_brain_test`: Teensy pin map and bring-up test sketch for the TJ Brain.
 
+## Chatbot
+`chatbot`: a separate tool that answers questions about the project (installation, maintenance,
+behaviour, mechanics, electronics, code) in a web page. It runs on your computer, without internet.
+See `chatbot/README.md`.
+
 ## Todo
 In KiCad:
 - Choose the footprint for power supply capacitor.

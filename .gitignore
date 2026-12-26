@@ -176,3 +176,6 @@ cython_debug/
 docs/~$questions.xlsx
 /CAD/KiCad/electronic box/electronic box-backups
 *.lck
+
+# Chatbot search index, rebuilt when missing
+/chatbot/cache

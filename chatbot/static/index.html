@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+<title>Ask about Colloquy of Mobiles</title>
+<style>
+/* O and P, the two drives of the mobiles, are orange and puce. Here O is the person and P the bot. */
+:root {
+  color-scheme: light dark;
+  --ground: light-dark(#f3f2f4, #17151a);
+  --raised: light-dark(#ffffff, #221f26);
+  --line: light-dark(#d6d2d9, #3b3641);
+  --ink: light-dark(#211d26, #ebe8ee);
+  --soft: light-dark(#655d6d, #a59dad);
+  --o: light-dark(#b85c00, #ffa500);
+  --p: light-dark(#96506a, #cc8899);
+  --bad: light-dark(#b3261e, #ff9a90);
+  --text: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", sans-serif;
+  --mono: Consolas, ui-monospace, "SF Mono", Menlo, monospace;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0; height: 100dvh; display: flex; flex-direction: column;
+  background: var(--ground); color: var(--ink); font: 16px/1.6 var(--text);
+}
+button, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--p); outline-offset: 2px; }
+
+header {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  min-height: 55px; padding: 8px 20px; border-bottom: 1px solid var(--line);
+}
+header h1 { margin: 0; font-size: 16px; font-weight: 600; }
+.quiet { background: none; border: 1px solid var(--line); border-radius: 6px; padding: 5px 12px; font-size: 14px; }
+.quiet:hover { border-color: var(--soft); }
+
+main { flex: 1; overflow-y: auto; }
+.column { width: 100%; max-width: 780px; margin: 0 auto; padding: 0 20px; }
+
+#welcome { padding-top: 5vh; padding-bottom: 32px; }
+#welcome h2 { margin: 0 0 8px; font-size: 28px; line-height: 1.25; font-weight: 600; text-wrap: balance; }
+#welcome p { margin: 0 0 28px; color: var(--soft); max-width: 60ch; }
+.starters { display: grid; grid-template-columns: 8em 1fr; border-top: 1px solid var(--line); }
+.starters button {
+  grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; text-align: left;
+  background: none; border: 0; border-bottom: 1px solid var(--line); padding: 12px 4px;
+}
+.starters button:hover { background: var(--raised); }
+.starters b { font-weight: 600; color: var(--p); }
+
+.turn { padding: 20px 0 4px; }
+.question { border-left: 3px solid var(--o); padding-left: 14px; font-weight: 600; white-space: pre-wrap; overflow-wrap: anywhere; }
+.answer { border-left: 3px solid var(--p); padding-left: 14px; margin-top: 16px; overflow-wrap: anywhere; }
+.answer > :first-child { margin-top: 0; }
+.answer > :last-child { margin-bottom: 0; }
+.answer h1, .answer h2, .answer h3, .answer h4 { font-size: 17px; line-height: 1.35; margin: 24px 0 8px; }
+.answer p, .answer ul, .answer ol { margin: 0 0 12px; }
+.answer ul, .answer ol { padding-left: 24px; }
+.answer li { margin-bottom: 4px; }
+.answer a { color: var(--p); }
+code { font: 0.88em/1.5 var(--mono); background: var(--raised); border: 1px solid var(--line); border-radius: 4px; padding: 1px 4px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+pre { background: var(--raised); border: 1px solid var(--line); border-radius: 6px; padding: 12px 14px; overflow-x: auto; }
+pre code { border: 0; padding: 0; background: none; }
+.scroll { overflow-x: auto; margin-bottom: 12px; }
+table { border-collapse: collapse; font-size: 15px; font-variant-numeric: tabular-nums; overflow-wrap: normal; }
+th, td { border-bottom: 1px solid var(--line); padding: 6px 16px 6px 0; text-align: left; vertical-align: top; }
+th { color: var(--soft); font-weight: 600; }
+.note { margin-top: 12px; font-size: 14px; color: var(--soft); }
+.note.bad { color: var(--bad); }
+.sources summary { cursor: pointer; overflow-wrap: anywhere; }
+.sources .file { margin: 14px 0 6px; font-weight: 600; overflow-wrap: anywhere; }
+.sources pre { margin: 0; max-height: 40vh; overflow: auto; font: 12px/1.5 var(--mono); }
+
+/* While waiting: the light signal of male 1 looking for either drive ("I_OP" in the Q&A). */
+.signal { display: flex; align-items: center; gap: 12px; color: var(--soft); font-size: 14px; }
+.signal i { display: flex; gap: 1px; }
+.signal s { width: 4px; height: 12px; background: var(--line); }
+.signal s.on { background: var(--p); }
+.signal s { animation: pass 2s linear infinite; animation-delay: calc(var(--n) * 50ms); }
+@keyframes pass { 0%, 30%, 100% { opacity: .35; } 8% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .signal s { animation: none; } }
+
+footer { border-top: 1px solid var(--line); padding: 12px 0 10px; }
+form { display: flex; align-items: flex-end; gap: 8px; }
+textarea {
+  flex: 1; min-width: 0; resize: none; max-height: 40vh; padding: 10px 12px;
+  background: var(--raised); border: 1px solid var(--line); border-radius: 6px;
+}
+textarea::placeholder { color: var(--soft); }
+.send { min-width: 76px; padding: 10px 16px; border: 1px solid var(--p); border-radius: 6px; background: var(--p); color: light-dark(#fff, #17151a); font-weight: 600; }
+.send:hover { filter: brightness(1.08); }
+#about { margin-top: 8px; font-size: 13px; color: var(--soft); }
+#about summary { cursor: pointer; }
+#about ul { max-height: 30vh; overflow: auto; margin: 8px 0 0; padding: 0; list-style: none; font-family: var(--mono); }
+@media (max-width: 560px) {
+  .starters { grid-template-columns: 1fr; }
+  #welcome h2 { font-size: 24px; }
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Colloquy of Mobiles</h1>
+  <button class="quiet" id="reset" type="button" hidden>New chat</button>
+</header>
+<main>
+  <section class="column" id="welcome">
+    <h2>What do you want to know about the installation?</h2>
+    <p>Answers come from the project's code, board files and documents. Everything runs on this computer: nothing is sent to the internet. Ask in any language.</p>
+    <div class="starters">
+      <button type="button"><b>Installation</b><span>How do I install and start the control software on a new computer?</span></button>
+      <button type="button"><b>Maintenance</b><span>One female no longer turns. What should I check, in what order?</span></button>
+      <button type="button"><b>Behaviour</b><span>What happens between a male and a female, from searching to satisfaction?</span></button>
+      <button type="button"><b>Mechanics</b><span>Which motor moves what, and how far does each part turn?</span></button>
+      <button type="button"><b>Electronics</b><span>What is on each pin of the electronic box's D-sub connectors?</span></button>
+      <button type="button"><b>Code</b><span>How is the Python code organised, and where do I change the opening hours?</span></button>
+    </div>
+  </section>
+  <section class="column" id="chat" aria-live="polite"></section>
+</main>
+<footer>
+  <div class="column">
+    <form>
+      <textarea rows="1" aria-label="Your question" placeholder="Ask a question" autofocus></textarea>
+      <button class="send">Ask</button>
+    </form>
+    <details id="about"><summary>It makes mistakes: check before you wire, cut or move anything.</summary><ul></ul></details>
+  </div>
+</footer>
+<script src="/marked.umd.js"></script>
+<script>
+const $ = selector => document.querySelector(selector);
+const main = $("main"), chat = $("#chat"), form = $("form"), input = $("textarea"), send = $(".send");
+const SIGNAL = "1111111100000000000011110000111100001111";
+
+let conversation = [];
+let running = null;  // AbortController of the answer being written
+
+const escapeHtml = text => text.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
+marked.use({
+  renderer: {
+    html: ({ text }) => escapeHtml(text),
+    image: ({ text }) => escapeHtml(text),
+    link({ href, tokens }) {
+      const label = this.parser.parseInline(tokens);
+      return /^https?:/i.test(href) ? `<a href="${escapeHtml(href)}" target="_blank" rel="noreferrer">${label}</a>` : label;
+    },
+  },
+});
+
+function add(parent, className, text = "") {
+  const element = document.createElement("div");
+  element.className = className;
+  element.textContent = text;
+  parent.append(element);
+  return element;
+}
+
+function render(element, markdown) {
+  element.innerHTML = marked.parse(markdown);
+  for (const table of element.querySelectorAll("table")) {
+    const scroll = document.createElement("div");
+    scroll.className = "scroll";
+    table.replaceWith(scroll);
+    scroll.append(table);
+  }
+}
+
+function showSignal(element) {
+  const cells = [...SIGNAL].map((bit, n) => `<s class="${bit === "1" ? "on" : ""}" style="--n:${n}"></s>`).join("");
+  element.innerHTML = `<div class="signal"><i aria-hidden="true">${cells}</i>Looking through the project</div>`;
+}
+
+function addSources(parent, passages) {
+  const sources = document.createElement("details");
+  sources.className = "note sources";
+  const summary = document.createElement("summary");
+  const files = [...new Set(passages.map(passage => passage.file))];
+  summary.textContent = `Check in the source: ${files.join(", ")}`;
+  sources.append(summary);
+  for (const { file, text } of passages) {
+    add(sources, "file", file);
+    const source = document.createElement("pre");
+    source.textContent = text;
+    sources.append(source);
+  }
+  parent.append(sources);
+}
+
+const isAtBottom = () => main.scrollHeight - main.scrollTop - main.clientHeight < 60;
+const scrollDown = () => { main.scrollTop = main.scrollHeight; };
+
+function resize() {
+  input.style.height = "auto";
+  input.style.height = input.scrollHeight + 2 + "px";
+}
+
+async function* readEvents(response) {
+  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+  let buffer = "";
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) return;
+    const lines = (buffer + value).split("\n");
+    buffer = lines.pop();
+    for (const line of lines) yield JSON.parse(line);
+  }
+}
+
+async function ask(question) {
+  $("#welcome").hidden = true;
+  $("#reset").hidden = false;
+  const turn = add(chat, "turn");
+  add(turn, "question", question);
+  const answer = add(turn, "answer");
+  showSignal(answer);
+  scrollDown();
+
+  const controller = running = new AbortController();
+  send.textContent = "Stop";
+  let text = "", note = "", bad = false, end = null, passages = [];
+  try {
+    const response = await fetch("/ask", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify([...conversation, { role: "user", content: question }]),
+      signal: controller.signal,
+    });
+    if (!response.ok) throw new Error(`The chatbot refused the request (${response.status}).`);
+    for await (const event of readEvents(response)) {
+      if (event.type === "sources") {
+        passages = event.passages;
+      } else if (event.type === "text") {
+        const follow = isAtBottom();
+        text += event.text;
+        render(answer, text);
+        if (follow) scrollDown();
+      } else if (event.type === "error") {
+        throw new Error(event.message);
+      } else {
+        end = event.reason;
+      }
+    }
+    if (end === null) throw new Error("The answer was interrupted.");
+    if (end === "length") note = "The answer was too long and was cut off. Ask for the rest.";
+  } catch (error) {
+    if (controller.signal.aborted) {
+      note = "Stopped.";
+    } else {
+      note = error instanceof TypeError ? "Cannot reach the chatbot. Is it still running?" : error.message;
+      bad = true;
+    }
+  }
+  if (running !== controller) return;  // "New chat" was pressed meanwhile
+  running = null;
+  send.textContent = "Ask";
+
+  if (text.trim()) {
+    conversation.push({ role: "user", content: question }, { role: "assistant", content: text });
+  } else {
+    // Not part of the conversation: offer the question again.
+    if (!text) answer.remove();
+    if (!input.value) { input.value = question; resize(); }
+  }
+  if (note) add(turn, bad ? "note bad" : "note", note);
+  if (text.trim() && passages.length) addSources(turn, passages);
+  scrollDown();
+}
+
+function submit() {
+  const question = input.value.trim();
+  if (!question || running) return;
+  input.value = "";
+  resize();
+  ask(question);
+}
+
+form.addEventListener("submit", event => {
+  event.preventDefault();
+  if (running) running.abort(); else submit();
+});
+input.addEventListener("input", resize);
+input.addEventListener("keydown", event => {
+  if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
+    event.preventDefault();
+    submit();
+  }
+});
+$("#welcome").addEventListener("click", event => {
+  const starter = event.target.closest("button");
+  if (starter && !running) ask(starter.querySelector("span").textContent);
+});
+$("#reset").addEventListener("click", () => {
+  running?.abort();
+  running = null;
+  conversation = [];
+  chat.replaceChildren();
+  send.textContent = "Ask";
+  $("#welcome").hidden = false;
+  $("#reset").hidden = true;
+  input.focus();
+});
+
+fetch("/info").then(response => response.json()).then(info => {
+  $("#about summary").textContent =
+    `Written on this computer by ${info.model}, from ${info.files.length} project files. It makes mistakes: check before you wire, cut or move anything.`;
+  $("#about ul").replaceChildren(...info.files.map(name => {
+    const item = document.createElement("li");
+    item.textContent = name;
+    return item;
+  }));
+});
+</script>
+</body>
+</html>
