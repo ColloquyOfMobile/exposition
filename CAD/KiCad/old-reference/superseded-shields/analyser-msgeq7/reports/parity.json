@@ -1,0 +1,22 @@
+{
+  "connected_pins": 148,
+  "parity_differences": [],
+  "erc_violations": 0,
+  "drc_violations": 0,
+  "unconnected_items": 0,
+  "copper_layers": 2,
+  "tracks_and_vias": 610,
+  "sha256": {
+    "analyser-msgeq7.kicad_pcb": "fd58663df9fdeeeffb3c049affe68797b5aef4e6364f29b2a35733babafa06e0",
+    "analyser-msgeq7.kicad_pro": "05bdb1b699abc11e9ac7732c431f4549387a01a33effa2ed3905fcfa0460e1b9",
+    "analyser-msgeq7.kicad_sch": "e706fa0474de68d70f55ceaaa46129c699e1c80f8f530bdcaa3f4adecddbc96e",
+    "circuit.kicad_sch": "02d23a65f69d2c78f192a1fd50271557fa9729f307109e0f2bb2c3b3c55a3903",
+    "female1.kicad_sch": "1ccd7f2cc7e11536da45dca05f377bb50514b86ca0b35672abbbcd5af593288f",
+    "female2.kicad_sch": "0c0273952dd337499e59ecf8a1dc4616dd8f785f4a5cff41966cf9f1c3c9c252",
+    "female3.kicad_sch": "0c02e986672c79521211cdf760d6c1818e35babf9ba3e5abc784a02f6632316c",
+    "interface.kicad_sch": "793dffea54ed77ed63eeb2e6703bf5164c72ceee5dc80e634ab1f1a557559162",
+    "male1.kicad_sch": "12878018b6428b00e052d04dec00616c491116981f74169d982955f51afe22a2",
+    "male2.kicad_sch": "d93def838159ccf31edcfbfe669cdf718b51e98e4d4f3e1b07efa8dcf0391c66",
+    "supplies.kicad_sch": "e2b0da438a517669a1e0ac3add98d6291b4d9a15c313557160f01c84a3b1df28"
+  }
+}

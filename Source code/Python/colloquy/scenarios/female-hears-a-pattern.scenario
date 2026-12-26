@@ -1,0 +1,16 @@
+# Female hears a pattern
+# A male sings his patterns to female2 and she lights when her microphone reads one: the piece's message
+# carried by sound, raw (no analyser, no filter). Nothing moves; the male, turned by hand to face her,
+# sings his three drives' patterns at 880 Hz, on TJ's clock: 200 ms a bit, a 2 s burst every 4.35 s.
+# Sketch: Source code/Arduino/teensy_check/ (14 or later). Pick the Teensy under 'com port' first.
+# Before the cards: a jumper on the male's voice slot, pins 1-3, carries the tone to his speaker.
+
+0 No servo is commanded. Every NeoPixel goes dark: from now on female2's light is her answer.
+0 The chosen lead is opened and the board is asked what it is. Anything but teensy_check 14 or later stops the run there.
+0 **Silence**, a whole cycle: her microphone is listened to and the level of the room at 880 Hz is taken as her silence.
+4.35 **Silence again**: she listens and must read nothing, and stays dark.
+8.7 **The male sings his O pattern**: short notes and gaps over two seconds, then silence to the end of the cycle. Each 25 ms of her microphone is a 1 or a 0.
+10.7 As the burst ends she reads it and **female2 lights**.
+13.05 **O again**, twice: she stays lit while each burst is read.
+21.75 **His P pattern**, three times, then **O+P**, three times. A burst she cannot read darkens her at the end of its cycle.
+47.85 The run ends: silence, every light dark. The page says how many patterns she read right, wrong or not at all, and draws the level she heard with each cycle marked.

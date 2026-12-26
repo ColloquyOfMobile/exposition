@@ -1,0 +1,33 @@
+{
+  "source_sha256": "54679c0808152b8f7bb86007bfc54a492216110ab05349565d3c06a81fd68858",
+  "placement_sha256": "ac5baa4b8fbd5c098a03c7bc97908d856efc16f553406f91ece08a3a54103c73",
+  "placement_and_pad_nets_preserved": "PASS",
+  "drc_violations": 0,
+  "unconnected_items": 0,
+  "schematic_parity": [
+    {
+      "description": "Missing footprint H1 (M2 insulating support / 11mm)",
+      "items": [],
+      "severity": "warning",
+      "type": "missing_footprint"
+    },
+    {
+      "description": "Missing footprint H2 (M2 insulating support / 11mm)",
+      "items": [],
+      "severity": "warning",
+      "type": "missing_footprint"
+    }
+  ],
+  "routing_lengths_mm": {
+    "AMP_OUT_P": 29.918,
+    "AMP_OUT_N": 39.763,
+    "AMP_INPUT": 39.887,
+    "LINE_IN": 33.717,
+    "AUDIO_RETURN": 57.645
+  },
+  "speaker_layer": "F.Cu",
+  "speaker_minimum_width_mm": 0.8,
+  "ground_pours": "F.Cu and B.Cu, supply GND only",
+  "hardware_validation": "Not performed",
+  "previous_revision_D_routing_geometry_checks": "Superseded by manual placement; not asserted"
+}

@@ -1,0 +1,8 @@
+Reference,Quantity,Value,Assembly
+RV1,1,OMEG 9903 dual linear 2x2.2k,Panel mount Conrad DE 1663891
+R1 R2,2,1k metal film 1% 0.25W,Inline in separate outgoing leads
+C1 C2,2,Film 5% >=50V 5mm pitch,Select same value from calibration table
+R3,1,100k axial 7.62mm,Retain on PCB
+JV1,1,2x3 socket key 6,Retain under PCB
+TP4 TP5,2,Single test pin 2.54mm,Retain on PCB
+Harness,2,Short insulated wire pair,One per track with insulated joints and strain relief

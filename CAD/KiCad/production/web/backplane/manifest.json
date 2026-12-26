@@ -1,0 +1,7 @@
+{
+  "board_sha256": "2ab982c5b5e2d78e81230eb1a2a9139c9910948e1902820f27c7506d97e905b2",
+  "generator_sha256": "4120b90d4e6de9954f4517a5632645add46d553731b9abadb55191462dafea89",
+  "schematics": {
+    "proposed-solutions/shields/backplane/wired/backplane-wired.kicad_sch": "bcb91f006f2be236daf2d102318ee0ef300b716c48aeb8cd5a10145081e90704"
+  }
+}

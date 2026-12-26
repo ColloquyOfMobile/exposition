@@ -1,0 +1,419 @@
+{
+  "name": "female-base-v2",
+  "components": [
+    {
+      "ref": "J4",
+      "value": "photosensor",
+      "footprint": "Body:J4_original",
+      "pins": {
+        "1": "GND",
+        "2": "5V",
+        "3": "photo sensor output"
+      },
+      "description": "Original harness pin order retained. J6 now carries the local amplifier output.",
+      "pin_names": {
+        "1": "1",
+        "2": "2",
+        "3": "3"
+      },
+      "pin_types": {
+        "1": "passive",
+        "2": "passive",
+        "3": "passive"
+      },
+      "include_bom": true,
+      "datasheet": "",
+      "uuid": "0255469a-9d4a-5c64-bd21-f8eb18f46878",
+      "sheet_path": "/2eb87b19-012b-5f40-9b72-dc8fa5636c74"
+    },
+    {
+      "ref": "J2",
+      "value": "dxl mirror",
+      "footprint": "Body:J2_original",
+      "pins": {
+        "1": "GND",
+        "2": "12V",
+        "3": "dynamixel data"
+      },
+      "description": "Original harness pin order retained. J6 now carries the local amplifier output.",
+      "pin_names": {
+        "1": "1",
+        "2": "2",
+        "3": "3"
+      },
+      "pin_types": {
+        "1": "passive",
+        "2": "passive",
+        "3": "passive"
+      },
+      "include_bom": true,
+      "datasheet": "",
+      "uuid": "8fec6978-a2e3-51c6-a3c1-4a496c89ae77",
+      "sheet_path": "/2eb87b19-012b-5f40-9b72-dc8fa5636c74"
+    },
+    {
+      "ref": "J7",
+      "value": "DA15_Plug_MountingHoles",
+      "footprint": "Body:J7_original",
+      "pins": {
+        "0": "GND",
+        "1": null,
+        "2": null,
+        "3": null,
+        "4": "AUDIO_RETURN",
+        "5": "photo sensor output",
+        "6": "microphone output",
+        "7": "12V",
+        "8": "GND",
+        "9": null,
+        "10": null,
+        "11": null,
+        "12": "LINE_IN",
+        "13": "neopixel input",
+        "14": "dynamixel data",
+        "15": "5V"
+      },
+      "description": "Original harness pin order retained. J6 now carries the local amplifier output.",
+      "pin_names": {
+        "0": "0",
+        "1": "1",
+        "2": "2",
+        "3": "3",
+        "4": "4",
+        "5": "5",
+        "6": "6",
+        "7": "7",
+        "8": "8",
+        "9": "9",
+        "10": "10",
+        "11": "11",
+        "12": "12",
+        "13": "13",
+        "14": "14",
+        "15": "15"
+      },
+      "pin_types": {
+        "0": "passive",
+        "1": "passive",
+        "2": "passive",
+        "3": "passive",
+        "4": "passive",
+        "5": "passive",
+        "6": "passive",
+        "7": "passive",
+        "8": "passive",
+        "9": "passive",
+        "10": "passive",
+        "11": "passive",
+        "12": "passive",
+        "13": "passive",
+        "14": "passive",
+        "15": "passive"
+      },
+      "include_bom": true,
+      "datasheet": "",
+      "uuid": "36a2740d-80d2-5166-b897-4ad8d6ea9254",
+      "sheet_path": "/2eb87b19-012b-5f40-9b72-dc8fa5636c74"
+    },
+    {
+      "ref": "J3",
+      "value": "microphone",
+      "footprint": "Body:J3_original",
+      "pins": {
+        "1": "GND",
+        "2": "5V",
+        "3": "microphone output"
+      },
+      "description": "Original harness pin order retained. J6 now carries the local amplifier output.",
+      "pin_names": {
+        "1": "1",
+        "2": "2",
+        "3": "3"
+      },
+      "pin_types": {
+        "1": "passive",
+        "2": "passive",
+        "3": "passive"
+      },
+      "include_bom": true,
+      "datasheet": "",
+      "uuid": "6ee58782-f0ff-598c-a812-8e96808be0b1",
+      "sheet_path": "/2eb87b19-012b-5f40-9b72-dc8fa5636c74"
+    },
+    {
+      "ref": "J5",
+      "value": "neopixel",
+      "footprint": "Body:J5_original",
+      "pins": {
+        "1": "GND",
+        "2": "5V",
+        "3": "neopixel input"
+      },
+      "description": "Original harness pin order retained. J6 now carries the local amplifier output.",
+      "pin_names": {
+        "1": "1",
+        "2": "2",
+        "3": "3"
+      },
+      "pin_types": {
+        "1": "passive",
+        "2": "passive",
+        "3": "passive"
+      },
+      "include_bom": true,
+      "datasheet": "",
+      "uuid": "13c4232e-789b-5428-be69-2a6e52d114c0",
+      "sheet_path": "/2eb87b19-012b-5f40-9b72-dc8fa5636c74"
+    },
+    {
+      "ref": "J6",
+      "value": "Speaker",
+      "footprint": "Body:J6_original",
+      "pins": {
+        "1": "AMP_OUT_P",
+        "2": "AMP_OUT_N"
+      },
+      "description": "Original harness pin order retained. J6 now carries the local amplifier output.",
+      "pin_names": {
+        "1": "1",
+        "2": "2"
+      },
+      "pin_types": {
+        "1": "passive",
+        "2": "passive"
+      },
+      "include_bom": true,
+      "datasheet": "",
+      "uuid": "57a0eb1e-b870-5c17-a430-98423fced943",
+      "sheet_path": "/2eb87b19-012b-5f40-9b72-dc8fa5636c74"
+    },
+    {
+      "ref": "R1",
+      "value": "22K",
+      "footprint": "Resistor_SMD:R_0603_1608Metric",
+      "pins": {
+        "1": "LINE_IN",
+        "2": "AMP_INPUT"
+      },
+      "description": "",
+      "pin_names": {
+        "1": "1",
+        "2": "2"
+      },
+      "pin_types": {
+        "1": "passive",
+        "2": "passive"
+      },
+      "include_bom": true,
+      "datasheet": "",
+      "uuid": "5ab10795-3a3c-5641-b55e-4cc2c59f2f77",
+      "sheet_path": "/2eb87b19-012b-5f40-9b72-dc8fa5636c74"
+    },
+    {
+      "ref": "R2",
+      "value": "3K3",
+      "footprint": "Resistor_SMD:R_0603_1608Metric",
+      "pins": {
+        "1": "AMP_INPUT",
+        "2": "AUDIO_RETURN"
+      },
+      "description": "",
+      "pin_names": {
+        "1": "1",
+        "2": "2"
+      },
+      "pin_types": {
+        "1": "passive",
+        "2": "passive"
+      },
+      "include_bom": true,
+      "datasheet": "",
+      "uuid": "2120866e-90b8-5197-8f97-ef8719d463f7",
+      "sheet_path": "/2eb87b19-012b-5f40-9b72-dc8fa5636c74"
+    },
+    {
+      "ref": "C1",
+      "value": "220uF 10V / provisional",
+      "footprint": "Capacitor_SMD:CP_Elec_6.3x5.8",
+      "pins": {
+        "1": "5V",
+        "2": "GND"
+      },
+      "description": "SMD polarized aluminium electrolytic, 6.3x5.8mm; pin 1 positive. Provisional local reservoir; verify actual amplifier transients and rail sag before release.",
+      "pin_names": {
+        "1": "1",
+        "2": "2"
+      },
+      "pin_types": {
+        "1": "passive",
+        "2": "passive"
+      },
+      "include_bom": true,
+      "datasheet": "",
+      "uuid": "0f99035d-8755-51af-9ad5-3011f797641b",
+      "sheet_path": "/2eb87b19-012b-5f40-9b72-dc8fa5636c74"
+    },
+    {
+      "ref": "C2",
+      "value": "100nF",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "pins": {
+        "1": "5V",
+        "2": "GND"
+      },
+      "description": "",
+      "pin_names": {
+        "1": "1",
+        "2": "2"
+      },
+      "pin_types": {
+        "1": "passive",
+        "2": "passive"
+      },
+      "include_bom": true,
+      "datasheet": "",
+      "uuid": "d9af44db-f758-5a07-b5f3-38dc8d1b8fec",
+      "sheet_path": "/2eb87b19-012b-5f40-9b72-dc8fa5636c74"
+    },
+    {
+      "ref": "M1",
+      "value": "GF1002 / 1x11 female socket",
+      "footprint": "Body:GF1002_PlugIn_1x11",
+      "pins": {
+        "1": "AMP_INPUT",
+        "2": "AUDIO_RETURN",
+        "3": null,
+        "4": null,
+        "5": "5V",
+        "6": "GND",
+        "7": null,
+        "8": null,
+        "9": null,
+        "10": "AMP_OUT_P",
+        "11": "AMP_OUT_N"
+      },
+      "description": "Plug-in module: 1x3, 1x2 and 1x4 downward male headers in an 11-pin female socket. Nominal underside gap 11mm. Pin 10=ROUT+, 11=ROUT- is provisional: verify module polarity before ordering.",
+      "pin_names": {
+        "1": "R_IN",
+        "2": "INPUT_G",
+        "3": "L_IN_NC",
+        "4": "GAP_NC",
+        "5": "VDD",
+        "6": "SUPPLY_GND",
+        "7": "GAP_NC",
+        "8": "LOUT_A_NC",
+        "9": "LOUT_B_NC",
+        "10": "ROUT_P_VERIFY",
+        "11": "ROUT_N_VERIFY"
+      },
+      "pin_types": {
+        "1": "passive",
+        "2": "passive",
+        "3": "passive",
+        "4": "passive",
+        "5": "passive",
+        "6": "passive",
+        "7": "passive",
+        "8": "passive",
+        "9": "passive",
+        "10": "passive",
+        "11": "passive"
+      },
+      "include_bom": true,
+      "datasheet": "",
+      "uuid": "c21ea9ec-dc20-55da-85e6-9a4b91528e63",
+      "sheet_path": "/2eb87b19-012b-5f40-9b72-dc8fa5636c74"
+    }
+  ],
+  "positions": {
+    "J4": [
+      63.0,
+      57.5,
+      0.0
+    ],
+    "J7": [
+      40.61,
+      34.84,
+      180.0
+    ],
+    "J2": [
+      62.0,
+      47.0,
+      0.0
+    ],
+    "C2": [
+      34.085,
+      67.61,
+      180.0
+    ],
+    "R2": [
+      41.345,
+      59.93,
+      0.0
+    ],
+    "J6": [
+      64.0,
+      88.0,
+      -90.0
+    ],
+    "M1": [
+      49.55,
+      56.2,
+      0.0
+    ],
+    "J5": [
+      63.0,
+      74.5,
+      0.0
+    ],
+    "C1": [
+      33.89,
+      46.98,
+      180.0
+    ],
+    "R1": [
+      39.545,
+      57.39,
+      0.0
+    ],
+    "J3": [
+      34.0,
+      94.0,
+      0.0
+    ]
+  },
+  "module_origin_mm": [
+    31,
+    55
+  ],
+  "clamp_centres_mm": [],
+  "revision": "D",
+  "module_underside_gap_mm": 11,
+  "module_dimensions_mm": [
+    20.2,
+    30
+  ],
+  "module_dimensions_verified": false,
+  "original": "female base",
+  "contact_strip_local_mm": [
+    16.5,
+    0,
+    20.2,
+    30
+  ],
+  "module_pins_must_be_flush": false,
+  "socket_pin1_mm": [
+    49.55,
+    56.2
+  ],
+  "stack_height_verified": false,
+  "amplifier_input": "R",
+  "speaker_output": "ROUT",
+  "output_polarity_verified": false,
+  "layout_revision": "2026-10-21-user-placement",
+  "removed_support_references": [
+    "H1",
+    "H2"
+  ],
+  "module_support_method_verified": false
+}

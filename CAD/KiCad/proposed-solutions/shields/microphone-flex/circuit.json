@@ -1,0 +1,419 @@
+{
+  "project": "microphone-flex",
+  "root_uuid": "767eeb75-0bc5-5c78-a7ae-aa35b79c1dd4",
+  "components": [
+    {
+      "ref": "M1",
+      "value": "UP / ONE MODULE ONLY",
+      "footprint": "Shields:Flex_Socket_Up",
+      "pins": {
+        "1": "GND",
+        "2": "VDD",
+        "3": "GAIN",
+        "4": "MICOUT",
+        "5": "AR"
+      },
+      "sheet": "module",
+      "description": "One MAX9814 module fitted to M1 OR J2 OR J3. Sockets are parallel; never fit multiple modules.",
+      "pin_names": {
+        "1": "GND",
+        "2": "Vdd",
+        "3": "Gain",
+        "4": "Out",
+        "5": "AR"
+      },
+      "pin_types": {
+        "1": "power_in",
+        "2": "power_in",
+        "3": "input",
+        "4": "output",
+        "5": "input"
+      },
+      "assembly": "fit",
+      "include_bom": true,
+      "mpn": "Existing MAX9814 module + 1x05 2.54mm female socket",
+      "datasheet": "",
+      "uuid": "088f4614-3e04-5a65-a471-64bf227ab072",
+      "sheet_path": "/767eeb75-0bc5-5c78-a7ae-aa35b79c1dd4/4bd88cf2-a664-5934-8e17-346ef4ec0ab5"
+    },
+    {
+      "ref": "R4",
+      "value": "33R",
+      "footprint": "Shields:R_0603_1608Metric",
+      "pins": {
+        "1": "+5V",
+        "2": "VDD"
+      },
+      "sheet": "power",
+      "description": "",
+      "pin_names": {
+        "1": "1",
+        "2": "2"
+      },
+      "pin_types": {
+        "1": "passive",
+        "2": "passive"
+      },
+      "assembly": "fit",
+      "include_bom": true,
+      "mpn": "",
+      "datasheet": "",
+      "uuid": "f1c833db-3bb3-5aa5-a949-149bfc74d2d3",
+      "sheet_path": "/767eeb75-0bc5-5c78-a7ae-aa35b79c1dd4/5196cf54-81bc-55fa-a074-7973d3ef4663"
+    },
+    {
+      "ref": "C7",
+      "value": "22uF X5R 10V",
+      "footprint": "Shields:C_0805_2012Metric",
+      "pins": {
+        "1": "VDD",
+        "2": "GND"
+      },
+      "sheet": "power",
+      "description": "",
+      "pin_names": {
+        "1": "1",
+        "2": "2"
+      },
+      "pin_types": {
+        "1": "passive",
+        "2": "passive"
+      },
+      "assembly": "fit",
+      "include_bom": true,
+      "mpn": "",
+      "datasheet": "",
+      "uuid": "cc0d3a1b-de44-5ac1-ba57-7b358a3ea20e",
+      "sheet_path": "/767eeb75-0bc5-5c78-a7ae-aa35b79c1dd4/5196cf54-81bc-55fa-a074-7973d3ef4663"
+    },
+    {
+      "ref": "C6",
+      "value": "100nF",
+      "footprint": "Shields:C_0603_1608Metric",
+      "pins": {
+        "1": "VDD",
+        "2": "GND"
+      },
+      "sheet": "power",
+      "description": "",
+      "pin_names": {
+        "1": "1",
+        "2": "2"
+      },
+      "pin_types": {
+        "1": "passive",
+        "2": "passive"
+      },
+      "assembly": "fit",
+      "include_bom": true,
+      "mpn": "",
+      "datasheet": "",
+      "uuid": "0487c915-371f-50f1-8619-2c3c463a143e",
+      "sheet_path": "/767eeb75-0bc5-5c78-a7ae-aa35b79c1dd4/5196cf54-81bc-55fa-a074-7973d3ef4663"
+    },
+    {
+      "ref": "R6",
+      "value": "2K2",
+      "footprint": "Shields:R_0603_1608Metric",
+      "pins": {
+        "1": "+5V",
+        "2": "led/D1"
+      },
+      "sheet": "power",
+      "description": "",
+      "pin_names": {
+        "1": "1",
+        "2": "2"
+      },
+      "pin_types": {
+        "1": "passive",
+        "2": "passive"
+      },
+      "assembly": "fit",
+      "include_bom": true,
+      "mpn": "",
+      "datasheet": "",
+      "uuid": "ac42e0cc-c947-548a-8d4d-4fb7308366a5",
+      "sheet_path": "/767eeb75-0bc5-5c78-a7ae-aa35b79c1dd4/5196cf54-81bc-55fa-a074-7973d3ef4663"
+    },
+    {
+      "ref": "D1",
+      "value": "GREEN LED",
+      "footprint": "Shields:LED_0603_1608Metric",
+      "pins": {
+        "1": "GND",
+        "2": "led/D1"
+      },
+      "sheet": "power",
+      "description": "",
+      "pin_names": {
+        "1": "K",
+        "2": "A"
+      },
+      "pin_types": {
+        "1": "passive",
+        "2": "passive"
+      },
+      "assembly": "fit",
+      "include_bom": true,
+      "mpn": "",
+      "datasheet": "",
+      "uuid": "0897753d-1c95-5a2d-bba2-332f8fff9867",
+      "sheet_path": "/767eeb75-0bc5-5c78-a7ae-aa35b79c1dd4/5196cf54-81bc-55fa-a074-7973d3ef4663"
+    },
+    {
+      "ref": "R5",
+      "value": "470R",
+      "footprint": "Shields:R_0603_1608Metric",
+      "pins": {
+        "1": "MICOUT",
+        "2": "OUT"
+      },
+      "sheet": "interface",
+      "description": "",
+      "pin_names": {
+        "1": "1",
+        "2": "2"
+      },
+      "pin_types": {
+        "1": "passive",
+        "2": "passive"
+      },
+      "assembly": "fit",
+      "include_bom": true,
+      "mpn": "",
+      "datasheet": "",
+      "uuid": "10f7d8f4-4eef-5f36-8da1-27f2759dd24d",
+      "sheet_path": "/767eeb75-0bc5-5c78-a7ae-aa35b79c1dd4/5d188567-1c0b-5ffd-bc41-f315a680be83"
+    },
+    {
+      "ref": "J1",
+      "value": "GND / +5V / OUT",
+      "footprint": "Shields:JST_EH_B3B-EH-A_1x03_P2.50mm_Vertical",
+      "pins": {
+        "1": "GND",
+        "2": "+5V",
+        "3": "OUT"
+      },
+      "sheet": "interface",
+      "description": "",
+      "pin_names": {
+        "1": "1",
+        "2": "2",
+        "3": "3"
+      },
+      "pin_types": {
+        "1": "passive",
+        "2": "passive",
+        "3": "passive"
+      },
+      "assembly": "fit",
+      "include_bom": true,
+      "mpn": "B3B-EH-A",
+      "datasheet": "",
+      "uuid": "1712acf0-f545-53b5-9d63-1205b0643ebe",
+      "sheet_path": "/767eeb75-0bc5-5c78-a7ae-aa35b79c1dd4/5d188567-1c0b-5ffd-bc41-f315a680be83"
+    },
+    {
+      "ref": "TP1",
+      "value": "MICOUT",
+      "footprint": "Shields:TestPin_1x01_P2.54mm",
+      "pins": {
+        "1": "MICOUT"
+      },
+      "sheet": "interface",
+      "description": "Single gold 2.54 mm header; Dupont test pin",
+      "pin_names": {
+        "1": "1"
+      },
+      "pin_types": {
+        "1": "passive"
+      },
+      "assembly": "fit",
+      "include_bom": true,
+      "mpn": "",
+      "datasheet": "",
+      "uuid": "0efcf3d3-2977-5581-a6cf-a06e5fa1c72e",
+      "sheet_path": "/767eeb75-0bc5-5c78-a7ae-aa35b79c1dd4/5d188567-1c0b-5ffd-bc41-f315a680be83"
+    },
+    {
+      "ref": "TP2",
+      "value": "GND",
+      "footprint": "Shields:TestPin_1x01_P2.54mm",
+      "pins": {
+        "1": "GND"
+      },
+      "sheet": "interface",
+      "description": "Single gold 2.54 mm header; Dupont test pin",
+      "pin_names": {
+        "1": "1"
+      },
+      "pin_types": {
+        "1": "passive"
+      },
+      "assembly": "fit",
+      "include_bom": true,
+      "mpn": "",
+      "datasheet": "",
+      "uuid": "5879001f-7fbd-5911-8ef5-c25e5416db39",
+      "sheet_path": "/767eeb75-0bc5-5c78-a7ae-aa35b79c1dd4/5d188567-1c0b-5ffd-bc41-f315a680be83"
+    },
+    {
+      "ref": "H1",
+      "value": "M5 SLOT 12x5.5 / TRANSVERSE",
+      "footprint": "Shields:Flex_M5_Slot12x5.5_Keepout",
+      "pins": {},
+      "sheet": "mechanical",
+      "description": "",
+      "pin_names": {},
+      "pin_types": {},
+      "assembly": "fit",
+      "include_bom": false,
+      "mpn": "",
+      "datasheet": "",
+      "uuid": "da2133e9-afcb-5ee4-8c92-32453c1ef9d5",
+      "sheet_path": "/767eeb75-0bc5-5c78-a7ae-aa35b79c1dd4/ed1e5076-8af5-506b-a755-97e4cb4f7015"
+    },
+    {
+      "ref": "H2",
+      "value": "M5 SLOT 12x5.5 / TRANSVERSE",
+      "footprint": "Shields:Flex_M5_Slot12x5.5_Keepout",
+      "pins": {},
+      "sheet": "mechanical",
+      "description": "",
+      "pin_names": {},
+      "pin_types": {},
+      "assembly": "fit",
+      "include_bom": false,
+      "mpn": "",
+      "datasheet": "",
+      "uuid": "380145fd-026b-5437-b370-142e27675e2b",
+      "sheet_path": "/767eeb75-0bc5-5c78-a7ae-aa35b79c1dd4/ed1e5076-8af5-506b-a755-97e4cb4f7015"
+    },
+    {
+      "ref": "JP1",
+      "value": "GAIN SELECT / HEADER + SHUNT",
+      "footprint": "Shields:Flex_Gain_Selector",
+      "pins": {
+        "1": "GND",
+        "2": "GAIN",
+        "3": "VDD"
+      },
+      "sheet": "module",
+      "description": "Removable 2.54mm selector. 1-2:50dB; 2-3:40dB; open:60dB. Initially 2-3. Power off before moving the shunt.",
+      "pin_names": {
+        "1": "GND",
+        "2": "GAIN",
+        "3": "VDD"
+      },
+      "pin_types": {
+        "1": "passive",
+        "2": "passive",
+        "3": "passive"
+      },
+      "assembly": "fit",
+      "include_bom": true,
+      "mpn": "Gold plated 1x03 2.54mm vertical header + removable 1x02 shunt",
+      "datasheet": "",
+      "uuid": "d2dde162-8118-5ae1-9944-81fe4bbe1bf8",
+      "sheet_path": "/767eeb75-0bc5-5c78-a7ae-aa35b79c1dd4/4bd88cf2-a664-5934-8e17-346ef4ec0ab5"
+    },
+    {
+      "ref": "JP2",
+      "value": "AR SELECT / HEADER + SHUNT",
+      "footprint": "Shields:Flex_AR_Selector",
+      "pins": {
+        "1": "GND",
+        "2": "AR",
+        "3": "VDD"
+      },
+      "sheet": "module",
+      "description": "Removable 2.54mm selector. 1-2:1:500; 2-3:1:2000; open:1:4000. Initially 1-2. Power off before moving the shunt.",
+      "pin_names": {
+        "1": "GND",
+        "2": "AR",
+        "3": "VDD"
+      },
+      "pin_types": {
+        "1": "passive",
+        "2": "passive",
+        "3": "passive"
+      },
+      "assembly": "fit",
+      "include_bom": true,
+      "mpn": "Gold plated 1x03 2.54mm vertical header + removable 1x02 shunt",
+      "datasheet": "",
+      "uuid": "59f550e8-67ae-5d21-8a63-dd6513522de2",
+      "sheet_path": "/767eeb75-0bc5-5c78-a7ae-aa35b79c1dd4/2d8114f0-91f1-5f81-b7b6-783b8e2a941e"
+    },
+    {
+      "ref": "J2",
+      "value": "LEFT / DOWNWARD MODULE",
+      "footprint": "Shields:Flex_Socket_Left_Overhang",
+      "pins": {
+        "1": "GND",
+        "2": "VDD",
+        "3": "GAIN",
+        "4": "MICOUT",
+        "5": "AR"
+      },
+      "sheet": "module",
+      "description": "Side module hangs below the PCB, rotated 180 degrees about the insertion axis. GND / Vdd / Gain / Out / AR in physical pad order. One module only.",
+      "pin_names": {
+        "1": "GND",
+        "2": "VDD",
+        "3": "GAIN",
+        "4": "MICOUT",
+        "5": "AR"
+      },
+      "pin_types": {
+        "1": "passive",
+        "2": "passive",
+        "3": "passive",
+        "4": "passive",
+        "5": "passive"
+      },
+      "assembly": "fit",
+      "include_bom": true,
+      "mpn": "1x05 P2.54mm horizontal female socket; verify purchased dimensions",
+      "datasheet": "",
+      "uuid": "0bafa027-5ba1-5e33-95ea-b37245a7379d",
+      "sheet_path": "/767eeb75-0bc5-5c78-a7ae-aa35b79c1dd4/2d8114f0-91f1-5f81-b7b6-783b8e2a941e"
+    },
+    {
+      "ref": "J3",
+      "value": "RIGHT / DOWNWARD MODULE",
+      "footprint": "Shields:Flex_Socket_Right_Overhang",
+      "pins": {
+        "1": "GND",
+        "2": "VDD",
+        "3": "GAIN",
+        "4": "MICOUT",
+        "5": "AR"
+      },
+      "sheet": "module",
+      "description": "Side module hangs below the PCB, rotated 180 degrees about the insertion axis. GND / Vdd / Gain / Out / AR in physical pad order. One module only.",
+      "pin_names": {
+        "1": "GND",
+        "2": "VDD",
+        "3": "GAIN",
+        "4": "MICOUT",
+        "5": "AR"
+      },
+      "pin_types": {
+        "1": "passive",
+        "2": "passive",
+        "3": "passive",
+        "4": "passive",
+        "5": "passive"
+      },
+      "assembly": "fit",
+      "include_bom": true,
+      "mpn": "1x05 P2.54mm horizontal female socket; verify purchased dimensions",
+      "datasheet": "",
+      "uuid": "33afa107-784a-504f-a459-34fa2d445c36",
+      "sheet_path": "/767eeb75-0bc5-5c78-a7ae-aa35b79c1dd4/a12f91a6-d5c6-5b04-b05b-0b13ecfaa013"
+    }
+  ],
+  "production_release": false
+}

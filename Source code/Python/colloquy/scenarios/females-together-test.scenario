@@ -1,0 +1,10 @@
+# Females together test
+# A manual test: the three females and their three mirrors at once, watched from the room.
+# Placed by hand first, then 'set the six origins here'; the strips through the Teensy
+# (teensy_check firmware 7, picked and flashed on 'test teensy').
+
+0 Each of the six servos (female1-3 and mirror1-3) is set to hold its position with torque on, then turns to a quarter of its motion range on one side of its origin. That is about 15 degrees for a female and about 20 degrees for a mirror. All three female strips light dim white together.
+0.5 The strips go dark. They blink half a second lit, half a second dark, for as long as the test runs.
+5 All six have reached their ends. Together they turn to the same distance on the other side. A servo that has not arrived after thirty seconds is turned back with the others.
+10 They reach the other ends and turn back again. Half the range, end to end, for as long as it runs.
+10 'stop': the strips go dark and the six turn back to their origins. Torque stays on.

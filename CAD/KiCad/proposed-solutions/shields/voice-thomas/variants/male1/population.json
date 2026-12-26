@@ -1,0 +1,9 @@
+{
+  "kind": "Thomas RC",
+  "body": "male1",
+  "pitch_hz": 162,
+  "window_hz": [
+    162,
+    162
+  ]
+}

@@ -1,0 +1,24 @@
+{
+    "$schema": "https://schemas.kicad.org/erc.v1.json",
+    "coordinate_units": "mm",
+    "date": "2026-10-22T10:34:55+0200",
+    "kicad_version": "9.0.7",
+    "sheets": [
+        {
+            "path": "/",
+            "uuid_path": "/b263c855-4a4b-5b9c-a9f0-0ad21dbcdee8",
+            "violations": []
+        },
+        {
+            "path": "/interface/",
+            "uuid_path": "/b263c855-4a4b-5b9c-a9f0-0ad21dbcdee8/3b9bbe2e-8467-5b31-a4a8-4ed75210e53f",
+            "violations": []
+        },
+        {
+            "path": "/circuit/",
+            "uuid_path": "/b263c855-4a4b-5b9c-a9f0-0ad21dbcdee8/102b2cb9-34f2-51e0-a5cc-88d2355ca4ac",
+            "violations": []
+        }
+    ],
+    "source": "voice-thomas.kicad_sch"
+}

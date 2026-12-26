@@ -1,0 +1,25 @@
+from colloquy.base_thread import BaseThread
+
+
+class TurnBackAndForth(BaseThread):
+    def __init__(self, owner):
+        super().__init__(owner=owner)
+
+    @property
+    def name(self):
+        return "turn back and forth"
+
+    def loop(self):
+        if not self.owner.is_moving:
+            self.owner.toggle_position()
+
+    def setup(self):
+        pass
+
+    def setdown(self):
+        pass
+
+    @property
+    def snapshot_children(self):
+        children = {}
+        return children

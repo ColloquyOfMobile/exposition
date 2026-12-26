@@ -1,0 +1,80 @@
+# Both females' NeoPixel strips lit their first pixel only, from the Teensy.
+# The NeoPixel "0" was too short to survive a body's cable.
+
+WHAT HAPPENED
+
+Installation PCB solution 2 (the shields backplane with the Teensy
+adapter), in the room, 2026-11-30: female1's and female2's strips each
+lit a first pixel (white, or unlit - an unlit pixel looks white) and the
+second green, the rest dark. Both at once, on the harness the Mega had
+driven for years.
+
+On the bench (DESKTOP-MRSLS88), 2026-12-01, the guide's bench steps
+cleared one piece after another:
+
+  - the backplane, the adapter and the Teensy: a strip on J5's pins
+    lit every pixel;
+  - female2's base board with a strip on its J5, plugged into backplane
+    J5 through a short DA-15 lead: every pixel;
+  - the same with the room's 12 V on J7: every pixel.
+
+Then lead lengths: past about 1.5 m the strip lit its first pixel only.
+
+
+WHAT WAS WRONG
+
+Not the bit rate. Both firmwares use Adafruit_NeoPixel at 800 kHz. The
+difference is the pulse that means "0", and what drives the cable:
+
+                       "0" high   "1" high   series R before the DSUB
+  Mega 2560 (16 MHz)   312 ns     812 ns     none (old electronic box)
+  Teensy 4.1           250 ns     800 ns     330 R (backplane RN1-RN7)
+
+The library's Teensy 4 loop holds a 0 for F_CPU_ACTUAL / 4 000 000
+cycles = 250 ns, near the bottom of the SK6812's 300 +-150 ns. The
+backplane adds 330 R in series with every NeoPixel line, which the old
+box never had. 330 R against the cable's capacitance (about 100 pF per
+metre) rounds the edges by tens of nanoseconds per metre; past 1.5 m
+there is not enough of a 250 ns pulse left for the first pixel to read
+it as a 0 and pass the frame on. A Mega's 312 ns through no resistor
+had always had the margin.
+
+
+THE FIX
+
+teensy_check firmware 6 (d326a3d) sends the bits itself, from
+Adafruit_NeoPixel's own Teensy 4 loop with its own widths:
+
+  T0H_NS 350   T1H_NS 700   BIT_NS 1250   (mid-spec for SK6812 and
+                                           WS2812B alike)
+
+The library still holds the pixel buffer. On the installation,
+2026-12-01, with teensy_check 6: the strips work. Recorded on the
+guide's step 'bench: the wider NeoPixel pulse'.
+
+Still to carry over: the installation's Teensy firmware (firmware 5,
+not written yet) must send the same pulses - Adafruit_NeoPixel's show()
+on a Teensy 4 will bring this fault back.
+
+
+THE OTHER HALF, STILL OPEN
+
+The 330 R is the other cause, and it can still go. RN1-RN7 are 0603 on
+the backplane: bridging one (RN1 is female1's line) or fitting a much
+smaller value, about 47 R, would give back the edges the cable eats.
+The old box drove the same cables with nothing in series. Not needed
+now that the pulse is wider; worth doing if a longer cable or another
+strip type ever brings the fault back, and worth deciding before the
+next backplane is ordered.
+
+Not explained by this: both females' light sensors sat at 16 counts in
+the room on 2026-11-30.
+
+
+THE DEFECT WORTH REMEMBERING
+
+"It worked with the Arduino" compares two chains, not two chips. The
+processor changed, the library's timing changed with it, and the board
+put a resistor where there had been none - each harmless alone, together
+past the edge. When a signal fails only past some cable length, measure
+the pulse widths at the far end, not the bit rate at the source.

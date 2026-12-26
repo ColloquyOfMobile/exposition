@@ -1,0 +1,9 @@
+# Evaluate after mic-mount.sculta. Bare board and simplified Rhino rail.
+_slot = box(5.5,4,6.5,at=(0,16.8,22)) | add([cyl(2.75,4,axis=y,segs=64,at=(0,16.8,h)) for h in [18.75,25.25]])
+mic_board = box(62,1.6,32,at=(0,16.8,22))
+ | cut(_slot,at=(-25,0,0)) | cut(_slot,at=(25,0,0))
+ | color(0.13,0.28,0.17)
+mic_rail = box(92,25.4,25.4,z0=-25.4)
+ | cut(box(94,6.48,8,z0=-7))
+ | cut(box(94,14.36,5,z0=-7.21))
+ | color(0.59,0.64,0.69)

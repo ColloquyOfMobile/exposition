@@ -1,0 +1,25 @@
+{
+  "board": "male-static-v2",
+  "source": "proposed-solutions/male static v2/male-static-v2.kicad_pcb",
+  "source_sha256": "333cf1feb71949577e2b0ae748bcffb6f45d903e86264ce0003b85ee0c6634b3",
+  "exported_at": "2026-12-03T11:23:39+00:00",
+  "generator_sha256": "6c43932770d46ce1d26372bda073026846ef8a8df4ac692b3219d408aae944b3",
+  "parts_sha256": "3375ee27a43c0e2aa7f048f93445941a43bf4c1317b986a4a722206d85696f18",
+  "smd_count": 4,
+  "drc_errors": 0,
+  "unconnected": 0,
+  "files": {
+    "BOM.csv": "f183f41c4aa8ba8d8849fab3f2046c040dd82b0fb3730e3fba049f8b29ab34f8",
+    "CPL.csv": "703508f2ffa7824ec737e00adab40ab587dba5a9b766fcb5b914cde319d66398",
+    "gerbers.zip": "0bf6b02572e30682ceb0b6b8351a38a303fbdbce4ae0c7a47e9df162bab5fe22",
+    "manual-and-DNP.csv": "7b69494f94aa6d130f26f3c24a480ed11009c48a3ed7ec6001e900b0308a47c2",
+    "reference/positions-all-kicad.csv": "28eafe678426fe3310fd452831a34a8a24e34df79491fff9c1b451dc2335cf3c",
+    "reference/assembly-top.svg": "6e95867522bd777833bd90eccbb206fb67f14a8e2bcf44d0284be6c8fa0f194d",
+    "checks/drc.json": "68c90dd4ad8ed5515d545fca5c995036d5d82f9cd036da67115491229f8c3b9e",
+    "reference/assembly-parts.json": "3375ee27a43c0e2aa7f048f93445941a43bf4c1317b986a4a722206d85696f18",
+    "reference/proposed-solutions/male static v2/README.md": "0553d9dd2f4afa4cced251db55d51259029802b6b1f8e861f44123abe86a70b1",
+    "reference/proposed-solutions/male static v2/bom.csv": "355a8968c5971bd5c5beb43a63e0a60cf84cddd8ad294f341ed92571a82767ed",
+    "reference/project/README.md": "0553d9dd2f4afa4cced251db55d51259029802b6b1f8e861f44123abe86a70b1",
+    "README-JLCPCB.md": "6efbaeccbbdecd13bbb3e11f56e545fab110d493c5b086dbd5adaf20e9b81ce0"
+  }
+}

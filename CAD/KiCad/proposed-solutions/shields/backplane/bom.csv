@@ -1,0 +1,117 @@
+Reference,Value,Footprint,MPN,Assembly
+A1,Arduino Mega 2560,Shields:Mega_Front_Mirrored,,fit
+M1,U2D2,Shields:u2d2_mounting,,fit
+J2,DC jack,Shields:PJ-082BH_jack_10A,,fit
+J6,screw bridge,Shields:screw_brigde,,fit
+J7,JST EH 3,Shields:JST_EH_B3B-EH-A_1x03_P2.50mm_Vertical,,fit
+C1,470uF 25V,Shields:CP_Elec_10x10.5,EEE-FK1E471P,fit
+C2,100nF,Shields:C_0603_1608Metric,,fit
+JP1,0R,Shields:R_0805_2012Metric,,fit
+J5,DSUB-15,Shields:DSUB-15_Pins_Horizontal_P2.77x2.84mm_EdgePinOffset4.94mm_Housed_MountingHolesOffset4.94mm,,fit
+J1,DSUB-15,Shields:DSUB-15_Pins_Horizontal_P2.77x2.84mm_EdgePinOffset4.94mm_Housed_MountingHolesOffset4.94mm,,fit
+A-J3,DSUB-15,Shields:DSUB-15_Pins_Horizontal_P2.77x2.84mm_EdgePinOffset4.94mm_Housed_MountingHolesOffset4.94mm,,fit
+B-J4,DSUB-15,Shields:DSUB-15_Pins_Horizontal_P2.77x2.84mm_EdgePinOffset4.94mm_Housed_MountingHolesOffset4.94mm,,fit
+Extra2,1x6 header,Shields:PinHeader_1x06_P2.54mm_Vertical,,fit
+Extra1,1x6 header,Shields:PinHeader_1x06_P2.54mm_Vertical,,fit
+Extra3,1x1 pad,Shields:PinHeader_1x01_P2.54mm_Vertical,,fit
+R303,100R,Shields:R_0805_2012Metric,,fit
+JP4,0R,Shields:R_0805_2012Metric,,fit
+R403,100R,Shields:R_0805_2012Metric,,fit
+JP5,0R,Shields:R_0805_2012Metric,,fit
+R503,100R,Shields:R_0805_2012Metric,,fit
+JP6,0R,Shields:R_0805_2012Metric,,fit
+R103,100R,Shields:R_0805_2012Metric,,fit
+JP2,0R,Shields:R_0805_2012Metric,,fit
+R203,100R,Shields:R_0805_2012Metric,,fit
+JP3,0R,Shields:R_0805_2012Metric,,fit
+RN1,330R,Shields:R_0603_1608Metric,,fit
+RN2,330R,Shields:R_0603_1608Metric,,fit
+RN3,330R,Shields:R_0603_1608Metric,,fit
+RN4,330R,Shields:R_0603_1608Metric,,fit
+RN5,330R,Shields:R_0603_1608Metric,,fit
+RN6,330R,Shields:R_0603_1608Metric,,fit
+RN7,330R,Shields:R_0603_1608Metric,,fit
+RP1,DNP,Shields:R_0603_1608Metric,,dnp
+RP2,DNP,Shields:R_0603_1608Metric,,dnp
+RP3,DNP,Shields:R_0603_1608Metric,,dnp
+RP4,DNP,Shields:R_0603_1608Metric,,dnp
+RP5,DNP,Shields:R_0603_1608Metric,,dnp
+RP6,DNP,Shields:R_0603_1608Metric,,dnp
+RP7,DNP,Shields:R_0603_1608Metric,,dnp
+RP8,DNP,Shields:R_0603_1608Metric,,dnp
+RP9,DNP,Shields:R_0603_1608Metric,,dnp
+RP10,DNP,Shields:R_0603_1608Metric,,dnp
+RP11,DNP,Shields:R_0603_1608Metric,,dnp
+RS1,10K,Shields:R_0603_1608Metric,,fit
+RA1,160R,Shields:R_0603_1608Metric,,fit
+RA2,160R,Shields:R_0603_1608Metric,,fit
+TP31,+5V,Shields:TestPin_1x01_P2.54mm,,fit
+TP33,+12V,Shields:TestPin_1x01_P2.54mm,,fit
+TP34,GND,Shields:TestPin_1x01_P2.54mm,,fit
+RM1,4K7,Shields:R_0603_1608Metric,,fit
+RMD1,1M,Shields:R_0603_1608Metric,,fit
+TPD1,female1/mic direct,Shields:TestPin_1x01_P2.54mm,,fit
+RM2,4K7,Shields:R_0603_1608Metric,,fit
+RMD2,1M,Shields:R_0603_1608Metric,,fit
+TPD2,female2/mic direct,Shields:TestPin_1x01_P2.54mm,,fit
+RM3,4K7,Shields:R_0603_1608Metric,,fit
+RMD3,1M,Shields:R_0603_1608Metric,,fit
+TPD3,female3/mic direct,Shields:TestPin_1x01_P2.54mm,,fit
+RM4,4K7,Shields:R_0603_1608Metric,,fit
+RMD4,1M,Shields:R_0603_1608Metric,,fit
+TPD4,male1/mic direct,Shields:TestPin_1x01_P2.54mm,,fit
+RM5,4K7,Shields:R_0603_1608Metric,,fit
+RMD5,1M,Shields:R_0603_1608Metric,,fit
+TPD5,male2/mic direct,Shields:TestPin_1x01_P2.54mm,,fit
+JA1,ANALYSER - KEY 22,Shields:Header_2x11_Key22,,fit
+JV1,female1 - KEY 6,Shields:Header_2x03_Key6,,fit
+RL1,100K,Shields:R_0603_1608Metric,,fit
+TPV1,female1/tone,Shields:TestPin_1x01_P2.54mm,,fit
+JV2,female2 - KEY 6,Shields:Header_2x03_Key6,,fit
+RL2,100K,Shields:R_0603_1608Metric,,fit
+TPV2,female2/tone,Shields:TestPin_1x01_P2.54mm,,fit
+JV3,female3 - KEY 6,Shields:Header_2x03_Key6,,fit
+RL3,100K,Shields:R_0603_1608Metric,,fit
+TPV3,female3/tone,Shields:TestPin_1x01_P2.54mm,,fit
+JV4,male1 - KEY 6,Shields:Header_2x03_Key6,,fit
+RL4,100K,Shields:R_0603_1608Metric,,fit
+TPV4,male1/tone,Shields:TestPin_1x01_P2.54mm,,fit
+JV5,male2 - KEY 6,Shields:Header_2x03_Key6,,fit
+RL5,100K,Shields:R_0603_1608Metric,,fit
+TPV5,male2/tone,Shields:TestPin_1x01_P2.54mm,,fit
+RND1,100K,Shields:R_0603_1608Metric,,fit
+RND2,100K,Shields:R_0603_1608Metric,,fit
+RND3,100K,Shields:R_0603_1608Metric,,fit
+RND4,100K,Shields:R_0603_1608Metric,,fit
+RND5,100K,Shields:R_0603_1608Metric,,fit
+RND6,100K,Shields:R_0603_1608Metric,,fit
+RND7,100K,Shields:R_0603_1608Metric,,fit
+TPL1,female1/filter out,Shields:TestPin_1x01_P2.54mm,,fit
+TPA1,female1/analyser out,Shields:TestPin_1x01_P2.54mm,,fit
+RLT1,1K5,Shields:R_0603_1608Metric,,fit
+DT1,YELLOW LED,Shields:LED_0603_1608Metric,,fit
+TPL2,female2/filter out,Shields:TestPin_1x01_P2.54mm,,fit
+TPA2,female2/analyser out,Shields:TestPin_1x01_P2.54mm,,fit
+RLT2,1K5,Shields:R_0603_1608Metric,,fit
+DT2,YELLOW LED,Shields:LED_0603_1608Metric,,fit
+TPL3,female3/filter out,Shields:TestPin_1x01_P2.54mm,,fit
+TPA3,female3/analyser out,Shields:TestPin_1x01_P2.54mm,,fit
+RLT3,1K5,Shields:R_0603_1608Metric,,fit
+DT3,YELLOW LED,Shields:LED_0603_1608Metric,,fit
+TPL4,male1/filter out,Shields:TestPin_1x01_P2.54mm,,fit
+TPA4,male1/analyser out,Shields:TestPin_1x01_P2.54mm,,fit
+RLT4,1K5,Shields:R_0603_1608Metric,,fit
+DT4,YELLOW LED,Shields:LED_0603_1608Metric,,fit
+TPL5,male2/filter out,Shields:TestPin_1x01_P2.54mm,,fit
+TPA5,male2/analyser out,Shields:TestPin_1x01_P2.54mm,,fit
+RLT5,1K5,Shields:R_0603_1608Metric,,fit
+DT5,YELLOW LED,Shields:LED_0603_1608Metric,,fit
+TPUSB,MEGA_5V,Shields:TestPin_1x01_P2.54mm,,fit
+TPVG,AGND,Shields:TestPin_1x01_P2.54mm,,fit
+TPEG,AGND,Shields:TestPin_1x01_P2.54mm,,fit
+RLP5,2K2,Shields:R_0603_1608Metric,,fit
+DP5,GREEN LED,Shields:LED_0603_1608Metric,,fit
+RLP12,4K7,Shields:R_0603_1608Metric,,fit
+DP12,GREEN LED,Shields:LED_0603_1608Metric,,fit
+RLPUSB,2K2,Shields:R_0603_1608Metric,,fit
+DPUSB,GREEN LED,Shields:LED_0603_1608Metric,,fit

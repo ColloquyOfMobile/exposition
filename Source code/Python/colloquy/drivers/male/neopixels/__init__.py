@@ -1,0 +1,74 @@
+from colloquy.base import Base
+
+
+from .up_ring import UpRing
+from .o_drive_level import ODriveLevel
+from .p_drive_level import PDriveLevel
+from .ring import Ring
+
+
+class Neopixels(Base):
+    def __init__(self, owner):
+        super().__init__(owner=owner)
+        self._arduino = owner.arduino
+
+        self._up_ring = UpRing(owner=self)
+        self._ring = Ring(owner=self)
+        self._o_drive_level = ODriveLevel(owner=self)
+        self._p_drive_level = PDriveLevel(owner=self)
+
+        self[self.ring.name] = self.ring
+        self[self.o_drive_level.name] = self.o_drive_level
+        self[self.p_drive_level.name] = self.p_drive_level
+        self[self.up_ring.name] = self.up_ring
+
+    def __iter__(self):
+        yield self.up_ring
+        yield self.ring
+        yield self.o_drive_level
+        yield self.p_drive_level
+
+    @property
+    def male(self):
+        return self.owner
+
+    @property
+    def colloquy(self):
+        return self.owner.colloquy
+
+    @property
+    def arduino(self):
+        return self._arduino
+
+    @property
+    def name(self):
+        return "neopixels"
+
+    @property
+    def ring(self):
+        return self._ring
+
+    @property
+    def up_ring(self):
+        return self._up_ring
+
+    @property
+    def o_drive_level(self):
+        return self._o_drive_level
+
+    @property
+    def p_drive_level(self):
+        return self._p_drive_level
+
+    @property
+    def snapshot_children(self):
+        children = {}
+        children.update(
+            {
+                self.up_ring.name: self.up_ring,
+                self.ring.name: self.ring,
+                self.o_drive_level.name: self.o_drive_level,
+                self.p_drive_level.name: self.p_drive_level,
+            }
+        )
+        return children

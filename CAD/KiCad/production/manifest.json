@@ -1,0 +1,317 @@
+{
+  "boards": [
+    {
+      "id": "backplane",
+      "title": "Shields backplane",
+      "what": "the main board: harness connectors, power entry and the shield slots",
+      "group": "The main board and its shields",
+      "quantity": 1,
+      "source": "proposed-solutions/shields/backplane/backplane.kicad_pcb",
+      "read first": [
+        "proposed-solutions/shields/README.md",
+        "proposed-solutions/shields/REVIEW.md",
+        "proposed-solutions/shields/ASSEMBLY.md"
+      ],
+      "assembly": [
+        "proposed-solutions/shields/backplane/bom.csv",
+        "proposed-solutions/shields/backplane/positions.csv"
+      ],
+      "source sha256": "2ab982c5b5e2d78e81230eb1a2a9139c9910948e1902820f27c7506d97e905b2",
+      "exported at": "2026-12-03T12:22:08",
+      "exported with": "KiCad 9.0.7",
+      "copper layers": 4,
+      "size mm": [
+        210.0,
+        297.0
+      ],
+      "thickness mm": 1.6,
+      "smallest drill mm": 0.3,
+      "drc": {
+        "errors": 0,
+        "warnings": 0,
+        "unconnected": 0
+      },
+      "files": [
+        "backplane-B_Cu.gbl",
+        "backplane-B_Mask.gbs",
+        "backplane-B_Paste.gbp",
+        "backplane-B_Silkscreen.gbo",
+        "backplane-Edge_Cuts.gm1",
+        "backplane-F_Cu.gtl",
+        "backplane-F_Mask.gts",
+        "backplane-F_Paste.gtp",
+        "backplane-F_Silkscreen.gto",
+        "backplane-In1_Cu.g1",
+        "backplane-In2_Cu.g2",
+        "backplane-NPTH.drl",
+        "backplane-PTH.drl"
+      ]
+    },
+    {
+      "id": "teensy-adapter",
+      "title": "Teensy 4.1 adapter",
+      "what": "a Teensy 4.1 in the backplane's Mega slot",
+      "group": "The main board and its shields",
+      "quantity": 1,
+      "source": "proposed-solutions/shields/teensy-adapter/teensy-adapter.kicad_pcb",
+      "read first": [
+        "proposed-solutions/shields/README.md",
+        "proposed-solutions/shields/REVIEW.md",
+        "proposed-solutions/shields/ASSEMBLY.md"
+      ],
+      "assembly": [
+        "proposed-solutions/shields/teensy-adapter/bom.csv",
+        "proposed-solutions/shields/teensy-adapter/positions.csv"
+      ],
+      "source sha256": "6fa1deb85998cdcf631813ad82dd4f8db41f8a9bbd4fcdf5d460f114840d2ebc",
+      "exported at": "2026-10-22T09:53:48",
+      "exported with": "KiCad 9.0.7",
+      "copper layers": 4,
+      "size mm": [
+        53.34,
+        101.6
+      ],
+      "thickness mm": 1.6,
+      "smallest drill mm": 0.3,
+      "drc": {
+        "errors": 0,
+        "warnings": 0,
+        "unconnected": 0
+      },
+      "files": [
+        "teensy-adapter-B_Cu.gbl",
+        "teensy-adapter-B_Mask.gbs",
+        "teensy-adapter-B_Paste.gbp",
+        "teensy-adapter-B_Silkscreen.gbo",
+        "teensy-adapter-Edge_Cuts.gm1",
+        "teensy-adapter-F_Cu.gtl",
+        "teensy-adapter-F_Mask.gts",
+        "teensy-adapter-F_Paste.gtp",
+        "teensy-adapter-F_Silkscreen.gto",
+        "teensy-adapter-In1_Cu.g1",
+        "teensy-adapter-In2_Cu.g2",
+        "teensy-adapter-NPTH.drl",
+        "teensy-adapter-PTH.drl"
+      ]
+    },
+    {
+      "id": "voice-thomas",
+      "title": "Voice card",
+      "what": "Thomas's RC output filter, one per body",
+      "group": "The main board and its shields",
+      "quantity": 5,
+      "source": "proposed-solutions/shields/voice-thomas/voice-thomas.kicad_pcb",
+      "read first": [
+        "proposed-solutions/shields/README.md",
+        "proposed-solutions/shields/REVIEW.md",
+        "proposed-solutions/shields/ASSEMBLY.md"
+      ],
+      "assembly": [
+        "proposed-solutions/shields/voice-thomas/bom.csv",
+        "proposed-solutions/shields/voice-thomas/variants.csv"
+      ],
+      "source sha256": "80beb165f54a4131781e07938bf3d25e0bf40025cb8a4ca76eeea0c450c0cc75",
+      "exported at": "2026-10-22T11:08:52",
+      "exported with": "KiCad 9.0.7",
+      "copper layers": 2,
+      "size mm": [
+        30.0,
+        42.0
+      ],
+      "thickness mm": 1.6,
+      "smallest drill mm": 0.8,
+      "drc": {
+        "errors": 0,
+        "warnings": 0,
+        "unconnected": 0
+      },
+      "files": [
+        "voice-thomas-B_Cu.gbl",
+        "voice-thomas-B_Mask.gbs",
+        "voice-thomas-B_Paste.gbp",
+        "voice-thomas-B_Silkscreen.gbo",
+        "voice-thomas-Edge_Cuts.gm1",
+        "voice-thomas-F_Cu.gtl",
+        "voice-thomas-F_Mask.gts",
+        "voice-thomas-F_Paste.gtp",
+        "voice-thomas-F_Silkscreen.gto",
+        "voice-thomas-NPTH.drl",
+        "voice-thomas-PTH.drl"
+      ]
+    },
+    {
+      "id": "analyser-carrier",
+      "title": "Analyser carrier",
+      "what": "carries the five DFRobot audio analyser modules",
+      "group": "The main board and its shields",
+      "quantity": 1,
+      "source": "proposed-solutions/shields/analyser-carrier/analyser-carrier.kicad_pcb",
+      "read first": [
+        "proposed-solutions/shields/README.md",
+        "proposed-solutions/shields/REVIEW.md",
+        "proposed-solutions/shields/analyser-carrier/README.md"
+      ],
+      "assembly": [
+        "proposed-solutions/shields/analyser-carrier/bom.csv",
+        "proposed-solutions/shields/analyser-carrier/socket-assembly.csv"
+      ],
+      "source sha256": "eaef123db3b28f2ac098f2e9b077cf5631b98ef781c273948c8de1805891102b",
+      "exported at": "2026-10-19T13:18:54",
+      "exported with": "KiCad 9.0.7",
+      "copper layers": 2,
+      "size mm": [
+        150.0,
+        55.0
+      ],
+      "thickness mm": 1.6,
+      "smallest drill mm": 0.3,
+      "drc": {
+        "errors": 0,
+        "warnings": 0,
+        "unconnected": 0
+      },
+      "files": [
+        "analyser-carrier-B_Cu.gbl",
+        "analyser-carrier-B_Mask.gbs",
+        "analyser-carrier-B_Paste.gbp",
+        "analyser-carrier-B_Silkscreen.gbo",
+        "analyser-carrier-Edge_Cuts.gm1",
+        "analyser-carrier-F_Cu.gtl",
+        "analyser-carrier-F_Mask.gts",
+        "analyser-carrier-F_Paste.gtp",
+        "analyser-carrier-F_Silkscreen.gto",
+        "analyser-carrier-NPTH.drl",
+        "analyser-carrier-PTH.drl"
+      ]
+    },
+    {
+      "id": "microphone-flex",
+      "title": "Microphone flex holder (Rev C)",
+      "what": "holds a MAX9814 module on a body's extrusion, one per body and a spare",
+      "group": "The main board and its shields",
+      "quantity": 6,
+      "source": "proposed-solutions/shields/microphone-flex/microphone-flex.kicad_pcb",
+      "read first": [
+        "proposed-solutions/shields/microphone-flex/README.md",
+        "proposed-solutions/shields/README.md",
+        "proposed-solutions/shields/REVIEW.md",
+        "proposed-solutions/shields/ASSEMBLY.md"
+      ],
+      "assembly": [
+        "proposed-solutions/shields/microphone-flex/bom.csv"
+      ],
+      "source sha256": "5d0338fb9a33e1a78500a999bf2d7ef972c46e39df3a78ff460eaa12c40715ac",
+      "exported at": "2026-10-22T09:53:49",
+      "exported with": "KiCad 9.0.7",
+      "copper layers": 2,
+      "size mm": [
+        32.0,
+        62.0
+      ],
+      "thickness mm": 1.6,
+      "smallest drill mm": 0.3,
+      "drc": {
+        "errors": 0,
+        "warnings": 0,
+        "unconnected": 0
+      },
+      "files": [
+        "microphone-flex-B_Cu.gbl",
+        "microphone-flex-B_Mask.gbs",
+        "microphone-flex-B_Paste.gbp",
+        "microphone-flex-B_Silkscreen.gbo",
+        "microphone-flex-Edge_Cuts.gm1",
+        "microphone-flex-F_Cu.gtl",
+        "microphone-flex-F_Mask.gts",
+        "microphone-flex-F_Paste.gtp",
+        "microphone-flex-F_Silkscreen.gto",
+        "microphone-flex-NPTH.drl",
+        "microphone-flex-PTH.drl"
+      ]
+    },
+    {
+      "id": "female-base-v2",
+      "title": "Female base v2",
+      "what": "inside each female, with her amplifier module mounted on it",
+      "group": "The boards inside the bodies",
+      "quantity": 3,
+      "source": "proposed-solutions/female base v2/female-base-v2.kicad_pcb",
+      "read first": [
+        "proposed-solutions/female base v2/README.md"
+      ],
+      "assembly": [
+        "proposed-solutions/female base v2/bom.csv"
+      ],
+      "source sha256": "c54d179aad6248724816b3b63dc4ca73a92b332b5a27279ab3a2f4dad5d3e996",
+      "exported at": "2026-10-22T09:53:51",
+      "exported with": "KiCad 9.0.7",
+      "copper layers": 2,
+      "size mm": [
+        50.0,
+        80.0
+      ],
+      "thickness mm": 1.6,
+      "smallest drill mm": 0.3,
+      "drc": {
+        "errors": 0,
+        "warnings": 0,
+        "unconnected": 0
+      },
+      "files": [
+        "female-base-v2-B_Cu.gbl",
+        "female-base-v2-B_Mask.gbs",
+        "female-base-v2-B_Paste.gbp",
+        "female-base-v2-B_Silkscreen.gbo",
+        "female-base-v2-Edge_Cuts.gm1",
+        "female-base-v2-F_Cu.gtl",
+        "female-base-v2-F_Mask.gts",
+        "female-base-v2-F_Paste.gtp",
+        "female-base-v2-F_Silkscreen.gto",
+        "female-base-v2-NPTH.drl",
+        "female-base-v2-PTH.drl"
+      ]
+    },
+    {
+      "id": "male-static-v2",
+      "title": "Male static v2",
+      "what": "inside each male, with his amplifier module mounted on it",
+      "group": "The boards inside the bodies",
+      "quantity": 2,
+      "source": "proposed-solutions/male static v2/male-static-v2.kicad_pcb",
+      "read first": [
+        "proposed-solutions/male static v2/README.md"
+      ],
+      "assembly": [
+        "proposed-solutions/male static v2/bom.csv"
+      ],
+      "source sha256": "333cf1feb71949577e2b0ae748bcffb6f45d903e86264ce0003b85ee0c6634b3",
+      "exported at": "2026-10-22T09:53:53",
+      "exported with": "KiCad 9.0.7",
+      "copper layers": 2,
+      "size mm": [
+        50.0,
+        90.0
+      ],
+      "thickness mm": 1.6,
+      "smallest drill mm": 0.3,
+      "drc": {
+        "errors": 0,
+        "warnings": 0,
+        "unconnected": 0
+      },
+      "files": [
+        "male-static-v2-B_Cu.gbl",
+        "male-static-v2-B_Mask.gbs",
+        "male-static-v2-B_Paste.gbp",
+        "male-static-v2-B_Silkscreen.gbo",
+        "male-static-v2-Edge_Cuts.gm1",
+        "male-static-v2-F_Cu.gtl",
+        "male-static-v2-F_Mask.gts",
+        "male-static-v2-F_Paste.gtp",
+        "male-static-v2-F_Silkscreen.gto",
+        "male-static-v2-NPTH.drl",
+        "male-static-v2-PTH.drl"
+      ]
+    }
+  ]
+}

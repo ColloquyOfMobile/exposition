@@ -1,0 +1,21 @@
+{
+  "connected_pins": 26,
+  "parity_differences": [],
+  "front_smd_components": 8,
+  "back_smd_components": 0,
+  "erc_violations": 0,
+  "drc_violations": 0,
+  "unconnected_items": 0,
+  "copper_layers": 2,
+  "tracks_and_vias": 64,
+  "sha256": {
+    "interface.kicad_sch": "746aa7ba7698f17b07a5cd92e715d584af5ac7b1115bce3fbc6092236dda9b0d",
+    "mechanical.kicad_sch": "bebf6980a2b221187e06e8f9f811429aa4c65057689cfad940e397fb218ebd0b",
+    "microphone.kicad_pcb": "3572cfad4cf98438c48e279a718c8d333ddd6955cd79eec85277058fc94f0a01",
+    "microphone.kicad_pro": "15b256852896764e35c9e0f72a6874213564c63743eb43146705d4dc2e434760",
+    "microphone.kicad_sch": "348ae35500ad0e97f8f49d81a381a87234b42cb8cabcb421b8974a889de52c1b",
+    "module.kicad_sch": "1f7a42ab666edf89b1334049d6059bc2cfbcad85cba82fcbb8d817418d06a08e",
+    "power.kicad_sch": "bae34197d7e871a1f7fd30543deba04d5ec6e02c904abb5fe94c3305e1f79a39",
+    "supplies.kicad_sch": "3fe979f2bcab1542c1255fca547b04fa08e561c40b0c31458ed7b86484596f44"
+  }
+}
